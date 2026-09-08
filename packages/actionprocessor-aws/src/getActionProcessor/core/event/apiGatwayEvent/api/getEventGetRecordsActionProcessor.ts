@@ -1,6 +1,6 @@
 import { getAwsFileUploadSettings } from '@qpqjs/config-aws';
 import { actionResult, askEventGetRecordsBase, createActionProcessor, HTTPMethod, ProcessorFor, QPQConfig, qpqCoreUtils } from '@qpqjs/core';
-import { FileUploadErrorTypeEnum, qpqWebServerUtils } from '@qpqjs/webserver';
+import { FileUploadErrorTypeEnum, HttpEventQuery, qpqWebServerUtils } from '@qpqjs/webserver';
 
 import { FileUploadValidationError, parseMultipartFormData } from '../../utils/parseMultipartFormData';
 import { EventInput, InternalEventRecord } from './types';
@@ -22,7 +22,7 @@ const getProcessGetRecords = (qpqConfig: QPQConfig): ProcessorFor<typeof askEven
       query: {
         ...(apiGatewayEvent.multiValueQueryStringParameters || {}),
         ...(apiGatewayEvent.queryStringParameters || {}),
-      } as { [key: string]: undefined | string | string[] },
+      } as HttpEventQuery,
       body: apiGatewayEvent.body === null ? undefined : apiGatewayEvent.body,
       headers: apiGatewayEvent.headers,
       method: apiGatewayEvent.httpMethod as HTTPMethod,
