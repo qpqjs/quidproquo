@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0
+
+- defineDns names every root domain's resources after the root, so the root list can be reordered and its first root removed without resources moving. new `legacyUnsuffixedRootDomain` option for apps deployed before this
+
+### Breaking changes
+
+- `defineDns` resources are named after their root, apps first deployed before 0.12.0 must set `legacyUnsuffixedRootDomain`, and `domainScopedId` no longer returns the bare id for the primary root
+- the email sender construct id no longer contains the primary root
+
 ## 0.11.0
 
 - features: event doc ai chats are stored as rows, with large content on a drive, and the history loads a page at a time
