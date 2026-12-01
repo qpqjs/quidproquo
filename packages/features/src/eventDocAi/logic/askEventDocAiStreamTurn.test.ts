@@ -21,6 +21,7 @@ import { describe, expect, it } from 'vitest';
 
 import { EVENT_DOC_STORAGE_DRIVE_GLOBAL, EVENT_DOC_TYPE_GLOBAL } from '../../eventDoc';
 import { reportConfigGlobal } from '../../reports/constants/reportConfigGlobal';
+import { EVENT_DOC_AI_CHAT_FILES_PROMPT } from '../constants/eventDocAiChatFilesPrompt';
 import { EVENT_DOC_AI_CHAT_NAME_PROMPT } from '../constants/eventDocAiChatNamePrompt';
 import { EVENT_DOC_AI_CONTINUATION_NUDGE } from '../constants/eventDocAiContinuationNudge';
 import { EVENT_DOC_AI_DECLINED_NOTICE } from '../constants/eventDocAiDeclinedNotice';
@@ -177,7 +178,7 @@ describe('askEventDocAiStreamTurn', () => {
     expect(promptPayload).toEqual(
       expect.objectContaining({
         model: AiModel.ClaudeSonnet46,
-        system: `You are the docs assistant.\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}`,
+        system: `You are the docs assistant.\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}\n\n${EVENT_DOC_AI_CHAT_FILES_PROMPT}`,
         aiName: 'docs-ai',
         caching: true,
         cacheTtl: '1h',

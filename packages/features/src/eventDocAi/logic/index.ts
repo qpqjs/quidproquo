@@ -1,6 +1,7 @@
 export * from './askEventDocAiAuthorise';
 export * from './askEventDocAiChatCreate';
 export * from './askEventDocAiChatFileDownloadLink';
+export * from './askEventDocAiChatFilePagesLoad';
 export * from './askEventDocAiChatFileResolve';
 export * from './askEventDocAiChatFilesAttach';
 export * from './askEventDocAiChatFileStage';
@@ -32,6 +33,7 @@ export * from './buildEventDocAiTurnContext';
 export * from './eventDocAiServiceRequest';
 export * from './getEventDocAiStreamUsage';
 export * from './isEventDocAiChatFileId';
+export * from './isEventDocAiChatFileWithPages';
 export * from './isEventDocAiChatRenamedPart';
 export * from './isEventDocAiStreamPartForwarded';
 export * from './normaliseEventDocAiChatName';

@@ -15,6 +15,9 @@ import { askEventDocAiChatFileDownloadUrl } from './askEventDocAiChatFileDownloa
 import { askEventDocAiChatFileExists } from './askEventDocAiChatFileExists';
 import { askEventDocAiChatFileMetaRead } from './askEventDocAiChatFileMetaRead';
 import { askEventDocAiChatFileMetaWrite } from './askEventDocAiChatFileMetaWrite';
+import { askEventDocAiChatFilePagesRead } from './askEventDocAiChatFilePagesRead';
+import { askEventDocAiChatFilePagesWrite } from './askEventDocAiChatFilePagesWrite';
+import { askEventDocAiChatFileTextExtract } from './askEventDocAiChatFileTextExtract';
 import { askEventDocAiChatFileUploadUrl } from './askEventDocAiChatFileUploadUrl';
 import { askEventDocAiChatList } from './askEventDocAiChatList';
 import { askEventDocAiChatRowContentRead } from './askEventDocAiChatRowContentRead';
@@ -80,11 +83,15 @@ function* askRunAllChatStorageFns(): AskResponse<void> {
   yield* askEventDocAiChatFileExists('doc-1', 'chat-1', 'file-1');
   yield* askEventDocAiChatFileUploadUrl('doc-1', 'chat-1', 'file-1', 'image/png');
   yield* askEventDocAiChatFileDownloadUrl('doc-1', 'chat-1', 'file-1');
+  yield* askEventDocAiChatFilePagesWrite('doc-1', 'chat-1', 'file-1', { pageCount: 0, pages: [] });
+  yield* askEventDocAiChatFilePagesRead('doc-1', 'chat-1', 'file-1');
+  yield* askEventDocAiChatFileTextExtract('doc-1', 'chat-1', 'file-1', 'application/pdf');
 }
 
-// 16 storage actions total: upsert many, query x3, file write, read, link, query, upsert, query, upsert, then for the
+// 19 storage actions total: upsert many, query x3, file write, read, link, query, upsert, query, upsert, then for the
 // chat file a write, a read, an exists, an upload link and a download link.
-const EXPECTED_STORAGE_ACTION_COUNT = 16;
+// Then a pages write, a pages read and a text extract.
+const EXPECTED_STORAGE_ACTION_COUNT = 19;
 
 const buildMocks = (seenScopes: (string | undefined)[]) => ({
   [ConfigActionType.GetGlobal]: (action: any) => globals[action.payload.globalName] ?? '',
@@ -104,6 +111,10 @@ const buildMocks = (seenScopes: (string | undefined)[]) => ({
   [FileActionType.GenerateTemporaryUploadSecureUrl]: (action: any) => {
     seenScopes.push(action.payload.scope);
     return 'https://files.example/put-here';
+  },
+  [FileActionType.ExtractText]: (action: any) => {
+    seenScopes.push(action.payload.scope);
+    return { pageCount: 0, pages: [] };
   },
   [FileActionType.Exists]: (action: any) => {
     seenScopes.push(action.payload.scope);
