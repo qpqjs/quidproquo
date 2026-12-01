@@ -13,4 +13,5 @@ export enum FileActionType {
   GenerateTemporaryUploadSecureUrl = '@quidproquo-core/File/GenerateTemporaryUploadSecureUrl',
   IsColdStorage = '@quidproquo-core/File/IsColdStorage',
   StreamOpen = '@quidproquo-core/File/StreamOpen',
+  ExtractText = '@quidproquo-core/File/ExtractText',
 }

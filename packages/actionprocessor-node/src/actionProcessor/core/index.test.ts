@@ -1,4 +1,4 @@
-import { DynamicFunctionsActionType, InlineFunctionActionType, StreamActionType, UserScriptActionType } from '@qpqjs/core';
+import { DynamicFunctionsActionType, FileActionType, InlineFunctionActionType, StreamActionType, UserScriptActionType } from '@qpqjs/core';
 import { buildTestQpqConfig } from '@qpqjs/testing';
 
 import { describe, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ describe('getCoreActionProcessor', () => {
     expect(keys).toContain(InlineFunctionActionType.Execute);
     expect(keys).toContain(DynamicFunctionsActionType.Execute);
     expect(keys).toContain(UserScriptActionType.ModuleTypes);
+    expect(keys).toContain(FileActionType.ExtractText);
     expect(keys.length).toBeGreaterThan(3);
   });
 });
