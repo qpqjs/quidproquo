@@ -8,6 +8,7 @@ export const createInitialEventDocAiState = (): EventDocAiState => ({
   streamSegments: [],
   isStreaming: false,
   isHistoryStale: false,
+  stagedFiles: [],
   isLoadingChats: false,
   isLoadingHistory: false,
   isSending: false,

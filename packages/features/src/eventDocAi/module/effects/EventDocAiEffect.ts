@@ -14,4 +14,8 @@ export enum EventDocAiEffect {
   SetLoadingHistory = 'eventDocAi/SetLoadingHistory',
   SetSending = 'eventDocAi/SetSending',
   SetError = 'eventDocAi/SetError',
+  AddStagedFile = 'eventDocAi/AddStagedFile',
+  UpdateStagedFile = 'eventDocAi/UpdateStagedFile',
+  RemoveStagedFile = 'eventDocAi/RemoveStagedFile',
+  SetStagedFiles = 'eventDocAi/SetStagedFiles',
 }

@@ -7,7 +7,7 @@ description: Client story — switch the active chat and load its message histor
 
 Client-side story that makes a chat active and loads its history. It immediately marks the chat active and clears the message + stream views (so the UI switches instantly), sets the "loading history" flag, then issues [askEventDocAiChatHistoryRequest](./ask-event-doc-ai-chat-requests.md) and dispatches the loaded messages — or an error.
 
-One of the four client stories exposed as `sharedEventDocAiApi`.
+One of the client stories exposed as `sharedEventDocAiApi`.
 
 - Built from [askCatch](../../core/system/ask-catch.md), [askEventDocAiChatHistoryRequest](./ask-event-doc-ai-chat-requests.md), and the `askEventDocAiSetActiveChat` / `askEventDocAiSetMessages` / `askEventDocAiClearStream` / `askEventDocAiSetLoadingHistory` / `askEventDocAiSetError` UI actions.
 
