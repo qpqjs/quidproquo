@@ -19,7 +19,9 @@ import type { ToolSet } from 'ai';
 import { jsonSchema } from 'ai';
 import { createAmazonBedrock } from '@ai-sdk/amazon-bedrock';
 
+import { createDriveFileResolver } from './createDriveFileResolver';
 import { resolveBedrockModel } from './resolveBedrockModel';
+import { toToolResultOutput } from './toToolResultOutput';
 
 export type PrepareAiPromptCallPayload = {
   model: AiModel;
@@ -85,6 +87,8 @@ export const prepareAiPromptCall = (
       return storyResult.result;
     };
 
+    const resolveDriveFile = createDriveFileResolver(qpqConfig, session, actionProcessorList, logger, dynamicModuleLoader, streamRegistry);
+
     for (const toolDef of aiConfig.tools) {
       aiTools[toolDef.name] = {
         description: toolDef.description,
@@ -92,7 +96,13 @@ export const prepareAiPromptCall = (
         // A tool without an executor is client-side: the AI SDK emits the tool call
         // but has nothing to run, so the loop halts with the call unresolved and the
         // client answers it out-of-band (see AiToolDefinition.executor).
-        ...(toolDef.executor ? { execute: createToolExecute(toolDef.name, toolDef.executor) } : {}),
+        ...(toolDef.executor
+          ? {
+              execute: createToolExecute(toolDef.name, toolDef.executor),
+              // Hands the answer to the model by its kind; for a media answer, its files are read from their drive here.
+              toModelOutput: ({ output }: { output: unknown }) => toToolResultOutput(output, resolveDriveFile),
+            }
+          : {}),
       };
     }
   }

@@ -1,4 +1,4 @@
-import { AiMessage } from '@qpqjs/core';
+import { AiMessage, buildAiToolMediaResponse } from '@qpqjs/core';
 
 import { describe, expect, it, vi } from 'vitest';
 
@@ -155,5 +155,45 @@ describe('toSdkMessages', () => {
       toolName: 'calc',
       output: expectedOutput,
     });
+  });
+
+  it('reads the files of a tool result that carries them, and hands the bytes over', async () => {
+    const resolver = vi.fn(async () => ({ base64Data: 'AAECAw==', filename: 'stored.png' }));
+
+    const [message] = await toSdkMessages(
+      [
+        {
+          role: 'tool',
+          content: [
+            {
+              type: 'tool-result',
+              toolCallId: 'c1',
+              toolName: 'viewImage',
+              output: buildAiToolMediaResponse(
+                [{ type: 'file', drive: 'chat-drive', filepath: 'f1/original.bin', scope: 'TENANT#t1', mediaType: 'image/png' }],
+                'The photo.',
+              ),
+            },
+          ],
+        },
+      ] as AiMessage[],
+      resolver,
+    );
+
+    expect(resolver).toHaveBeenCalledWith('chat-drive', 'f1/original.bin', 'TENANT#t1');
+    expect(message!.content).toEqual([
+      {
+        type: 'tool-result',
+        toolCallId: 'c1',
+        toolName: 'viewImage',
+        output: {
+          type: 'content',
+          value: [
+            { type: 'text', text: 'The photo.' },
+            { type: 'file', data: { type: 'data', data: 'AAECAw==' }, mediaType: 'image/png', filename: 'stored.png' },
+          ],
+        },
+      },
+    ]);
   });
 });
