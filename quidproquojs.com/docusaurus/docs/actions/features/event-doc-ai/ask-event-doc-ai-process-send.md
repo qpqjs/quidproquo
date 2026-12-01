@@ -5,9 +5,9 @@ description: The backend chat turn — persist the user message, then stream the
 
 # askEventDocAiProcessSend
 
-Starts one conversational turn on the backend. It validates the attachments, appends the user's message to the chat history and **saves** immediately (so a refresh mid-reply still shows the question), then runs [askEventDocAiStreamTurn](./ask-event-doc-ai-stream-turn.md), which streams the reply and hands the turn to the continuation service function when the runtime deadline gets in the way. This is the handler behind the `ChatSend` websocket method (`onChatSend`).
+Starts one conversational turn on the backend. It checks each attached file was uploaded into this chat, appends the user's message to the chat history and **saves** immediately (so a refresh mid-reply still shows the question), then runs [askEventDocAiStreamTurn](./ask-event-doc-ai-stream-turn.md), which streams the reply and hands the turn to the continuation service function when the runtime deadline gets in the way. This is the handler behind the `ChatSend` websocket method (`onChatSend`).
 
-- Built from [askEventDocAiAttachmentsValidate](./ask-event-doc-ai-attachments-validate.md), the history load/save helpers, and [askEventDocAiStreamTurn](./ask-event-doc-ai-stream-turn.md).
+- Built from the chat file check, the history load/save helpers, and [askEventDocAiStreamTurn](./ask-event-doc-ai-stream-turn.md).
 
 ```typescript
 import { askEventDocAiProcessSend } from '@qpqjs/features';
@@ -25,7 +25,7 @@ function* askEventDocAiProcessSend(
   docId: string,
   chatId: string,
   message: string,
-  attachments?: EventDocAiAttachment[],
+  attachments?: EventDocAiChatFileRef[],
 ): AskResponse<EventDocAiChatSendResult>;
 ```
 
@@ -36,7 +36,7 @@ function* askEventDocAiProcessSend(
 | `docId` | `string` | – | The trusted document the chat is scoped to (from session context). |
 | `chatId` | `string` | – | The chat to append this turn to. |
 | `message` | `string` | – | The user's message text. |
-| `attachments` | `EventDocAiAttachment[]` | `[]` | Document assets to attach — each `{ assetId, filename, mediaType }`. Validated against `docId` before the model sees them. |
+| `attachments` | `EventDocAiChatFileRef[]` | `[]` | Files already uploaded into this chat, each `{ fileId }`. An id that is not a file of this chat, or whose upload never finished, fails the send with `NotFound`. The name, media type and size on the saved message come from the file's own record. |
 
 ## Returns
 
@@ -46,7 +46,6 @@ function* askEventDocAiProcessSend(
 
 - [askEventDocAiStreamTurn](./ask-event-doc-ai-stream-turn.md) — the streaming and handoff this delegates to.
 - [askEventDocAiProcessContinue](./ask-event-doc-ai-process-continue.md) — the resumed-turn counterpart.
-- [askEventDocAiAttachmentsValidate](./ask-event-doc-ai-attachments-validate.md) — the attachment guard.
 - [askEventDocAiChatHistoryLoad / Save](./ask-event-doc-ai-chat-history-load.md) — the history read/write.
 - [askEventDocAiChatTouch](./ask-event-doc-ai-chat-list.md) — bumps the chat afterwards.
 - [askEventDocAiChatSendRequest](./ask-event-doc-ai-chat-requests.md) — the frontend request this handles.

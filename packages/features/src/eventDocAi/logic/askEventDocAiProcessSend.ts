@@ -1,10 +1,9 @@
-import { askConfigGetGlobal, AskResponse } from '@qpqjs/core';
+import { AskResponse } from '@qpqjs/core';
 
-import { EVENT_DOC_STORAGE_DRIVE_GLOBAL } from '../../eventDoc';
 import type { ServiceRequestDeferred } from '../../webSocketQueue/logic/service';
-import type { EventDocAiAttachment, EventDocAiChatSendResult } from '../models';
+import type { EventDocAiChatFileRef, EventDocAiChatSendResult } from '../models';
 import { makeEventDocAiUserMessage } from '../module';
-import { askEventDocAiAttachmentsValidate } from './askEventDocAiAttachmentsValidate';
+import { askEventDocAiChatFilesAttach } from './askEventDocAiChatFilesAttach';
 import { askEventDocAiChatMessagesAppend } from './askEventDocAiChatMessagesAppend';
 import { askEventDocAiChatMessagesLoad } from './askEventDocAiChatMessagesLoad';
 import { askEventDocAiProvideChat } from './askEventDocAiProvideChat';
@@ -18,13 +17,11 @@ export function* askEventDocAiProcessSend(
   docId: string,
   chatId: string,
   message: string,
-  attachments: EventDocAiAttachment[] = [],
+  attachmentRefs: EventDocAiChatFileRef[] = [],
 ): AskResponse<EventDocAiChatSendResult | ServiceRequestDeferred> {
-  // Attachments are doc assets, they live on the collection's storage drive
-  // (uploaded via the eventDoc asset routes), not on a chat drive.
-  const docStorageDrive = yield* askConfigGetGlobal<string>(EVENT_DOC_STORAGE_DRIVE_GLOBAL);
-
-  yield* askEventDocAiAttachmentsValidate(docStorageDrive, docId, attachments);
+  // Only ids come from the caller. Each must be a file uploaded into this chat; what it is called and what kind it
+  // is are read from the record made when its upload was asked for.
+  const attachments = yield* askEventDocAiChatFilesAttach(docId, chatId, attachmentRefs);
 
   yield* askEventDocAiChatMessagesAppend(docId, chatId, [makeEventDocAiUserMessage(message, attachments)]);
 

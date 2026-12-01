@@ -1,0 +1,90 @@
+---
+title: askEventDocAiChatFile*
+description: The backend stories behind a chat's own files (staging an upload, attaching files to a message, resolving a file id and making a download link).
+---
+
+# Chat files
+
+The backend stories behind a chat's own files. A file belongs to one chat on one document. It is kept in that chat's folder on the chat blobs drive and is never one of the document's assets. See [defineEventDocAi](../../../config/features/event-doc-ai.md) for where it is stored and what is accepted.
+
+These run inside the chat handlers, after the caller has been allowed to open the chat. `docId` must come from the trusted session context, never from the browser or the model. For the browser side, see [the chat request builders](./ask-event-doc-ai-chat-requests.md).
+
+```typescript
+import {
+  askEventDocAiChatFileDownloadLink,
+  askEventDocAiChatFileResolve,
+  askEventDocAiChatFilesAttach,
+  askEventDocAiChatFileStage,
+} from '@qpqjs/features';
+```
+
+## askEventDocAiChatFileStage
+
+Gives a file a place in a chat: saves its meta record and answers a link to upload it to. This is the handler behind the `ChatFileUpload` websocket method.
+
+```typescript
+function* askEventDocAiChatFileStage(
+  docId: string,
+  payload: EventDocAiChatFileUploadPayload,
+): AskResponse<EventDocAiChatFileUploadResult>;
+```
+
+It fails with `Invalid` when the name is empty, the media type is not accepted, the size is zero or less, or the size is over 30 MB. It fails with `NotFound` when the chat does not exist on this document. Only the last part of a path is kept as the name, cut to 255 characters. The upload link works for 5 minutes. The uploaded bytes are not checked against what was described.
+
+## askEventDocAiChatFilesAttach
+
+Turns the file ids named on a send into the attachments the message will carry. [askEventDocAiProcessSend](./ask-event-doc-ai-process-send.md) runs it before saving the message.
+
+```typescript
+function* askEventDocAiChatFilesAttach(
+  docId: string,
+  chatId: string,
+  refs: EventDocAiChatFileRef[],
+): AskResponse<EventDocAiAttachment[]>;
+```
+
+It fails with `Invalid` for something that is not the shape of a file id, and with `NotFound` for an id that has no record in this chat or whose upload never finished. The name, media type, size and page count come from the file's record.
+
+## askEventDocAiChatFileResolve
+
+The way to reach a file by its id. It answers the file only when a message already sent in this chat carries it. Run any file id from a browser or a model through this before using it, including in your own tools.
+
+```typescript
+function* askEventDocAiChatFileResolve(
+  docId: string,
+  chatId: string,
+  fileId: unknown,
+): AskResponse<EventDocAiAttachment>;
+```
+
+It fails with `NotFound` for anything else, with the same message whether the value is not a file id or the chat has no such file. A file that was uploaded and never sent is not found.
+
+## askEventDocAiChatFileDownloadLink
+
+A link to one of a chat's files that works for 60 seconds. The file is resolved as above first, and the link is redacted from the logs. This is the handler behind the `ChatFileDownload` websocket method.
+
+```typescript
+function* askEventDocAiChatFileDownloadLink(
+  docId: string,
+  chatId: string,
+  fileId: unknown,
+): AskResponse<EventDocAiChatFileDownloadResult>;
+```
+
+## Storage helpers
+
+These read and write the drive directly, under the collection's storage scope. They do not check that a file id is safe or that the file has been sent, so use the stories above for any id you were given.
+
+| Function | Returns |
+| --- | --- |
+| `askEventDocAiChatFileMetaRead(docId, chatId, fileId)` | The file's `EventDocAiChatFileMeta`, or `null` when it cannot be read. |
+| `askEventDocAiChatFileMetaWrite(docId, chatId, meta)` | Nothing. Saves the meta record. |
+| `askEventDocAiChatFileExists(docId, chatId, fileId)` | Whether the file's bytes have been uploaded. |
+| `askEventDocAiChatFileUploadUrl(docId, chatId, fileId, mediaType)` | A 5 minute upload link. The upload must send the same `Content-Type`. |
+| `askEventDocAiChatFileDownloadUrl(docId, chatId, fileId)` | A 60 second download link. |
+
+## Related
+
+- [Chat request builders](./ask-event-doc-ai-chat-requests.md)
+- [askEventDocAiProcessSend](./ask-event-doc-ai-process-send.md)
+- [defineEventDocAi](../../../config/features/event-doc-ai.md)

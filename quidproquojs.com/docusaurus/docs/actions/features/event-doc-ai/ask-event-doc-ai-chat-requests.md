@@ -1,11 +1,11 @@
 ---
 title: askEventDocAiChat*Request
-description: The four typed eventDocAi chat request builders — create, list, history, and send — issued from the browser over the websocket transport.
+description: The typed eventDocAi chat request builders (create, list, history, send, file upload and file download) issued from the browser over the websocket transport.
 ---
 
 # Chat request builders
 
-The four typed request builders a chat frontend calls to reach the backend. Each wraps [askEventDocAiServiceRequest](./ask-event-doc-ai-service-request.md) with a specific method verb and payload/response type; the transport wrapper reads the [eventDocAi context](./ask-event-doc-ai-context-read.md) and relays the trusted `docId`, so none of these takes a `docId` argument. They correspond one-to-one with the queue processors [defineEventDocAi](../../../config/features/event-doc-ai.md) registers (`onChatCreate`, `onChatList`, `onChatHistory`, `onChatSend`).
+The typed request builders a chat frontend calls to reach the backend. Each wraps [askEventDocAiServiceRequest](./ask-event-doc-ai-service-request.md) with a specific method verb and payload/response type; the transport wrapper reads the [eventDocAi context](./ask-event-doc-ai-context-read.md) and relays the trusted `docId`, so none of these takes a `docId` argument. They correspond one-to-one with the queue processors [defineEventDocAi](../../../config/features/event-doc-ai.md) registers (`onChatCreate`, `onChatList`, `onChatHistory`, `onChatSend`).
 
 These are the low-level requests. For the client stories that call them and update UI state, see [askEventDocAiNewChat](./ask-event-doc-ai-new-chat.md), [askEventDocAiLoadChats](./ask-event-doc-ai-load-chats.md), [askEventDocAiSelectChat](./ask-event-doc-ai-select-chat.md), and [askEventDocAiSendMessage](./ask-event-doc-ai-send-message.md).
 
@@ -77,9 +77,45 @@ function* askEventDocAiChatSendRequest(
 | --- | --- | --- |
 | `payload.chatId` | `string` | The chat to append to. |
 | `payload.message` | `string` | The user's message text. |
-| `payload.attachments` | `EventDocAiAttachment[]` (optional) | Document assets to attach — each `{ assetId, filename, mediaType }`. Only the `assetId` crosses the wire; the server resolves the file from the trusted `docId`. |
+| `payload.attachments` | `EventDocAiChatFileRef[]` (optional) | Files already uploaded into this chat, each `{ fileId }`. Only the id crosses the wire; the server reads the rest from the file's own record. |
 
 **Returns** `EventDocAiChatSendResult` — `{ complete: boolean }`. The streamed content is delivered separately via UI state dispatches (see [askEventDocAiProcessSend](./ask-event-doc-ai-process-send.md)).
+
+## askEventDocAiChatFileUploadRequest
+
+Asks for somewhere to put one file being added to a chat.
+
+```typescript
+function* askEventDocAiChatFileUploadRequest(
+  payload: EventDocAiChatFileUploadPayload,
+): AskResponse<EventDocAiChatFileUploadResult>;
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `payload.chatId` | `string` | The chat the file is for. It must already exist. |
+| `payload.filename` | `string` | The file's name. Only the last part of a path is kept. |
+| `payload.mediaType` | `string` | A PDF, a text file (`text/plain`, `text/csv`, `text/markdown`, `application/json`) or an image (`image/jpeg`, `image/png`, `image/webp`, `image/gif`). Anything else is refused. |
+| `payload.size` | `number` | The file's size in bytes. Over 30 MB is refused. |
+
+**Returns** `EventDocAiChatFileUploadResult`: `{ fileId, uploadUrl }`. `PUT` the bytes to `uploadUrl` within 5 minutes, with `payload.mediaType` as the `Content-Type`, then name `fileId` in a send's `attachments`.
+
+## askEventDocAiChatFileDownloadRequest
+
+A link to one file that has been sent in a chat.
+
+```typescript
+function* askEventDocAiChatFileDownloadRequest(
+  payload: EventDocAiChatFileDownloadPayload,
+): AskResponse<EventDocAiChatFileDownloadResult>;
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `payload.chatId` | `string` | The chat the file was sent in. |
+| `payload.fileId` | `string` | The file. A file no message in this chat carries is refused with `NotFound`. |
+
+**Returns** `EventDocAiChatFileDownloadResult`: `{ url }`, a link that works for 60 seconds.
 
 ## Notes
 

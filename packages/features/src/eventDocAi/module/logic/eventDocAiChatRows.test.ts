@@ -14,7 +14,7 @@ const messages: EventDocAiChatMessage[] = [
   {
     role: 'user',
     segments: [
-      { type: 'file', attachment: { assetId: 'asset-1', filename: 'brief.pdf', mediaType: 'application/pdf' } },
+      { type: 'file', attachment: { fileId: 'asset-1', filename: 'brief.pdf', mediaType: 'application/pdf', size: 1024 } },
       { type: 'text', text: 'Add a third paragraph.' },
     ],
   },
@@ -124,7 +124,7 @@ describe('chat rows and messages', () => {
 
   it('leaves a row with nothing that can be big alone', () => {
     const [fileRow] = toRows([
-      { role: 'user', segments: [{ type: 'file', attachment: { assetId: 'a', filename: 'a.pdf', mediaType: 'application/pdf' } }] },
+      { role: 'user', segments: [{ type: 'file', attachment: { fileId: 'a', filename: 'a.pdf', mediaType: 'application/pdf', size: 1024 } }] },
     ]);
 
     expect(withEventDocAiChatRowStored(fileRow!)).toBe(fileRow);
