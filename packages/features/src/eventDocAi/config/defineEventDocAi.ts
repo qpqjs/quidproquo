@@ -163,6 +163,10 @@ export const defineEventDocAi = ({
       { basePath: __dirname, relativePath: '../entry/inlineFunction/qpqEventDocAiChatFileViewImage', functionName: 'qpqEventDocAiChatFileViewImage' },
       { functionName: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ViewImage) },
     ),
+    defineInlineFunction(
+      { basePath: __dirname, relativePath: '../entry/inlineFunction/qpqEventDocAiChatFileReadWhole', functionName: 'qpqEventDocAiChatFileReadWhole' },
+      { functionName: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ReadWholeFile) },
+    ),
     defineEventDocAiRegistration({ aiName, serviceName, storeName, type, userDirectoryName }),
     defineQueue(eventDocAiQueueName(storeName), processors, {
       eventBusSubscriptions: [eventBusName],

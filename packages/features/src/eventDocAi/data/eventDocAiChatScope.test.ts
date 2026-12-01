@@ -82,7 +82,7 @@ function* askRunAllChatStorageFns(): AskResponse<void> {
   yield* askEventDocAiChatFileMetaRead('doc-1', 'chat-1', 'file-1');
   yield* askEventDocAiChatFileExists('doc-1', 'chat-1', 'file-1');
   yield* askEventDocAiChatFileUploadUrl('doc-1', 'chat-1', 'file-1', 'image/png');
-  yield* askEventDocAiChatFileDownloadUrl('doc-1', 'chat-1', 'file-1');
+  yield* askEventDocAiChatFileDownloadUrl('doc-1', 'chat-1', 'file-1', 'a.png');
   yield* askEventDocAiChatFilePagesWrite('doc-1', 'chat-1', 'file-1', { pageCount: 0, pages: [] });
   yield* askEventDocAiChatFilePagesRead('doc-1', 'chat-1', 'file-1');
   yield* askEventDocAiChatFileTextExtract('doc-1', 'chat-1', 'file-1', 'application/pdf');

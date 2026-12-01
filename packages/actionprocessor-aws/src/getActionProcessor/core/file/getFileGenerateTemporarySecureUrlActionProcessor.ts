@@ -4,6 +4,7 @@ import {
   actionResultError,
   actionResultErrorFromCaughtError,
   askFileGenerateTemporarySecureUrl,
+  buildFileDownloadContentDisposition,
   composeStorageDriveFilePathOrThrow,
   createActionProcessor,
   ProcessorFor,
@@ -18,7 +19,7 @@ import { resolveStorageDriveBucketName } from './utils';
 const maxExpirationMs = 7 * 24 * 60 * 60 * 1000;
 
 const getProcessFileGenerateTemporarySecureUrl = (qpqConfig: QPQConfig): ProcessorFor<typeof askFileGenerateTemporarySecureUrl> => {
-  return async ({ drive, filepath, expirationMs, scope }) => {
+  return async ({ drive, filepath, expirationMs, scope, downloadFilename }) => {
     if (expirationMs > maxExpirationMs) {
       return actionResultError(
         askFileGenerateTemporarySecureUrl.errorType.ExpirationTooLong,
@@ -33,6 +34,7 @@ const getProcessFileGenerateTemporarySecureUrl = (qpqConfig: QPQConfig): Process
         composeStorageDriveFilePathOrThrow(qpqConfig, drive, scope, filepath),
         qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig),
         expirationMs,
+        downloadFilename ? buildFileDownloadContentDisposition(downloadFilename) : undefined,
       );
 
       return actionResult(url);

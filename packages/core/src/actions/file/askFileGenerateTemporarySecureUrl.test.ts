@@ -21,6 +21,14 @@ describe('askFileGenerateTemporarySecureUrl', () => {
     expect(returned).toBe('https://signed');
   });
 
+  it('carries the name to download the file under', () => {
+    const { action } = captureRequester(
+      askFileGenerateTemporarySecureUrl('drive', 'path/original.bin', 60000, undefined, { downloadFilename: 'report.pdf' }),
+    );
+
+    expect(action.payload.downloadFilename).toBe('report.pdf');
+  });
+
   it('forwards the scope onto the payload', () => {
     const { action } = captureRequester(askFileGenerateTemporarySecureUrl('drive', 'path/file.txt', 60000, 'scope-a'));
 

@@ -16,4 +16,9 @@ export const EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS = {
   readMaxCharsPerPage: 12_000,
   // The biggest image shown to the model as it is. Nothing here makes an image smaller yet.
   viewImageMaxBytes: 3_500_000,
+  // The biggest document, in bytes and in pages, handed to the model whole. Past either the model refuses it.
+  wholeFileMaxBytes: 4_000_000,
+  wholeFileMaxPages: 100,
+  // The kinds of document a model takes whole. Anything else is read as text.
+  wholeFileMediaTypes: ['application/pdf', 'text/plain', 'text/csv', 'text/markdown'],
 };

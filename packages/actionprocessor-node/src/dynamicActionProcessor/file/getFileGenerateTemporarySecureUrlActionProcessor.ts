@@ -20,7 +20,7 @@ const getProcessFileGenerateTemporarySecureUrl = (
   qpqConfig: QPQConfig,
   config: FileStorageConfig,
 ): ProcessorFor<typeof askFileGenerateTemporarySecureUrl> => {
-  return async ({ drive, filepath, expirationMs, scope }) => {
+  return async ({ drive, filepath, expirationMs, scope, downloadFilename }) => {
     if (expirationMs > maxExpirationMs) {
       return actionResultError(
         askFileGenerateTemporarySecureUrl.errorType.ExpirationTooLong,
@@ -35,6 +35,7 @@ const getProcessFileGenerateTemporarySecureUrl = (
           fullFilepath: resolveFilePath(config, qpqConfig, drive, filepath, scope),
           operation: 'download',
           expiresAt: Date.now() + expirationMs,
+          ...(downloadFilename ? { downloadFilename } : {}),
         },
         config.secureUrlSecret,
       );

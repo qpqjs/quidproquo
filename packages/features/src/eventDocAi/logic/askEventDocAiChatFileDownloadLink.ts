@@ -11,7 +11,7 @@ import { askEventDocAiChatFileResolve } from './askEventDocAiChatFileResolve';
  */
 export function* askEventDocAiChatFileDownloadLink(docId: string, chatId: string, fileId: unknown): AskResponse<EventDocAiChatFileDownloadResult> {
   const file = yield* askEventDocAiChatFileResolve(docId, chatId, fileId);
-  const url = yield* askEventDocAiChatFileDownloadUrl(docId, chatId, file.fileId);
+  const url = yield* askEventDocAiChatFileDownloadUrl(docId, chatId, file.fileId, file.filename);
 
   yield* askRedactString(url);
 

@@ -41,4 +41,10 @@ export const buildEventDocAiChatFileTools = (storeName: string): AiToolDefinitio
     executor: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ViewImage),
     inputSchema: { type: 'object', properties: { fileId }, required: ['fileId'] },
   },
+  {
+    name: EventDocAiChatFileToolName.ReadWholeFile,
+    description: `LAST RESORT. Hands you a whole document attached to this chat as it is, layout and pictures included. It is slow and uses a great deal of the conversation, so use ${EventDocAiChatFileToolName.ReadPages} and ${EventDocAiChatFileToolName.Grep} first, and use this only when their text is not enough: when how the document looks matters, or its pages have no text. At most once for a file. Documents of up to ${EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.wholeFileMaxPages} pages.`,
+    executor: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ReadWholeFile),
+    inputSchema: { type: 'object', properties: { fileId }, required: ['fileId'] },
+  },
 ];

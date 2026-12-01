@@ -28,6 +28,7 @@ function* askFileGenerateTemporarySecureUrl(
   filepath: string,
   expirationMs: number,
   scope?: string,
+  options?: FileGenerateTemporarySecureUrlOptions,
 ): AskResponse<string>;
 ```
 
@@ -39,6 +40,7 @@ function* askFileGenerateTemporarySecureUrl(
 | `filepath` | `string` | Path of the file within the drive, forward-slash delimited. |
 | `expirationMs` | `number` | How long the URL stays valid, in milliseconds. Must not exceed 7 days (`604800000` ms). |
 | `scope` | `string` | Optional storage-scope segment. When set, the signed URL targets `{scope}/{filepath}` instead, partitioning the drive (used by tenant/scoped features such as the event-doc `scopeResolver`). Must be a single path segment: no separators, `..`, or null bytes. |
+| `options.downloadFilename` | `string` | Optional. Makes the link download the file and save it under this name, whatever it is called on the drive. Without it the link serves the file as it was stored. The name is made safe for a header, so a name a person typed can be passed as it is. |
 
 ## Returns
 
