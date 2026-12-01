@@ -5,6 +5,7 @@ export * from './askEventDocAiChatFileGrep';
 export * from './askEventDocAiChatFileOpen';
 export * from './askEventDocAiChatFilePagesLoad';
 export * from './askEventDocAiChatFileReadPages';
+export * from './askEventDocAiChatFileReadWhole';
 export * from './askEventDocAiChatFileResolve';
 export * from './askEventDocAiChatFilesAttach';
 export * from './askEventDocAiChatFileStage';

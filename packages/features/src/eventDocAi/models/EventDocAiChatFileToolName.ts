@@ -3,4 +3,5 @@ export enum EventDocAiChatFileToolName {
   Grep = 'grep',
   ReadPages = 'readPages',
   ViewImage = 'viewImage',
+  ReadWholeFile = 'readWholeFile',
 }

@@ -43,7 +43,7 @@ const createChatFiles = () => {
   const chats = [{ docId: DOC, chatId: CHAT }];
   const rows: { pk: string; sk: string; kind: string; attachment?: object }[] = [];
   const uploadLinks: { filepath: string; expirationMs: number; contentType?: string }[] = [];
-  const downloadLinks: { filepath: string; expirationMs: number }[] = [];
+  const downloadLinks: { filepath: string; expirationMs: number; downloadFilename?: string }[] = [];
   const redacted: string[] = [];
   const extracted: { filepath: string; mediaType: string }[] = [];
   // What reading the text out of any file answers; a test sets an error name to make it fail.
@@ -96,8 +96,12 @@ const createChatFiles = () => {
       });
       return `https://files.example/put/${action.payload.filepath}`;
     },
-    [FileActionType.GenerateTemporarySecureUrl]: (action: { payload: { filepath: string; expirationMs: number } }) => {
-      downloadLinks.push({ filepath: action.payload.filepath, expirationMs: action.payload.expirationMs });
+    [FileActionType.GenerateTemporarySecureUrl]: (action: { payload: { filepath: string; expirationMs: number; downloadFilename?: string } }) => {
+      downloadLinks.push({
+        filepath: action.payload.filepath,
+        expirationMs: action.payload.expirationMs,
+        downloadFilename: action.payload.downloadFilename,
+      });
       return `https://files.example/get/${action.payload.filepath}?signature=abc`;
     },
     [LogActionType.RedactString]: (action: { payload: { value: string } }) => {
@@ -109,7 +113,7 @@ const createChatFiles = () => {
   // The browser PUT the bytes.
   const finishUpload = (fileId: string, chatId = CHAT) => uploadedPaths.add(`${DOC}/${chatId}/files/${fileId}/original.bin`);
   // A message naming the file was sent in the chat.
-  const sendFile = (attachment: { fileId: string }, chatId = CHAT) =>
+  const sendFile = (attachment: { fileId: string; filename?: string }, chatId = CHAT) =>
     rows.push({ pk: `${DOC}#${chatId}`, sk: `row-${rows.length}`, kind: EventDocAiChatRowKind.File, attachment });
 
   return { run, jsonFiles, uploadLinks, downloadLinks, redacted, chats, extracted, extraction, finishUpload, sendFile };
@@ -318,15 +322,19 @@ describe('askEventDocAiChatFileResolve', () => {
 });
 
 describe('askEventDocAiChatFileDownloadLink', () => {
-  it('answers a short-lived link to a file sent in the chat, and keeps the link out of the log', () => {
+  it('answers a short-lived link that downloads a file sent in the chat under its own name, and keeps the link out of the log', () => {
     const storage = createChatFiles();
-    storage.sendFile({ fileId: 'file-9' });
+    storage.sendFile({ fileId: 'file-9', filename: 'Q3 report.pdf' });
 
     const { url } = storage.run(askEventDocAiChatFileDownloadLink(DOC, CHAT, 'file-9'));
 
     expect(url).toBe('https://files.example/get/doc-1/chat-1/files/file-9/original.bin?signature=abc');
     expect(storage.downloadLinks).toEqual([
-      { filepath: 'doc-1/chat-1/files/file-9/original.bin', expirationMs: EVENT_DOC_AI_CHAT_FILE_DOWNLOAD_URL_EXPIRY_MS },
+      {
+        filepath: 'doc-1/chat-1/files/file-9/original.bin',
+        expirationMs: EVENT_DOC_AI_CHAT_FILE_DOWNLOAD_URL_EXPIRY_MS,
+        downloadFilename: 'Q3 report.pdf',
+      },
     ]);
     expect(storage.redacted).toEqual([url]);
   });

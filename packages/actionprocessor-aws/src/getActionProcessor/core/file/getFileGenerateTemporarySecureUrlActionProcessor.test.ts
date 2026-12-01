@@ -33,7 +33,7 @@ describe('getProcessFileGenerateTemporarySecureUrl', () => {
     const [result] = await invoke({ drive: 'assets', filepath: 'a.txt', expirationMs: 1000 });
 
     expect(result).toBe('https://signed');
-    expect(generatePresignedUrl).toHaveBeenCalledWith('bucket-x', 'a.txt', 'us-test-1', 1000);
+    expect(generatePresignedUrl).toHaveBeenCalledWith('bucket-x', 'a.txt', 'us-test-1', 1000, undefined);
   });
 
   it('rejects an expiration over the 7 day maximum', async () => {

@@ -1,5 +1,5 @@
 import { verifySecureUrlToken } from '@qpqjs/actionprocessor-node';
-import { FileActionType } from '@qpqjs/core';
+import { buildFileDownloadContentDisposition, FileActionType } from '@qpqjs/core';
 
 import express, { Express, Request, Response } from 'express';
 import * as fs from 'fs/promises';
@@ -103,6 +103,11 @@ export const fileStorageImplementation = async (devServerConfig: ResolvedDevServ
           }
         } catch {
           // No sidecar metadata → keep the default attachment behaviour.
+        }
+
+        // A link made to download under a name says so itself, as a presigned S3 link does.
+        if (tokenData.downloadFilename) {
+          contentDisposition = buildFileDownloadContentDisposition(tokenData.downloadFilename);
         }
 
         if (contentType) {

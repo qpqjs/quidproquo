@@ -87,7 +87,14 @@ describe('defineEventDocAi chat naming', () => {
   const ownTool = { name: 'editDocument', description: 'Edit the document', executor: 'editDocumentFn', inputSchema: { type: 'object' } };
 
   it("gives every chat the setChatName tool and the file tools, after the chat's own tools", () => {
-    expect(aiTools({ tools: [ownTool] }).map((tool) => tool.name)).toEqual(['editDocument', 'setChatName', 'grep', 'readPages', 'viewImage']);
+    expect(aiTools({ tools: [ownTool] }).map((tool) => tool.name)).toEqual([
+      'editDocument',
+      'setChatName',
+      'grep',
+      'readPages',
+      'viewImage',
+      'readWholeFile',
+    ]);
   });
 
   it('declares the function behind the tool, named after the collection', () => {
@@ -96,6 +103,7 @@ describe('defineEventDocAi chat naming', () => {
       'docsAiChatFileGrep',
       'docsAiChatFileReadPages',
       'docsAiChatFileViewImage',
+      'docsAiChatFileReadWholeFile',
     ]);
     expect(aiTools().find((tool) => tool.name === 'setChatName')?.executor).toBe(eventDocAiSetChatNameFunctionName('docs'));
   });
@@ -110,10 +118,12 @@ describe('defineEventDocAi chat naming', () => {
       'docsAiChatFileGrep',
       'docsAiChatFileReadPages',
       'docsAiChatFileViewImage',
+      'docsAiChatFileReadWholeFile',
       eventDocAiSetChatNameFunctionName('notes'),
       'notesAiChatFileGrep',
       'notesAiChatFileReadPages',
       'notesAiChatFileViewImage',
+      'notesAiChatFileReadWholeFile',
     ]);
     expect(new Set(names).size).toBe(names.length);
     expect(new Set(names).size).toBe(names.length);
