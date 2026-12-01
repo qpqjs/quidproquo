@@ -1,4 +1,5 @@
 export * from './DirectoryList';
+export * from './FileCopyPdfPagesResult';
 export * from './FileExtractTextResult';
 export * from './FileGenerateTemporarySecureUrlOptions';
 export * from './FileInfo';

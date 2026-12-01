@@ -93,6 +93,7 @@ describe('defineEventDocAi chat naming', () => {
       'grep',
       'readPages',
       'viewImage',
+      'viewPages',
       'readWholeFile',
     ]);
   });
@@ -103,6 +104,7 @@ describe('defineEventDocAi chat naming', () => {
       'docsAiChatFileGrep',
       'docsAiChatFileReadPages',
       'docsAiChatFileViewImage',
+      'docsAiChatFileViewPages',
       'docsAiChatFileReadWholeFile',
     ]);
     expect(aiTools().find((tool) => tool.name === 'setChatName')?.executor).toBe(eventDocAiSetChatNameFunctionName('docs'));
@@ -118,11 +120,13 @@ describe('defineEventDocAi chat naming', () => {
       'docsAiChatFileGrep',
       'docsAiChatFileReadPages',
       'docsAiChatFileViewImage',
+      'docsAiChatFileViewPages',
       'docsAiChatFileReadWholeFile',
       eventDocAiSetChatNameFunctionName('notes'),
       'notesAiChatFileGrep',
       'notesAiChatFileReadPages',
       'notesAiChatFileViewImage',
+      'notesAiChatFileViewPages',
       'notesAiChatFileReadWholeFile',
     ]);
     expect(new Set(names).size).toBe(names.length);

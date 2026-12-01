@@ -42,8 +42,22 @@ export const buildEventDocAiChatFileTools = (storeName: string): AiToolDefinitio
     inputSchema: { type: 'object', properties: { fileId }, required: ['fileId'] },
   },
   {
+    name: EventDocAiChatFileToolName.ViewPages,
+    description: `Shows you pages of a PDF attached to this chat as they really look, with their layout, tables, pictures and anything scanned. Use it after ${EventDocAiChatFileToolName.ReadPages} or ${EventDocAiChatFileToolName.Grep}, for the pages where how they look matters or that have no text. It costs more of the conversation than reading text, so ask only for the pages you need. At most ${EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.viewPagesMaxPages} pages are shown at a time.`,
+    executor: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ViewPages),
+    inputSchema: {
+      type: 'object',
+      properties: {
+        fileId,
+        from: { type: 'number', description: 'The first page to show, counted from 1.' },
+        to: { type: 'number', description: 'The last page to show. Leave out to show one page.' },
+      },
+      required: ['fileId', 'from'],
+    },
+  },
+  {
     name: EventDocAiChatFileToolName.ReadWholeFile,
-    description: `LAST RESORT. Hands you a whole document attached to this chat as it is, layout and pictures included. It is slow and uses a great deal of the conversation, so use ${EventDocAiChatFileToolName.ReadPages} and ${EventDocAiChatFileToolName.Grep} first, and use this only when their text is not enough: when how the document looks matters, or its pages have no text. At most once for a file. Documents of up to ${EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.wholeFileMaxPages} pages.`,
+    description: `LAST RESORT. Hands you a whole document attached to this chat as it is, layout and pictures included. It is slow and uses a great deal of the conversation, so use ${EventDocAiChatFileToolName.ReadPages} and ${EventDocAiChatFileToolName.Grep} for its text and ${EventDocAiChatFileToolName.ViewPages} for the pages you need to see, and use this only when you truly need every page of the document at once. At most once for a file. Documents of up to ${EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.wholeFileMaxPages} pages.`,
     executor: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ReadWholeFile),
     inputSchema: { type: 'object', properties: { fileId }, required: ['fileId'] },
   },

@@ -14,4 +14,5 @@ export enum FileActionType {
   IsColdStorage = '@quidproquo-core/File/IsColdStorage',
   StreamOpen = '@quidproquo-core/File/StreamOpen',
   ExtractText = '@quidproquo-core/File/ExtractText',
+  CopyPdfPages = '@quidproquo-core/File/CopyPdfPages',
 }

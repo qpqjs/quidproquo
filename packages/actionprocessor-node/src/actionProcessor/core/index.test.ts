@@ -16,6 +16,7 @@ describe('getCoreActionProcessor', () => {
     expect(keys).toContain(DynamicFunctionsActionType.Execute);
     expect(keys).toContain(UserScriptActionType.ModuleTypes);
     expect(keys).toContain(FileActionType.ExtractText);
+    expect(keys).toContain(FileActionType.CopyPdfPages);
     expect(keys.length).toBeGreaterThan(3);
   });
 });

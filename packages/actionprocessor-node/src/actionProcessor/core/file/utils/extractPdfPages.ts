@@ -1,27 +1,15 @@
 import type { FileTextPage } from '@qpqjs/core';
 
 import { FileExtractTextError } from './FileExtractTextError';
+import { loadPdfJs } from './loadPdfJs';
 
 // The parts of pdf.js used here, named so the rest of this file does not lean on the whole of its types.
 type PdfTextItem = { str?: string; hasEOL?: boolean };
 type PdfPage = { getTextContent: () => Promise<{ items: PdfTextItem[] }>; cleanup: () => void };
 type PdfDocument = { numPages: number; getPage: (pageNumber: number) => Promise<PdfPage> };
-type PdfLoadingTask = { promise: Promise<PdfDocument>; destroy: () => Promise<void> };
-type PdfJs = { getDocument: (source: Record<string, unknown>) => PdfLoadingTask };
 
 // pdf.js names the failure on the error it throws.
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : '');
-
-const loadPdfJs = async (): Promise<PdfJs> => {
-  // pdf.js does its parsing in a "worker". Outside a browser it runs that worker in this same thread, and finds it
-  // by importing a file path it works out at run time, which a bundler cannot follow. Handing it the worker here,
-  // by a plain import, is what lets this run from a bundle.
-  // @ts-expect-error pdf.js ships no types for its worker file.
-  const worker = await import('pdfjs-dist/legacy/build/pdf.worker.mjs');
-  (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
-
-  return (await import('pdfjs-dist/legacy/build/pdf.mjs')) as unknown as PdfJs;
-};
 
 const readPageText = async (page: PdfPage): Promise<string> => {
   const content = await page.getTextContent();
@@ -40,7 +28,7 @@ const readPageText = async (page: PdfPage): Promise<string> => {
  * TooLarge for one with more pages than maxPages.
  */
 export const extractPdfPages = async (bytes: Uint8Array, maxPages: number): Promise<FileTextPage[]> => {
-  const pdfjs = await loadPdfJs();
+  const pdfjs = await loadPdfJs<PdfDocument>();
   // isEvalSupported off: a PDF is untrusted input, and pdf.js must not build code from it.
   const loadingTask = pdfjs.getDocument({ data: bytes, isEvalSupported: false, useSystemFonts: false, verbosity: 0 });
 

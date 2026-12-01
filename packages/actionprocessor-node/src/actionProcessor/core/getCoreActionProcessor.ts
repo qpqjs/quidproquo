@@ -2,7 +2,7 @@ import { getCoreActionProcessor as getJsCoreActionProcessor, getPlatformActionPr
 import { ActionProcessorList, ActionProcessorListResolver, DynamicModuleLoader, QPQConfig } from '@qpqjs/core';
 
 import { getDynamicFunctionsActionProcessor } from './dynamicFunctions';
-import { getFileExtractTextActionProcessor } from './file';
+import { getFileCopyPdfPagesActionProcessor, getFileExtractTextActionProcessor } from './file';
 import { getInlineFunctionActionProcessor } from './inlineFunction';
 import { getStreamActionProcessor } from './stream';
 import { getUserScriptActionProcessor } from './userScript';
@@ -23,6 +23,7 @@ export const getCoreActionProcessor: ActionProcessorListResolver = async (
   ...(await getStreamActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getInlineFunctionActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getDynamicFunctionsActionProcessor(qpqConfig, dynamicModuleLoader)),
+  ...(await getFileCopyPdfPagesActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getFileExtractTextActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getUserScriptActionProcessor(qpqConfig, dynamicModuleLoader)),
 });
