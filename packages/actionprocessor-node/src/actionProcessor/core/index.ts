@@ -1,4 +1,5 @@
 export * from './dynamicFunctions';
+export * from './file';
 export * from './getCoreActionProcessor';
 export * from './inlineFunction';
 export * from './stream';

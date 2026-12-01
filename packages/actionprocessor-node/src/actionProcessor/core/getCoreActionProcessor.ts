@@ -2,6 +2,7 @@ import { getCoreActionProcessor as getJsCoreActionProcessor, getPlatformActionPr
 import { ActionProcessorList, ActionProcessorListResolver, DynamicModuleLoader, QPQConfig } from '@qpqjs/core';
 
 import { getDynamicFunctionsActionProcessor } from './dynamicFunctions';
+import { getFileExtractTextActionProcessor } from './file';
 import { getInlineFunctionActionProcessor } from './inlineFunction';
 import { getStreamActionProcessor } from './stream';
 import { getUserScriptActionProcessor } from './userScript';
@@ -10,7 +11,8 @@ import { getUserScriptActionProcessor } from './userScript';
 // math, network, platform, system, customActions) are owned by
 // @qpqjs/actionprocessor-js. Node builds on top of js and only adds the
 // processors that need a Node runtime (stream, inlineFunction, dynamicFunctions,
-// userScript).
+// userScript), and the one file action whose work is the same wherever the file is
+// kept (extract text, which reads the bytes through the runtime's own file read).
 
 export const getCoreActionProcessor: ActionProcessorListResolver = async (
   qpqConfig: QPQConfig,
@@ -21,5 +23,6 @@ export const getCoreActionProcessor: ActionProcessorListResolver = async (
   ...(await getStreamActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getInlineFunctionActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getDynamicFunctionsActionProcessor(qpqConfig, dynamicModuleLoader)),
+  ...(await getFileExtractTextActionProcessor(qpqConfig, dynamicModuleLoader)),
   ...(await getUserScriptActionProcessor(qpqConfig, dynamicModuleLoader)),
 });
