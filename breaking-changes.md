@@ -5,6 +5,8 @@ assembled quickly.
 
 ## vNext
 
+- `@qpqjs/features`: the content of an event doc AI chat row that is too big for the row (over 64 KB) is now saved on the chat blobs drive at `${docId}/${chatId}/row-content/${rowId}.json`. It used to be saved at `${docId}/${chatId}/${rowId}.json`. Nothing is moved and the old path is not read, so such a row in a chat made on 0.11.0 or 0.12.0 shows the notice that its content could not be loaded; the chat still opens and can be carried on. `eventDocAiChatRowContentPath` returns the new path.
+
 ## 0.12.0
 
 - `defineDns`: every root domain's resources are now named after the root, so the root list can be reordered and its first root removed without a resource moving to another CloudFormation logical id. The first root's resources used to be deployed under unsuffixed ids. **An app first deployed before this version must set the new `legacyUnsuffixedRootDomain` option to the root that was first in its list**, in every `defineDns` it declares (the bootstrap config and each service), before deploying this version: `defineDns(roots, { legacyUnsuffixedRootDomain: 'example.com' })`. Without it the deploy fails and rolls back, trying to create api domains, records and email identities that already exist. An app deployed for the first time on this version must not set it. The option will be removed in version 1. `domainScopedId` no longer returns the bare id for the primary root.

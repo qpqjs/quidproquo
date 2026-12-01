@@ -206,9 +206,9 @@ describe('event doc ai chat storage', () => {
         data: { type: EventDocAiChatRowDataType.StorageDrive },
       }),
     );
-    expect(storage.writes).toEqual([`file:doc-1/chat-1/${row!.sk}.json`, `row:${row!.sk}`]);
+    expect(storage.writes).toEqual([`file:doc-1/chat-1/row-content/${row!.sk}.json`, `row:${row!.sk}`]);
     // One file holds the row's whole content, wrapped in an object so content that is a plain string is still a JSON object on the drive.
-    expect(storage.files.get(`doc-1/chat-1/${row!.sk}.json`)).toEqual({ content: { input: { id: 'doc-1' }, output: bigOutput } });
+    expect(storage.files.get(`doc-1/chat-1/row-content/${row!.sk}.json`)).toEqual({ content: { input: { id: 'doc-1' }, output: bigOutput } });
     expect(storage.run(askEventDocAiChatMessagesLoad('doc-1', 'chat-1'))).toEqual([replyWithBigOutput]);
   });
 
@@ -329,7 +329,7 @@ describe('event doc ai chat storage isolation', () => {
     expect(storage.links).toEqual([
       {
         drive: 'chat-blobs',
-        filepath: `doc-1/chat-1/${row!.sk}.json`,
+        filepath: `doc-1/chat-1/row-content/${row!.sk}.json`,
         expirationMs: EVENT_DOC_AI_CHAT_ROW_CONTENT_URL_EXPIRY_MS,
         scope: 'tenant-a',
       },
@@ -345,7 +345,7 @@ describe('askEventDocAiChatRowContentLink', () => {
 
     const { url } = storage.run(askEventDocAiChatRowContentLink('doc-1', 'chat-1', row!.sk));
 
-    expect(url).toBe(`https://files.example/doc-1/chat-1/${row!.sk}.json?signature=abc`);
+    expect(url).toBe(`https://files.example/doc-1/chat-1/row-content/${row!.sk}.json?signature=abc`);
     expect(storage.links[0]!.expirationMs).toBe(EVENT_DOC_AI_CHAT_ROW_CONTENT_URL_EXPIRY_MS);
     expect(storage.redacted).toEqual([url]);
   });
