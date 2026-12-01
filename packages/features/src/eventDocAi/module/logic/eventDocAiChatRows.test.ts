@@ -14,7 +14,7 @@ const messages: EventDocAiChatMessage[] = [
   {
     role: 'user',
     segments: [
-      { type: 'file', attachment: { fileId: 'asset-1', filename: 'brief.pdf', mediaType: 'application/pdf', size: 1024 } },
+      { type: 'file', attachment: { fileId: 'file-1', filename: 'brief.pdf', mediaType: 'application/pdf', size: 1024 } },
       { type: 'text', text: 'Add a third paragraph.' },
     ],
   },

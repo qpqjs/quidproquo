@@ -19,7 +19,7 @@ import { runStory } from '@qpqjs/testing';
 
 import { describe, expect, it } from 'vitest';
 
-import { EVENT_DOC_STORAGE_DRIVE_GLOBAL, EVENT_DOC_TYPE_GLOBAL } from '../../eventDoc';
+import { EVENT_DOC_TYPE_GLOBAL } from '../../eventDoc';
 import { reportConfigGlobal } from '../../reports/constants/reportConfigGlobal';
 import { EVENT_DOC_AI_CHAT_FILES_PROMPT } from '../constants/eventDocAiChatFilesPrompt';
 import { EVENT_DOC_AI_CHAT_NAME_PROMPT } from '../constants/eventDocAiChatNamePrompt';
@@ -66,7 +66,6 @@ const baseGlobals: Record<string, unknown> = {
   [EVENT_DOC_AI_CHAT_BLOBS_DRIVE_GLOBAL]: 'chat-blobs',
   [EVENT_DOC_AI_CHAT_ROWS_STORE_GLOBAL]: 'chat-rows',
   [EVENT_DOC_AI_CHAT_LIST_STORE_GLOBAL]: 'chat-list',
-  [EVENT_DOC_STORAGE_DRIVE_GLOBAL]: 'doc-assets',
   [EVENT_DOC_TYPE_GLOBAL]: 'template',
   [reportConfigGlobal('docgen')]: { utcOffset: '+10:00', financialYearStartMonth: 7, scoped: true, views: {}, events: {} },
 };
