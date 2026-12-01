@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defineEventDocRoutes } from '../../eventDoc/routes/defineEventDocRoutes';
 import { defineEventDocAi } from '../../eventDocAi/config/defineEventDocAi';
+import { buildEventDocAiChatFileTools } from '../../eventDocAi/config/logic/buildEventDocAiChatFileTools';
 import { buildEventDocAiSetChatNameTool } from '../../eventDocAi/config/logic/buildEventDocAiSetChatNameTool';
 import { buildMcpEventDocAis } from './buildMcpEventDocAis';
 
@@ -19,12 +20,12 @@ describe('buildMcpEventDocAis', () => {
     const eventDocAis = buildMcpEventDocAis(appConfig);
 
     expect(eventDocAis).toHaveLength(1);
-    // A chat's own tools, then the one every chat is given to name itself.
+    // A chat's own tools, then the ones every chat is given: to name itself and to read its files.
     expect(eventDocAis[0]).toMatchObject({
       aiName: 'plans-ai',
       serviceName: 'planner',
       type: 'plan',
-      tools: [tool, buildEventDocAiSetChatNameTool('plans')],
+      tools: [tool, buildEventDocAiSetChatNameTool('plans'), ...buildEventDocAiChatFileTools('plans')],
       isCollection: true,
     });
     expect(eventDocAis![0]!.store).toMatchObject({ storeName: 'plans', type: 'plan', authorise: 'authoriseFn', scopeResolver: 'scopeFn' });

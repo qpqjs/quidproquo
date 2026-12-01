@@ -16,6 +16,7 @@ import { defineServiceFunction } from '@qpqjs/webserver';
 import { EVENT_DOC_USER_DIRECTORY_GLOBAL } from '../../eventDoc';
 import { buildEventDocStore, buildEventDocStoreGlobals } from '../../eventDoc';
 import { eventDocAiChatBlobsDriveName } from '../constants/eventDocAiChatBlobsDriveName';
+import { eventDocAiChatFileToolFunctionName } from '../constants/eventDocAiChatFileToolFunctionName';
 import { eventDocAiChatListStoreName } from '../constants/eventDocAiChatListStoreName';
 import { eventDocAiChatRowsStoreName } from '../constants/eventDocAiChatRowsStoreName';
 import { eventDocAiContinueFunctionName } from '../constants/eventDocAiContinueFunctionName';
@@ -41,6 +42,7 @@ import { eventDocAiRetiredChatListStoreName } from '../constants/eventDocAiRetir
 import { eventDocAiSetChatNameFunctionName } from '../constants/eventDocAiSetChatNameFunctionName';
 import { buildEventDocAiMethodName } from '../logic';
 import type { EventDocAiChatSummary } from '../models';
+import { EventDocAiChatFileToolName } from '../models/EventDocAiChatFileToolName';
 import {
   EVENT_DOC_AI_METHOD_CHAT_CREATE,
   EVENT_DOC_AI_METHOD_CHAT_FILE_DOWNLOAD,
@@ -52,6 +54,7 @@ import {
 } from '../module';
 import { EventDocAiOptions } from '../types/EventDocAiOptions';
 import type { EventDocAiStoredChatRow } from '../types/EventDocAiStoredChatRow';
+import { buildEventDocAiChatFileTools } from './logic/buildEventDocAiChatFileTools';
 import { buildEventDocAiSetChatNameTool } from './logic/buildEventDocAiSetChatNameTool';
 import { defineEventDocAiRegistration } from './defineEventDocAiRegistration';
 
@@ -139,12 +142,26 @@ export const defineEventDocAi = ({
     // dropping them deletes them.
     defineKeyValueStore<EventDocAiChatSummary>(eventDocAiRetiredChatListStoreName(storeName), 'docId', ['chatId'], { scoped, deleteOnRemove: true }),
     defineStorageDrive(eventDocAiRetiredChatDriveName(storeName), { scoped, deleteOnRemove: true }),
-    // Every chat is given the tool that lets the model name it, after the chat's own tools.
-    defineAi(aiName, { tools: [...tools, buildEventDocAiSetChatNameTool(storeName)] }),
+    // Every chat is given the tool that lets the model name it and the tools that read its files, after the chat's
+    // own tools.
+    defineAi(aiName, { tools: [...tools, buildEventDocAiSetChatNameTool(storeName), ...buildEventDocAiChatFileTools(storeName)] }),
     // The function behind that tool. It learns which chat list to write from the handler it runs under.
     defineInlineFunction(
       { basePath: __dirname, relativePath: '../entry/inlineFunction/qpqEventDocAiSetChatName', functionName: 'qpqEventDocAiSetChatName' },
       { functionName: eventDocAiSetChatNameFunctionName(storeName) },
+    ),
+    // The functions behind the file tools. Each learns which chat it is reading for from the handler it runs under.
+    defineInlineFunction(
+      { basePath: __dirname, relativePath: '../entry/inlineFunction/qpqEventDocAiChatFileGrep', functionName: 'qpqEventDocAiChatFileGrep' },
+      { functionName: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.Grep) },
+    ),
+    defineInlineFunction(
+      { basePath: __dirname, relativePath: '../entry/inlineFunction/qpqEventDocAiChatFileReadPages', functionName: 'qpqEventDocAiChatFileReadPages' },
+      { functionName: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ReadPages) },
+    ),
+    defineInlineFunction(
+      { basePath: __dirname, relativePath: '../entry/inlineFunction/qpqEventDocAiChatFileViewImage', functionName: 'qpqEventDocAiChatFileViewImage' },
+      { functionName: eventDocAiChatFileToolFunctionName(storeName, EventDocAiChatFileToolName.ViewImage) },
     ),
     defineEventDocAiRegistration({ aiName, serviceName, storeName, type, userDirectoryName }),
     defineQueue(eventDocAiQueueName(storeName), processors, {
