@@ -13,6 +13,7 @@ import type { EventDocAiState } from '../module/types/EventDocAiState';
 import { askEventDocAiFileLinkFetch } from './askEventDocAiFileLinkFetch';
 import { askEventDocAiSendMessage } from './askEventDocAiSendMessage';
 import { askEventDocAiStageFile } from './askEventDocAiStageFile';
+import { askEventDocAiStageFiles } from './askEventDocAiStageFiles';
 import { askEventDocAiUnstageFile } from './askEventDocAiUnstageFile';
 
 type ServiceCall = { method: string; payload: Record<string, unknown> };
@@ -121,6 +122,16 @@ describe('askEventDocAiStageFile', () => {
     expect(screen.getState().activeChatId).toBe('chat-new');
     expect(screen.callsTo('ChatFileUpload')[0]!.payload.chatId).toBe('chat-new');
     expect(screen.getState().stagedFiles[0]!.status).toBe(EventDocAiStagedFileStatus.Ready);
+  });
+
+  it('stages several files into one chat when none was open', () => {
+    const screen = createScreen();
+
+    screen.run(askEventDocAiStageFiles([pdf, pickedFile('site.png', 'image/png', 10)]));
+
+    expect(screen.callsTo('ChatCreate')).toHaveLength(1);
+    expect(screen.callsTo('ChatFileUpload').map(({ payload }) => payload.chatId)).toEqual(['chat-new', 'chat-new']);
+    expect(screen.getState().stagedFiles.map(({ filename }) => filename)).toEqual(['report.pdf', 'site.png']);
   });
 
   it('refuses a file that can never be taken before making a chat or asking the server', () => {

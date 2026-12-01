@@ -31,6 +31,7 @@ export * from './askEventDocAiSelectChat';
 export * from './askEventDocAiSendMessage';
 export * from './askEventDocAiServiceRequest';
 export * from './askEventDocAiStageFile';
+export * from './askEventDocAiStageFiles';
 export * from './askEventDocAiStreamTurn';
 export * from './askEventDocAiTurnContextResolve';
 export * from './askEventDocAiUnstageFile';

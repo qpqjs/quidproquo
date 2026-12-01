@@ -8,12 +8,10 @@ description: Client stories for picking files for the next chat message, uploadi
 The browser side of a chat's own files. A file the person picks is uploaded into the chat straight away and held in state as a staged file until the message is sent. The stories are on `sharedEventDocAiApi`; drawing the attach button and the file chips is left to each app.
 
 ```typescript
-import { askEventDocAiSendMessage, askEventDocAiStageFile } from '@qpqjs/features';
+import { askEventDocAiSendMessage, askEventDocAiStageFiles } from '@qpqjs/features';
 
 export function* askOnFilesPicked(files: File[]) {
-  for (const file of files) {
-    yield* askEventDocAiStageFile(file);
-  }
+  yield* askEventDocAiStageFiles(files);
 }
 
 export function* askOnComposerSubmit(text: string) {
@@ -46,6 +44,14 @@ function* askEventDocAiStageFile(file: File): AskResponse<void>;
 - The file is added as `uploading`, a place is asked for with `askEventDocAiChatFileUploadRequest`, and the bytes are `PUT` there. It then becomes `ready` with its `fileId`, or `refused` with the reason.
 - A browser often gives no type for `.md`, `.csv`, `.txt` and `.json` files, so the type is read from the name when it is missing.
 - There is no upload progress, only the three statuses.
+
+## askEventDocAiStageFiles
+
+```typescript
+function* askEventDocAiStageFiles(files: File[]): AskResponse<void>;
+```
+
+Stages several picked files with [askEventDocAiStageFile](#askeventdocaistagefile), one after another. With no chat open, the first file makes the chat and the rest go into it. Staging them all at once would make a chat for each, so use this when more than one file is picked.
 
 ## askEventDocAiUnstageFile
 
