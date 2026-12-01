@@ -35,6 +35,27 @@ describe('toSdkMessages', () => {
     expect((content![1]!.data as URL).href).toBe('https://x/y.png');
   });
 
+  it('cleans a file name Bedrock would refuse, for a url file and a drive file', async () => {
+    const resolver = vi.fn(async () => ({ base64Data: 'AAECAw==', filename: 'stored & kept.pdf' }));
+
+    const [message] = await toSdkMessages(
+      [
+        {
+          role: 'user',
+          content: [
+            { type: 'file', url: 'https://x/y.pdf', mediaType: 'application/pdf', filename: 'Assets & Liabilities.pdf' },
+            { type: 'file', drive: 'chat-drive', filepath: 'doc-1/assets/a1', mediaType: 'application/pdf' },
+            { type: 'file', drive: 'chat-drive', filepath: 'doc-1/assets/a2', mediaType: 'application/pdf', filename: 'q3_summary.pdf' },
+          ],
+        },
+      ] as AiMessage[],
+      resolver,
+    );
+
+    const content = message!.content as Array<Record<string, unknown>>;
+    expect(content.map((part) => part.filename)).toEqual(['Assets Liabilities.pdf', 'stored kept.pdf', 'q3 summary.pdf']);
+  });
+
   it('resolves drive file parts through the resolver', async () => {
     const resolver = vi.fn(async () => ({ base64Data: 'AAECAw==', filename: 'stored.pdf' }));
 

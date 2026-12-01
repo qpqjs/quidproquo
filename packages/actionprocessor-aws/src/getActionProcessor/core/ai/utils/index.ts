@@ -48,6 +48,7 @@ export * from './toAiStreamFinishReason';
 export * from './toAiStreamUsage';
 export * from './toBedrockCachePoint';
 export * from './toBedrockCacheWriteTtl';
+export * from './toBedrockDocumentName';
 export * from './toBedrockReasoningOptions';
 export * from './toCacheableMessages';
 export * from './toCacheableSystem';

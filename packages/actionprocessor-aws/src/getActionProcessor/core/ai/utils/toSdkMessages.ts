@@ -12,6 +12,8 @@ import {
 
 import type { AssistantModelMessage, ModelMessage, ToolModelMessage, UserModelMessage } from 'ai';
 
+import { toBedrockDocumentName } from './toBedrockDocumentName';
+
 export type AiDriveFileResolver = (drive: string, filepath: string, scope?: string) => Promise<QPQBinaryData>;
 
 const mapFilePart = async (part: AiFilePart, resolveDriveFile: AiDriveFileResolver) => {
@@ -20,7 +22,7 @@ const mapFilePart = async (part: AiFilePart, resolveDriveFile: AiDriveFileResolv
       type: 'file' as const,
       data: new URL(part.url),
       mediaType: part.mediaType,
-      filename: part.filename,
+      filename: toBedrockDocumentName(part.filename),
     };
   }
 
@@ -30,7 +32,7 @@ const mapFilePart = async (part: AiFilePart, resolveDriveFile: AiDriveFileResolv
     type: 'file' as const,
     data: binary.base64Data,
     mediaType: part.mediaType,
-    filename: part.filename ?? binary.filename,
+    filename: toBedrockDocumentName(part.filename ?? binary.filename),
   };
 };
 
