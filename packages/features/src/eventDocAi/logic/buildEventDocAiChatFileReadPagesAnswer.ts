@@ -5,8 +5,7 @@ import { EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS } from '../constants/eventDocAiChatF
 import type { EventDocAiAttachment } from '../models';
 import { EventDocAiChatFileToolName } from '../models/EventDocAiChatFileToolName';
 import { eventDocAiChatFileLabel } from './eventDocAiChatFileLabel';
-
-const pageNumber = (value: unknown): number => Math.floor(typeof value === 'string' ? Number(value) : typeof value === 'number' ? value : NaN);
+import { toEventDocAiPageNumber } from './toEventDocAiPageNumber';
 
 const pageBlock = (page: FileTextPage): string => {
   const { readMaxCharsPerPage } = EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS;
@@ -41,8 +40,8 @@ export const buildEventDocAiChatFileReadPagesAnswer = (
     return `${label} has nothing in it to read.`;
   }
 
-  const askedFrom = pageNumber(from);
-  const askedTo = to === undefined || to === null ? askedFrom : pageNumber(to);
+  const askedFrom = toEventDocAiPageNumber(from);
+  const askedTo = to === undefined || to === null ? askedFrom : toEventDocAiPageNumber(to);
 
   if (!Number.isFinite(askedFrom) || !Number.isFinite(askedTo) || askedFrom > text.pageCount || askedTo < 1 || askedTo < askedFrom) {
     return `${label} has pages 1 to ${text.pageCount}. Ask for pages in that range, with "from" no greater than "to".`;

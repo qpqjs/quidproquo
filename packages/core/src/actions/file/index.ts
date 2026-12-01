@@ -1,4 +1,5 @@
 export * from './askFileCopy';
+export * from './askFileCopyPdfPages';
 export * from './askFileDelete';
 export * from './askFileExists';
 export * from './askFileExtractText';
