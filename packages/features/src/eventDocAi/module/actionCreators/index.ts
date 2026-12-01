@@ -1,8 +1,10 @@
+export * from './askEventDocAiAddStagedFile';
 export * from './askEventDocAiAppendChatMessage';
 export * from './askEventDocAiAppendStreamChunk';
 export * from './askEventDocAiClearStream';
 export * from './askEventDocAiFinalizeStream';
 export * from './askEventDocAiPrependChatRows';
+export * from './askEventDocAiRemoveStagedFile';
 export * from './askEventDocAiSetActiveChat';
 export * from './askEventDocAiSetChatRowContent';
 export * from './askEventDocAiSetChatRows';
@@ -12,4 +14,6 @@ export * from './askEventDocAiSetLoadingChats';
 export * from './askEventDocAiSetLoadingHistory';
 export * from './askEventDocAiSetMessages';
 export * from './askEventDocAiSetSending';
+export * from './askEventDocAiSetStagedFiles';
+export * from './askEventDocAiUpdateStagedFile';
 export * from './askEventDocAiUpsertChat';

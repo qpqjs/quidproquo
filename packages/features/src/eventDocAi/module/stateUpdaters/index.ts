@@ -1,8 +1,10 @@
+export * from './addStagedFile';
 export * from './appendChatMessage';
 export * from './appendStreamChunk';
 export * from './clearStream';
 export * from './finalizeStream';
 export * from './prependChatRows';
+export * from './removeStagedFile';
 export * from './setActiveChat';
 export * from './setChatRowContent';
 export * from './setChatRows';
@@ -12,4 +14,6 @@ export * from './setLoadingChats';
 export * from './setLoadingHistory';
 export * from './setMessages';
 export * from './setSending';
+export * from './setStagedFiles';
+export * from './updateStagedFile';
 export * from './upsertChat';

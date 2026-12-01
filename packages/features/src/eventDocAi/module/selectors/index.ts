@@ -6,6 +6,8 @@ export * from './selectEventDocAiError';
 export * from './selectEventDocAiIsLoadingChats';
 export * from './selectEventDocAiIsLoadingHistory';
 export * from './selectEventDocAiIsSending';
+export * from './selectEventDocAiIsStagingFiles';
 export * from './selectEventDocAiIsStreaming';
+export * from './selectEventDocAiStagedFiles';
 export * from './selectEventDocAiStreamSegments';
 export * from './selectEventDocAiToolResultCount';

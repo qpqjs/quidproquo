@@ -7,7 +7,7 @@ description: Client story — load the current document's chat list into UI stat
 
 Client-side story that loads the current document's chats and pushes them into the chat SPA's state. It flips the "loading chats" flag, issues [askEventDocAiChatListRequest](./ask-event-doc-ai-chat-requests.md), and dispatches either the chat list or an error message. The document scope comes from the [eventDocAi context](./ask-event-doc-ai-context-read.md) provided around the chat panel.
 
-This is one of the four client stories also exposed as `sharedEventDocAiApi`. It drives UI state through the `askUIEventDocAi*` actions (documented separately).
+This is one of the client stories also exposed as `sharedEventDocAiApi`. It drives UI state through the `askUIEventDocAi*` actions (documented separately).
 
 - Built from [askCatch](../../core/system/ask-catch.md), [askEventDocAiChatListRequest](./ask-event-doc-ai-chat-requests.md), and the `askEventDocAiSetChats` / `askEventDocAiSetLoadingChats` / `askEventDocAiSetError` UI actions.
 

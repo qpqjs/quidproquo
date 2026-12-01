@@ -7,7 +7,7 @@ description: Client story — create a new chat for the current document and mak
 
 Client-side story that creates a new chat for the current document and switches the UI to it. It issues [askEventDocAiChatCreateRequest](./ask-event-doc-ai-chat-requests.md), then upserts the new chat into the list, marks it active, clears the message view, and clears any live stream. Returns the created summary (or `null` on failure).
 
-One of the four client stories exposed as `sharedEventDocAiApi`.
+One of the client stories exposed as `sharedEventDocAiApi`.
 
 - Built from [askCatch](../../core/system/ask-catch.md), [askEventDocAiChatCreateRequest](./ask-event-doc-ai-chat-requests.md), and the `askEventDocAiUpsertChat` / `askEventDocAiSetActiveChat` / `askEventDocAiSetMessages` / `askEventDocAiClearStream` / `askEventDocAiSetError` UI actions.
 

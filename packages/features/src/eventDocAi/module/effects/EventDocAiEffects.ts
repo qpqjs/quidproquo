@@ -1,8 +1,10 @@
+import type { EventDocAiAddStagedFileEffect } from './EventDocAiAddStagedFileEffect';
 import type { EventDocAiAppendChatMessageEffect } from './EventDocAiAppendChatMessageEffect';
 import type { EventDocAiAppendStreamChunkEffect } from './EventDocAiAppendStreamChunkEffect';
 import type { EventDocAiClearStreamEffect } from './EventDocAiClearStreamEffect';
 import type { EventDocAiFinalizeStreamEffect } from './EventDocAiFinalizeStreamEffect';
 import type { EventDocAiPrependChatRowsEffect } from './EventDocAiPrependChatRowsEffect';
+import type { EventDocAiRemoveStagedFileEffect } from './EventDocAiRemoveStagedFileEffect';
 import type { EventDocAiSetActiveChatEffect } from './EventDocAiSetActiveChatEffect';
 import type { EventDocAiSetChatRowContentEffect } from './EventDocAiSetChatRowContentEffect';
 import type { EventDocAiSetChatRowsEffect } from './EventDocAiSetChatRowsEffect';
@@ -12,6 +14,8 @@ import type { EventDocAiSetLoadingChatsEffect } from './EventDocAiSetLoadingChat
 import type { EventDocAiSetLoadingHistoryEffect } from './EventDocAiSetLoadingHistoryEffect';
 import type { EventDocAiSetMessagesEffect } from './EventDocAiSetMessagesEffect';
 import type { EventDocAiSetSendingEffect } from './EventDocAiSetSendingEffect';
+import type { EventDocAiSetStagedFilesEffect } from './EventDocAiSetStagedFilesEffect';
+import type { EventDocAiUpdateStagedFileEffect } from './EventDocAiUpdateStagedFileEffect';
 import type { EventDocAiUpsertChatEffect } from './EventDocAiUpsertChatEffect';
 
 export type EventDocAiEffects =
@@ -29,4 +33,8 @@ export type EventDocAiEffects =
   | EventDocAiSetLoadingChatsEffect
   | EventDocAiSetLoadingHistoryEffect
   | EventDocAiSetSendingEffect
-  | EventDocAiSetErrorEffect;
+  | EventDocAiSetErrorEffect
+  | EventDocAiAddStagedFileEffect
+  | EventDocAiUpdateStagedFileEffect
+  | EventDocAiRemoveStagedFileEffect
+  | EventDocAiSetStagedFilesEffect;

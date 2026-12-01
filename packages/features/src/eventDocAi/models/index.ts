@@ -29,5 +29,7 @@ export * from './EventDocAiDocRef';
 export * from './EventDocAiLoadChatRowsMode';
 export * from './EventDocAiMessageSegment';
 export * from './EventDocAiSetChatNameResult';
+export * from './EventDocAiStagedFile';
+export * from './EventDocAiStagedFileStatus';
 export * from './EventDocAiSystemPromptInput';
 export * from './EventDocAiToolUse';

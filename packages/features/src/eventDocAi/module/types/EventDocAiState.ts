@@ -1,6 +1,6 @@
 import type { Nullable } from '@qpqjs/core';
 
-import type { EventDocAiChatMessage, EventDocAiChatRow, EventDocAiChatSummary, EventDocAiMessageSegment } from '../../models';
+import type { EventDocAiChatMessage, EventDocAiChatRow, EventDocAiChatSummary, EventDocAiMessageSegment, EventDocAiStagedFile } from '../../models';
 
 // Which service/doc-type/document the module talks to comes from the
 // eventDocAi QPQ context (provided around the chat UI), not from state.
@@ -22,6 +22,10 @@ export type EventDocAiState = {
   // True when the finalized messages are known not to match what the server saved (the server held
   // part of a reply back). The chat is reloaded from the server when the send ends.
   isHistoryStale: boolean;
+
+  // The files picked for the next message of the active chat, in the order they were picked. Each is uploaded into
+  // that chat as it is picked, so opening another chat empties the list.
+  stagedFiles: EventDocAiStagedFile[];
 
   isLoadingChats: boolean;
   isLoadingHistory: boolean;

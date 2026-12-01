@@ -6,6 +6,7 @@ import { askEventDocAiChatFileMetaWrite } from '../data/askEventDocAiChatFileMet
 import { askEventDocAiChatFileUploadUrl } from '../data/askEventDocAiChatFileUploadUrl';
 import { askEventDocAiChatGet } from '../data/askEventDocAiChatGet';
 import type { EventDocAiChatFileUploadPayload, EventDocAiChatFileUploadResult } from '../models';
+import { getEventDocAiChatFileProblem } from '../module/logic/getEventDocAiChatFileProblem';
 
 // The last part of a name, in case a whole path was sent, cut to a length a list can show.
 const cleanFilename = (filename: string): string =>
@@ -24,23 +25,10 @@ export function* askEventDocAiChatFileStage(docId: string, payload: EventDocAiCh
   const filename = typeof payload.filename === 'string' ? cleanFilename(payload.filename) : '';
   const mediaType = typeof payload.mediaType === 'string' ? payload.mediaType.trim().toLowerCase() : '';
 
-  if (!filename) {
-    return yield* askThrowError(ErrorTypeEnum.Invalid, 'A file needs a name.');
-  }
+  const problem = getEventDocAiChatFileProblem(filename, mediaType, payload.size);
 
-  if (!EVENT_DOC_AI_CHAT_FILE_LIMITS.mediaTypes.includes(mediaType)) {
-    return yield* askThrowError(ErrorTypeEnum.Invalid, `${filename} cannot be added to a chat. PDFs, text files and images can.`);
-  }
-
-  if (typeof payload.size !== 'number' || !Number.isFinite(payload.size) || payload.size <= 0) {
-    return yield* askThrowError(ErrorTypeEnum.Invalid, `${filename} is empty.`);
-  }
-
-  if (payload.size > EVENT_DOC_AI_CHAT_FILE_LIMITS.maxBytes) {
-    return yield* askThrowError(
-      ErrorTypeEnum.Invalid,
-      `${filename} is too big. A file can be up to ${Math.floor(EVENT_DOC_AI_CHAT_FILE_LIMITS.maxBytes / (1024 * 1024))} MB.`,
-    );
+  if (problem) {
+    return yield* askThrowError(ErrorTypeEnum.Invalid, problem);
   }
 
   const chat = yield* askEventDocAiChatGet(docId, payload.chatId);

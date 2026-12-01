@@ -109,7 +109,7 @@ function* askEventDocAiUpsertChat(
 Selects (or clears) the currently open chat. This is the value the message pane keys off of.
 
 - **Effect:** `EventDocAiEffect.SetActiveChat`
-- **State change:** sets `activeChatId` to the given id, or `null` to deselect.
+- **State change:** sets `activeChatId` to the given id, or `null` to deselect. If the id changes, `stagedFiles` is emptied (see [Staging files for a chat message](./ask-event-doc-ai-staged-files.md)).
 
 ```typescript
 import { askEventDocAiSetActiveChat } from '@qpqjs/features';
