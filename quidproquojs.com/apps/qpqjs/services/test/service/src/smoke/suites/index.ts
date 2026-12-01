@@ -3,6 +3,7 @@ export * from './emailReceive';
 export * from './encryptedResources';
 export * from './eventBus';
 export * from './eventDoc';
+export * from './fileExtractText';
 export * from './keyValueStore';
 export * from './keyValueStoreStream';
 export * from './noop';

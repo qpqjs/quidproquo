@@ -4,6 +4,7 @@ import { emailReceiveSmokeSuite } from './emailReceive/emailReceiveSmokeSuite';
 import { encryptedResourcesSmokeSuite } from './encryptedResources/encryptedResourcesSmokeSuite';
 import { eventBusSmokeSuite } from './eventBus/eventBusSmokeSuite';
 import { eventDocSmokeSuite } from './eventDoc/eventDocSmokeSuite';
+import { fileExtractTextSmokeSuite } from './fileExtractText/fileExtractTextSmokeSuite';
 import { keyValueStoreSmokeSuite } from './keyValueStore/keyValueStoreSmokeSuite';
 import { keyValueStoreStreamSmokeSuite } from './keyValueStoreStream/keyValueStoreStreamSmokeSuite';
 import { noopSmokeSuite } from './noop/noopSmokeSuite';
@@ -51,4 +52,5 @@ export const smokeSuites: SmokeSuite[] = [
   securitySmokeSuite,
   reportsSmokeSuite,
   busyQueueSmokeSuite,
+  fileExtractTextSmokeSuite,
 ];
