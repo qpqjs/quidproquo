@@ -3,6 +3,7 @@ import { runStory } from '@qpqjs/testing';
 
 import { describe, expect, it } from 'vitest';
 
+import { EVENT_DOC_AI_CHAT_FILES_PROMPT } from '../constants/eventDocAiChatFilesPrompt';
 import { EVENT_DOC_AI_CHAT_NAME_MAX_LENGTH } from '../constants/eventDocAiChatNameMaxLength';
 import { EVENT_DOC_AI_CHAT_NAME_PROMPT } from '../constants/eventDocAiChatNamePrompt';
 import {
@@ -147,7 +148,7 @@ describe('the system prompt and chat naming', () => {
 
   it('adds the naming paragraph after the configured prompt', () => {
     expect(resolve({ [EVENT_DOC_AI_SYSTEM_PROMPT_GLOBAL]: 'You are the docs assistant.' })).toBe(
-      `You are the docs assistant.\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}`,
+      `You are the docs assistant.\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}\n\n${EVENT_DOC_AI_CHAT_FILES_PROMPT}`,
     );
   });
 
@@ -155,9 +156,9 @@ describe('the system prompt and chat naming', () => {
     const generated = resolve({ [EVENT_DOC_AI_SYSTEM_PROMPT_GENERATOR_GLOBAL]: 'buildPrompt' });
     const fallback = resolve({});
 
-    expect(generated).toBe(`Generated prompt.\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}`);
-    expect(fallback.endsWith(`\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}`)).toBe(true);
-    expect(fallback.length).toBeGreaterThan(EVENT_DOC_AI_CHAT_NAME_PROMPT.length + 2);
+    expect(generated).toBe(`Generated prompt.\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}\n\n${EVENT_DOC_AI_CHAT_FILES_PROMPT}`);
+    expect(fallback.endsWith(`\n\n${EVENT_DOC_AI_CHAT_NAME_PROMPT}\n\n${EVENT_DOC_AI_CHAT_FILES_PROMPT}`)).toBe(true);
+    expect(fallback.length).toBeGreaterThan(EVENT_DOC_AI_CHAT_NAME_PROMPT.length + EVENT_DOC_AI_CHAT_FILES_PROMPT.length + 4);
   });
 
   // The prompt heads the cached prefix, so it must be the same text every turn.

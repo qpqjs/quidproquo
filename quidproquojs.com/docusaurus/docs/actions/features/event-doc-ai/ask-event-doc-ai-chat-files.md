@@ -12,6 +12,7 @@ These run inside the chat handlers, after the caller has been allowed to open th
 ```typescript
 import {
   askEventDocAiChatFileDownloadLink,
+  askEventDocAiChatFilePagesLoad,
   askEventDocAiChatFileResolve,
   askEventDocAiChatFilesAttach,
   askEventDocAiChatFileStage,
@@ -43,7 +44,22 @@ function* askEventDocAiChatFilesAttach(
 ): AskResponse<EventDocAiAttachment[]>;
 ```
 
-It fails with `Invalid` for something that is not the shape of a file id, and with `NotFound` for an id that has no record in this chat or whose upload never finished. The name, media type, size and page count come from the file's record.
+It fails with `Invalid` for something that is not the shape of a file id, and with `NotFound` for an id that has no record in this chat or whose upload never finished. The name, media type and size come from the file's record. For a PDF or text file the text is read out here with `askEventDocAiChatFilePagesLoad`, which gives the attachment its page count. A file whose text cannot be read is still attached, without a page count. An image has no pages and is not read.
+
+## askEventDocAiChatFilePagesLoad
+
+The text of one of a chat's files, page by page. The first call reads it out of the file with [askFileExtractText](../../core/file/ask-file-extract-text.md), saves it beside the file as `pages.json`, and adds `pageCount` and `pagesWithoutText` to the file's meta record. Later calls answer what was saved.
+
+```typescript
+function* askEventDocAiChatFilePagesLoad(
+  docId: string,
+  chatId: string,
+  fileId: string,
+  mediaType: string,
+): AskResponse<FileExtractTextResult>;
+```
+
+It does not check the file id, so resolve one you were given first (see below). When the file cannot be read it fails as [askFileExtractText](../../core/file/ask-file-extract-text.md) does, and nothing is saved. `isEventDocAiChatFileWithPages(mediaType)` says whether a file has pages: it is `false` for an image.
 
 ## askEventDocAiChatFileResolve
 
@@ -82,6 +98,9 @@ These read and write the drive directly, under the collection's storage scope. T
 | `askEventDocAiChatFileExists(docId, chatId, fileId)` | Whether the file's bytes have been uploaded. |
 | `askEventDocAiChatFileUploadUrl(docId, chatId, fileId, mediaType)` | A 5 minute upload link. The upload must send the same `Content-Type`. |
 | `askEventDocAiChatFileDownloadUrl(docId, chatId, fileId)` | A 60 second download link. |
+| `askEventDocAiChatFilePagesRead(docId, chatId, fileId)` | The saved `FileExtractTextResult`, or `null` when it cannot be read. |
+| `askEventDocAiChatFilePagesWrite(docId, chatId, fileId, pages)` | Nothing. Saves the pages as `pages.json`. |
+| `askEventDocAiChatFileTextExtract(docId, chatId, fileId, mediaType)` | The text read out of the uploaded bytes. Saves nothing. |
 
 ## Related
 

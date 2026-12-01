@@ -1,28 +1,17 @@
 import type { AiMessage, AiUserMessagePart } from '@qpqjs/core';
 
-import { eventDocAiChatFilePath } from '../../data/eventDocAiChatFilePath';
 import type { EventDocAiChatMessage, EventDocAiMessageSegment } from '../../models';
-import { EventDocAiChatFilePart } from '../../models/EventDocAiChatFilePart';
+import { buildEventDocAiAttachmentsBlock } from './buildEventDocAiAttachmentsBlock';
 import { segmentsToText } from './segmentsToText';
 
 const isFileSegment = (segment: EventDocAiMessageSegment): segment is Extract<EventDocAiMessageSegment, { type: 'file' }> => segment.type === 'file';
 
 // History → AiMessages. Messages without attachments keep the flattened text form.
-// File segments become drive-referenced AiFileParts (`{ drive, filepath, scope }`, no
-// urls), the action processor resolves them to file contents at prompt time, so
-// nothing sensitive or expiring is ever written to logs or session state. A chat's
-// files are its own: each is read from the chat's folder on the chat blobs drive, by
-// the document and chat the caller is in. `scope` is the collection's ambient storage
-// scope (from the caller): a scoped collection stores its chats under it, so the
-// model's file read must apply it too or the file is not found; undefined for
-// unscoped collections.
-export const chatMessagesToAiMessages = (
-  messages: EventDocAiChatMessage[],
-  chatBlobsDrive: string,
-  docId: string,
-  chatId: string,
-  scope?: string,
-): AiMessage[] =>
+// A message's files never go to the model themselves. They become one attachments
+// block, a text part of its own ahead of the message's words, naming each file by
+// id; the model reads a file with its tools. The block is built from the saved file
+// rows alone, so a message reads the same on every turn and the prompt cache holds.
+export const chatMessagesToAiMessages = (messages: EventDocAiChatMessage[]): AiMessage[] =>
   messages.map((message) => {
     const fileSegments = message.segments.filter(isFileSegment);
 
@@ -31,14 +20,7 @@ export const chatMessagesToAiMessages = (
     }
 
     const content: AiUserMessagePart[] = [
-      ...fileSegments.map(({ attachment }) => ({
-        type: 'file' as const,
-        drive: chatBlobsDrive,
-        filepath: eventDocAiChatFilePath(docId, chatId, attachment.fileId, EventDocAiChatFilePart.Original),
-        scope,
-        mediaType: attachment.mediaType,
-        filename: attachment.filename,
-      })),
+      { type: 'text' as const, text: buildEventDocAiAttachmentsBlock(fileSegments.map(({ attachment }) => attachment)) },
       {
         type: 'text' as const,
         text: segmentsToText(message.segments.filter((segment) => !isFileSegment(segment))),

@@ -25,6 +25,7 @@ import {
 } from '../constants/eventDocAiGlobalNames';
 import { EventDocAiChatRowKind } from '../models/EventDocAiChatRowKind';
 import { askEventDocAiChatFileDownloadLink } from './askEventDocAiChatFileDownloadLink';
+import { askEventDocAiChatFilePagesLoad } from './askEventDocAiChatFilePagesLoad';
 import { askEventDocAiChatFileResolve } from './askEventDocAiChatFileResolve';
 import { askEventDocAiChatFilesAttach } from './askEventDocAiChatFilesAttach';
 import { askEventDocAiChatFileStage } from './askEventDocAiChatFileStage';
@@ -44,6 +45,15 @@ const createChatFiles = () => {
   const uploadLinks: { filepath: string; expirationMs: number; contentType?: string }[] = [];
   const downloadLinks: { filepath: string; expirationMs: number }[] = [];
   const redacted: string[] = [];
+  const extracted: { filepath: string; mediaType: string }[] = [];
+  // What reading the text out of any file answers; a test sets an error name to make it fail.
+  const extraction: { pages: { page: number; text: string; hasText: boolean }[]; error?: string } = {
+    pages: [
+      { page: 1, text: 'Revenue rose.', hasText: true },
+      { page: 2, text: '', hasText: false },
+      { page: 3, text: 'Costs fell.', hasText: true },
+    ],
+  };
   let minted = 0;
 
   const globals: Record<string, unknown> = {
@@ -72,6 +82,11 @@ const createChatFiles = () => {
     },
     [FileActionType.ReadObjectJson]: (action: { payload: { filepath: string } }) =>
       jsonFiles.get(action.payload.filepath) ?? throwsError('FileNotFound', 'no such file'),
+    [FileActionType.ExtractText]: (action: { payload: { filepath: string; mediaType: string } }) => {
+      extracted.push({ filepath: action.payload.filepath, mediaType: action.payload.mediaType });
+
+      return extraction.error ? throwsError(extraction.error, 'cannot read it') : { pageCount: extraction.pages.length, pages: extraction.pages };
+    },
     [FileActionType.Exists]: (action: { payload: { filepath: string } }) => uploadedPaths.has(action.payload.filepath),
     [FileActionType.GenerateTemporaryUploadSecureUrl]: (action: { payload: { filepath: string; expirationMs: number; contentType?: string } }) => {
       uploadLinks.push({
@@ -97,7 +112,7 @@ const createChatFiles = () => {
   const sendFile = (attachment: { fileId: string }, chatId = CHAT) =>
     rows.push({ pk: `${DOC}#${chatId}`, sk: `row-${rows.length}`, kind: EventDocAiChatRowKind.File, attachment });
 
-  return { run, jsonFiles, uploadLinks, downloadLinks, redacted, chats, finishUpload, sendFile };
+  return { run, jsonFiles, uploadLinks, downloadLinks, redacted, chats, extracted, extraction, finishUpload, sendFile };
 };
 
 describe('isEventDocAiChatFileId', () => {
@@ -170,17 +185,46 @@ describe('askEventDocAiChatFilesAttach', () => {
       askEventDocAiChatFilesAttach(DOC, CHAT, [{ fileId, filename: 'something-else.exe', mediaType: 'text/html', size: 1 } as { fileId: string }]),
     );
 
-    expect(attachments).toEqual([{ fileId, filename: 'report.pdf', mediaType: 'application/pdf', size: 2048 }]);
+    expect(attachments).toEqual([{ fileId, filename: 'report.pdf', mediaType: 'application/pdf', size: 2048, pageCount: 3 }]);
   });
 
-  it("carries the page count once the file's record has one", () => {
+  it("reads the file's text when the message is sent, saving the pages and the page facts beside the file", () => {
     const storage = createChatFiles();
     const { fileId } = storage.run(askEventDocAiChatFileStage(DOC, upload));
     storage.finishUpload(fileId);
-    const metaPath = `doc-1/chat-1/files/${fileId}/meta.json`;
-    storage.jsonFiles.set(metaPath, { ...storage.jsonFiles.get(metaPath), pageCount: 42 });
 
-    expect(storage.run(askEventDocAiChatFilesAttach(DOC, CHAT, [{ fileId }]))[0]!.pageCount).toBe(42);
+    storage.run(askEventDocAiChatFilesAttach(DOC, CHAT, [{ fileId }]));
+
+    expect(storage.extracted).toEqual([{ filepath: `doc-1/chat-1/files/${fileId}/original.bin`, mediaType: 'application/pdf' }]);
+    expect(storage.jsonFiles.get(`doc-1/chat-1/files/${fileId}/pages.json`)).toEqual({ pageCount: 3, pages: storage.extraction.pages });
+    expect(storage.jsonFiles.get(`doc-1/chat-1/files/${fileId}/meta.json`)).toMatchObject({
+      filename: 'report.pdf',
+      pageCount: 3,
+      pagesWithoutText: 1,
+    });
+  });
+
+  it('still attaches a file whose text cannot be read, without a page count', () => {
+    const storage = createChatFiles();
+    const { fileId } = storage.run(askEventDocAiChatFileStage(DOC, upload));
+    storage.finishUpload(fileId);
+    storage.extraction.error = 'Invalid';
+
+    expect(storage.run(askEventDocAiChatFilesAttach(DOC, CHAT, [{ fileId }]))).toEqual([
+      { fileId, filename: 'report.pdf', mediaType: 'application/pdf', size: 2048 },
+    ]);
+    expect(storage.jsonFiles.has(`doc-1/chat-1/files/${fileId}/pages.json`)).toBe(false);
+  });
+
+  it('does not read text out of an image', () => {
+    const storage = createChatFiles();
+    const { fileId } = storage.run(askEventDocAiChatFileStage(DOC, { ...upload, filename: 'site.png', mediaType: 'image/png' }));
+    storage.finishUpload(fileId);
+
+    expect(storage.run(askEventDocAiChatFilesAttach(DOC, CHAT, [{ fileId }]))).toEqual([
+      { fileId, filename: 'site.png', mediaType: 'image/png', size: 2048 },
+    ]);
+    expect(storage.extracted).toEqual([]);
   });
 
   it('refuses a file whose upload was asked for and never made', () => {
@@ -209,6 +253,32 @@ describe('askEventDocAiChatFilesAttach', () => {
 
   it('answers nothing for a message with no files', () => {
     expect(createChatFiles().run(askEventDocAiChatFilesAttach(DOC, CHAT, []))).toEqual([]);
+  });
+});
+
+describe('askEventDocAiChatFilePagesLoad', () => {
+  it('reads the text out of a file once, and answers what it saved every time after', () => {
+    const storage = createChatFiles();
+    const { fileId } = storage.run(askEventDocAiChatFileStage(DOC, upload));
+    storage.finishUpload(fileId);
+
+    const first = storage.run(askEventDocAiChatFilePagesLoad(DOC, CHAT, fileId, 'application/pdf'));
+    const second = storage.run(askEventDocAiChatFilePagesLoad(DOC, CHAT, fileId, 'application/pdf'));
+
+    expect(first).toEqual({ pageCount: 3, pages: storage.extraction.pages });
+    expect(second).toEqual(first);
+    expect(storage.extracted).toHaveLength(1);
+  });
+
+  it('fails as the reading did, and saves nothing, when the file cannot be read', () => {
+    const storage = createChatFiles();
+    const { fileId } = storage.run(askEventDocAiChatFileStage(DOC, upload));
+    storage.finishUpload(fileId);
+    storage.extraction.error = 'TooLarge';
+
+    expect(() => storage.run(askEventDocAiChatFilePagesLoad(DOC, CHAT, fileId, 'application/pdf'))).toThrow();
+    expect(storage.jsonFiles.has(`doc-1/chat-1/files/${fileId}/pages.json`)).toBe(false);
+    expect(storage.jsonFiles.get(`doc-1/chat-1/files/${fileId}/meta.json`)).not.toHaveProperty('pageCount');
   });
 });
 

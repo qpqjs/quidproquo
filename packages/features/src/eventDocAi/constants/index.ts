@@ -1,5 +1,6 @@
 export * from './eventDocAiChatBlobsDriveName';
 export * from './eventDocAiChatFileLimits';
+export * from './eventDocAiChatFilesPrompt';
 export * from './eventDocAiChatFileUrlExpiryMs';
 export * from './eventDocAiChatListStoreName';
 export * from './eventDocAiChatNameMaxLength';

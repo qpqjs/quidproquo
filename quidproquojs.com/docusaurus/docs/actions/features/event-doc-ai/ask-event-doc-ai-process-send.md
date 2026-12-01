@@ -36,7 +36,7 @@ function* askEventDocAiProcessSend(
 | `docId` | `string` | – | The trusted document the chat is scoped to (from session context). |
 | `chatId` | `string` | – | The chat to append this turn to. |
 | `message` | `string` | – | The user's message text. |
-| `attachments` | `EventDocAiChatFileRef[]` | `[]` | Files already uploaded into this chat, each `{ fileId }`. An id that is not a file of this chat, or whose upload never finished, fails the send with `NotFound`. The name, media type and size on the saved message come from the file's own record. |
+| `attachments` | `EventDocAiChatFileRef[]` | `[]` | Files already uploaded into this chat, each `{ fileId }`. An id that is not a file of this chat, or whose upload never finished, fails the send with `NotFound`. The name, media type and size on the saved message come from the file's own record. The text of a PDF or text file is read out during the send, which gives the message its page count. |
 
 ## Returns
 
