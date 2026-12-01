@@ -71,6 +71,8 @@ interface AiToolDefinition {
 ## Notes
 
 - When a bound prompt triggers a tool call for a tool with an `executor`, the AI action processor runs that story and returns its result to the model, looping up to 10 tool-calling steps before finishing. A tool call for a tool with no `executor` is left unresolved for the caller to answer.
+- An executor answers with a typed response, so the action processor knows how to hand it to the model. `buildAiToolTextResponse(text)` is words. `buildAiToolObjectResponse(object)` is an object or a list, handed over as its JSON. `buildAiToolMediaResponse(files, text?)` shows the model files (an image to look at, say), where each file is a drive reference: `{ type: 'file', drive, filepath, scope?, mediaType, filename? }`. A media response holds only those references, so it stays small in the log, on the stream and wherever it is saved; the action processor reads each file from its drive at the moment the response is handed to the model. If a later prompt passes that response back in a `role: 'tool'` message, the files are read from the drive again. The event doc AI chat replays earlier tool calls as text, so there the model gets only the references unless the tool is called again. The stream and the saved conversation carry the response as the executor returned it, with its `type`.
+- An executor that returns a bare value still works as it always did: a string goes to the model as text and anything else as JSON. Only a well formed typed response is treated as one.
 - Streaming prompts surface each tool call, result, and approval request as `ToolCall` / `ToolResult` / `ToolApprovalRequest` parts on the stream — see [askAiPromptStream](../../actions/core/ai/ask-ai-prompt-stream.md#aistreamparttype).
 
 ## Related

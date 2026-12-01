@@ -54,4 +54,5 @@ export * from './toCacheableMessages';
 export * from './toCacheableSystem';
 export * from './toErrorMessage';
 export * from './toSdkMessages';
+export * from './toToolResultOutput';
 export * from './withSplitMergedReasoning';
