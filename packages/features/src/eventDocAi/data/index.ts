@@ -9,6 +9,8 @@ export * from './askEventDocAiChatRowsQueryPage';
 export * from './askEventDocAiChatRowsWrite';
 export * from './askEventDocAiChatTouch';
 export * from './askEventDocAiChatUpsert';
+export * from './eventDocAiChatFilePath';
+export * from './eventDocAiChatFolderPath';
 export * from './eventDocAiChatRowContentPath';
 export * from './eventDocAiChatRowsPk';
 export * from './toEventDocAiChatRow';

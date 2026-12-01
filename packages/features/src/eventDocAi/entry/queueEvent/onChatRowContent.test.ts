@@ -85,7 +85,7 @@ describe('onChatRowContent', () => {
     const { response, linked } = serveContent([toolRow({ type: EventDocAiChatRowDataType.StorageDrive })]);
 
     expect(response).toEqual({ success: true, result: { url: 'https://files.example/row-1.json?signature=abc' } });
-    expect(linked).toEqual(['corr-1/chat-1/row-1.json']);
+    expect(linked).toEqual(['corr-1/chat-1/row-content/row-1.json']);
   });
 
   // Security regression: the chat id and row id come from the caller; the document id is the one the request was authorised for.
