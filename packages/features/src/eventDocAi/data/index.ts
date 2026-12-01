@@ -1,4 +1,5 @@
 export * from './askEventDocAiChatFileDownloadUrl';
+export * from './askEventDocAiChatFileDrivePart';
 export * from './askEventDocAiChatFileExists';
 export * from './askEventDocAiChatFileMetaRead';
 export * from './askEventDocAiChatFileMetaWrite';
