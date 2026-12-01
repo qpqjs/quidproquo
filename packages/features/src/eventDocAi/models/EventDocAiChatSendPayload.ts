@@ -1,7 +1,8 @@
-import type { EventDocAiAttachment } from './EventDocAiAttachment';
+import type { EventDocAiChatFileRef } from './EventDocAiChatFileRef';
 
 export type EventDocAiChatSendPayload = {
   chatId: string;
   message: string;
-  attachments?: EventDocAiAttachment[];
+  // Files already uploaded into this chat, by id.
+  attachments?: EventDocAiChatFileRef[];
 };

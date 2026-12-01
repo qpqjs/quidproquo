@@ -6,8 +6,8 @@ import { EVENT_DOC_AUTHORISER_GLOBAL } from '../../eventDoc/constants/eventDocGl
 import { eventDocAiSetChatNameFunctionName } from '../constants/eventDocAiSetChatNameFunctionName';
 import { defineEventDocAi } from './defineEventDocAi';
 
-// create, list, history, send and row content.
-const CHAT_HANDLER_COUNT = 5;
+// create, list, history, send, row content, file upload and file download.
+const CHAT_HANDLER_COUNT = 7;
 
 const baseOptions = { storeName: 'docs', type: 'doc', serviceName: 'svc', eventBusName: 'ws-events', userDirectoryName: 'users' };
 

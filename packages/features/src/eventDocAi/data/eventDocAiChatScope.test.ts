@@ -8,10 +8,14 @@ import {
   EVENT_DOC_AI_CHAT_LIST_STORE_GLOBAL,
   EVENT_DOC_AI_CHAT_ROWS_STORE_GLOBAL,
 } from '../constants/eventDocAiGlobalNames';
-import { askEventDocAiAttachmentsValidate } from '../logic/askEventDocAiAttachmentsValidate';
 import type { EventDocAiChatRow, EventDocAiChatSummary } from '../models';
 import { EventDocAiChatRowDataType } from '../models/EventDocAiChatRowDataType';
 import { EventDocAiChatRowKind } from '../models/EventDocAiChatRowKind';
+import { askEventDocAiChatFileDownloadUrl } from './askEventDocAiChatFileDownloadUrl';
+import { askEventDocAiChatFileExists } from './askEventDocAiChatFileExists';
+import { askEventDocAiChatFileMetaRead } from './askEventDocAiChatFileMetaRead';
+import { askEventDocAiChatFileMetaWrite } from './askEventDocAiChatFileMetaWrite';
+import { askEventDocAiChatFileUploadUrl } from './askEventDocAiChatFileUploadUrl';
 import { askEventDocAiChatList } from './askEventDocAiChatList';
 import { askEventDocAiChatRowContentRead } from './askEventDocAiChatRowContentRead';
 import { askEventDocAiChatRowContentUrl } from './askEventDocAiChatRowContentUrl';
@@ -51,7 +55,8 @@ const row: EventDocAiChatRow = {
 };
 
 // Exercises every storage site in one pass: the rows (write, read all, read a page, read one), a row's stored content
-// (write, read, link), the chat list (list, upsert, touch) and the attachment check.
+// (write, read, link), the chat list (list, upsert, touch) and a chat file (meta write, meta read, exists, upload link,
+// download link).
 function* askRunAllChatStorageFns(): AskResponse<void> {
   yield* askEventDocAiChatRowsWrite('doc-1', 'chat-1', [row]);
   yield* askEventDocAiChatRowsQueryAll('doc-1', 'chat-1');
@@ -63,11 +68,23 @@ function* askRunAllChatStorageFns(): AskResponse<void> {
   yield* askEventDocAiChatList('doc-1');
   yield* askEventDocAiChatUpsert(chat);
   yield* askEventDocAiChatTouch('doc-1', 'chat-1');
-  yield* askEventDocAiAttachmentsValidate('doc-drive', 'doc-1', [{ assetId: 'a1', filename: 'a.png', mediaType: 'image/png' }]);
+  yield* askEventDocAiChatFileMetaWrite('doc-1', 'chat-1', {
+    fileId: 'file-1',
+    filename: 'a.png',
+    mediaType: 'image/png',
+    size: 10,
+    uploadedBy: 'u1',
+    uploadedAt: '2026-07-12T00:00:00.000Z',
+  });
+  yield* askEventDocAiChatFileMetaRead('doc-1', 'chat-1', 'file-1');
+  yield* askEventDocAiChatFileExists('doc-1', 'chat-1', 'file-1');
+  yield* askEventDocAiChatFileUploadUrl('doc-1', 'chat-1', 'file-1', 'image/png');
+  yield* askEventDocAiChatFileDownloadUrl('doc-1', 'chat-1', 'file-1');
 }
 
-// 12 storage actions total: upsert many, query x3, file write, read, link, query, upsert, query, upsert, exists.
-const EXPECTED_STORAGE_ACTION_COUNT = 12;
+// 16 storage actions total: upsert many, query x3, file write, read, link, query, upsert, query, upsert, then for the
+// chat file a write, a read, an exists, an upload link and a download link.
+const EXPECTED_STORAGE_ACTION_COUNT = 16;
 
 const buildMocks = (seenScopes: (string | undefined)[]) => ({
   [ConfigActionType.GetGlobal]: (action: any) => globals[action.payload.globalName] ?? '',
@@ -83,6 +100,10 @@ const buildMocks = (seenScopes: (string | undefined)[]) => ({
   [KeyValueStoreActionType.UpsertMany]: (action: any) => {
     seenScopes.push(action.payload.options?.scope);
     return undefined;
+  },
+  [FileActionType.GenerateTemporaryUploadSecureUrl]: (action: any) => {
+    seenScopes.push(action.payload.scope);
+    return 'https://files.example/put-here';
   },
   [FileActionType.Exists]: (action: any) => {
     seenScopes.push(action.payload.scope);

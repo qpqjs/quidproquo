@@ -6,6 +6,10 @@ assembled quickly.
 ## vNext
 
 - `@qpqjs/features`: the content of an event doc AI chat row that is too big for the row (over 64 KB) is now saved on the chat blobs drive at `${docId}/${chatId}/row-content/${rowId}.json`. It used to be saved at `${docId}/${chatId}/${rowId}.json`. Nothing is moved and the old path is not read, so such a row in a chat made on 0.11.0 or 0.12.0 shows the notice that its content could not be loaded; the chat still opens and can be carried on. `eventDocAiChatRowContentPath` returns the new path.
+- `@qpqjs/features`: a file attached to an event doc AI chat message is now one of the chat's own files, not one of the document's assets. `EventDocAiAttachment` is `{ fileId, filename, mediaType, size, pageCount? }` (`assetId` is gone), and the `ChatSend` request's `attachments` is `EventDocAiChatFileRef[]`, each `{ fileId }`. A file is added with the new `ChatFileUpload` request (`askEventDocAiChatFileUploadRequest`), which accepts PDFs, text files and images up to 30 MB, and the send refuses an id that was not uploaded into that chat. An asset id is no longer accepted, and a file row saved before this version can no longer be read by the model.
+- `@qpqjs/features`: `askEventDocAiAttachmentsValidate` is removed. `askEventDocAiProcessSend` takes its attachments as `EventDocAiChatFileRef[]` (it took `EventDocAiAttachment[]`), and `chatMessagesToAiMessages(messages, docStorageDrive, docId, scope?)` is now `chatMessagesToAiMessages(messages, chatBlobsDrive, docId, chatId, scope?)`.
+- `@qpqjs/features`: `defineEventDocAi` registers two more websocket handlers, `ChatFileUpload` and `ChatFileDownload`. An app that swaps the chat handlers for its own must cover them too.
+- `@qpqjs/features`: the page's content security policy must let the browser upload to the chat blobs drive as well as fetch from it.
 
 ## 0.12.0
 

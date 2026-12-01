@@ -51,7 +51,7 @@ export function* askEventDocAiStreamTurn(
 
   const usageVisible = yield* askEventDocAiUsageVisible();
 
-  const { streamHandle, model } = yield* askEventDocAiPromptStreamOpen(docId, history, isContinuation, budgetMs);
+  const { streamHandle, model } = yield* askEventDocAiPromptStreamOpen(docId, chatId, history, isContinuation, budgetMs);
 
   const assistantParts = yield* askEventDocAiStreamToUi(docId, chatId, streamHandle);
 

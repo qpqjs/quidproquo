@@ -43,6 +43,8 @@ import { buildEventDocAiMethodName } from '../logic';
 import type { EventDocAiChatSummary } from '../models';
 import {
   EVENT_DOC_AI_METHOD_CHAT_CREATE,
+  EVENT_DOC_AI_METHOD_CHAT_FILE_DOWNLOAD,
+  EVENT_DOC_AI_METHOD_CHAT_FILE_UPLOAD,
   EVENT_DOC_AI_METHOD_CHAT_HISTORY,
   EVENT_DOC_AI_METHOD_CHAT_LIST,
   EVENT_DOC_AI_METHOD_CHAT_ROW_CONTENT,
@@ -123,6 +125,8 @@ export const defineEventDocAi = ({
     [processorKey(EVENT_DOC_AI_METHOD_CHAT_HISTORY)]: runtime('queueEvent', 'onChatHistory'),
     [processorKey(EVENT_DOC_AI_METHOD_CHAT_SEND)]: runtime('queueEvent', 'onChatSend'),
     [processorKey(EVENT_DOC_AI_METHOD_CHAT_ROW_CONTENT)]: runtime('queueEvent', 'onChatRowContent'),
+    [processorKey(EVENT_DOC_AI_METHOD_CHAT_FILE_UPLOAD)]: runtime('queueEvent', 'onChatFileUpload'),
+    [processorKey(EVENT_DOC_AI_METHOD_CHAT_FILE_DOWNLOAD)]: runtime('queueEvent', 'onChatFileDownload'),
   };
 
   return [

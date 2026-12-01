@@ -118,7 +118,7 @@ const bigOutput = { html: 'x'.repeat(EVENT_DOC_AI_CHAT_ROW_INLINE_MAX_BYTES) };
 const question: EventDocAiChatMessage = {
   role: 'user',
   segments: [
-    { type: 'file', attachment: { assetId: 'asset-1', filename: 'brief.pdf', mediaType: 'application/pdf' } },
+    { type: 'file', attachment: { fileId: 'asset-1', filename: 'brief.pdf', mediaType: 'application/pdf', size: 1024 } },
     { type: 'text', text: 'Add a third paragraph.' },
   ],
 };

@@ -33,7 +33,7 @@ function* askEventDocAiSendMessage(
 | Parameter | Type | Default | Description |
 | --- | --- | --- | --- |
 | `message` | `string` | – | The user's message text. |
-| `attachments` | `EventDocAiAttachment[]` | `[]` | Document assets to attach — each `{ assetId, filename, mediaType }`. Presented to the model attachments-first, then the text. |
+| `attachments` | `EventDocAiAttachment[]` | `[]` | Files already uploaded into this chat, each `{ fileId, filename, mediaType, size }`. Only the `fileId` is used by the server. Presented to the model attachments-first, then the text. |
 
 ## Returns
 
