@@ -360,7 +360,7 @@ describe('askEventDocAiStreamTurn', () => {
         data: { type: EventDocAiChatRowDataType.StorageDrive },
       }),
     );
-    expect(savedBlobs).toEqual([`doc-1/chat-1/${savedRows[0]!.sk}.json`]);
+    expect(savedBlobs).toEqual([`doc-1/chat-1/row-content/${savedRows[0]!.sk}.json`]);
     expect(finalized).toEqual(expect.objectContaining({ isPartial: true }));
   });
 
