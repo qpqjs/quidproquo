@@ -73,6 +73,7 @@ type FileTextPage = {
 
 - A PDF is untrusted input. It is parsed with code generation switched off, nothing is drawn, and no fonts are loaded.
 - Text in a PDF is read in the order the file holds it. A table usually comes out as its cells run together, and text in some non-Latin fonts can come out wrong, because the character maps those fonts need are not loaded.
+- Only text a reader of the page could see is read. Text drawn past the edge of a page is left out.
 - The result is worked out afresh on every call. A caller that will read the same file again should save the result beside the file.
 
 ## Related
