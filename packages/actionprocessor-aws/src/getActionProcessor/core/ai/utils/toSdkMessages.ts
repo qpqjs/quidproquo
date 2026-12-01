@@ -13,6 +13,7 @@ import {
 import type { AssistantModelMessage, ModelMessage, ToolModelMessage, UserModelMessage } from 'ai';
 
 import { toBedrockDocumentName } from './toBedrockDocumentName';
+import { toToolResultOutput } from './toToolResultOutput';
 
 export type AiDriveFileResolver = (drive: string, filepath: string, scope?: string) => Promise<QPQBinaryData>;
 
@@ -66,22 +67,12 @@ const mapAssistantPart = async (part: AiAssistantMessagePart, resolveDriveFile: 
   }
 };
 
-const mapToolResult = (part: AiToolResultPart) => {
-  const output = part.isError
-    ? typeof part.output === 'string'
-      ? { type: 'error-text' as const, value: part.output }
-      : { type: 'error-json' as const, value: part.output as never }
-    : typeof part.output === 'string'
-      ? { type: 'text' as const, value: part.output }
-      : { type: 'json' as const, value: part.output as never };
-
-  return {
-    type: 'tool-result' as const,
-    toolCallId: part.toolCallId,
-    toolName: part.toolName,
-    output,
-  };
-};
+const mapToolResult = async (part: AiToolResultPart, resolveDriveFile: AiDriveFileResolver) => ({
+  type: 'tool-result' as const,
+  toolCallId: part.toolCallId,
+  toolName: part.toolName,
+  output: await toToolResultOutput(part.output, resolveDriveFile, part.isError),
+});
 
 const mapUserMessage = async (message: AiUserMessage, resolveDriveFile: AiDriveFileResolver): Promise<UserModelMessage> => {
   if (typeof message.content === 'string') {
@@ -99,9 +90,9 @@ const mapAssistantMessage = async (message: AiAssistantMessage, resolveDriveFile
   return { role: 'assistant', content: await Promise.all(message.content.map((part) => mapAssistantPart(part, resolveDriveFile))) };
 };
 
-const mapToolMessage = (message: AiToolMessage): ToolModelMessage => ({
+const mapToolMessage = async (message: AiToolMessage, resolveDriveFile: AiDriveFileResolver): Promise<ToolModelMessage> => ({
   role: 'tool',
-  content: message.content.map(mapToolResult),
+  content: await Promise.all(message.content.map((part) => mapToolResult(part, resolveDriveFile))),
 });
 
 export const toSdkMessages = (messages: AiMessage[], resolveDriveFile: AiDriveFileResolver): Promise<ModelMessage[]> =>
@@ -113,7 +104,7 @@ export const toSdkMessages = (messages: AiMessage[], resolveDriveFile: AiDriveFi
         case 'assistant':
           return mapAssistantMessage(message, resolveDriveFile);
         case 'tool':
-          return mapToolMessage(message);
+          return mapToolMessage(message, resolveDriveFile);
       }
     }),
   );
