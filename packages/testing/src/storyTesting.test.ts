@@ -6,7 +6,7 @@ import { askGuidNew } from '@qpqjs/core';
 import { GuidActionType } from '@qpqjs/core';
 import { askMathRandomNumber } from '@qpqjs/core';
 import { MathActionType } from '@qpqjs/core';
-import { askCatch } from '@qpqjs/core';
+import { askCatch, askThrowError, ErrorTypeEnum } from '@qpqjs/core';
 import { askRunParallel } from '@qpqjs/core';
 import { createContextIdentifier, createContextReader } from '@qpqjs/core';
 import { ActionOf } from '@qpqjs/core';
@@ -85,6 +85,34 @@ describe('runStory', () => {
     }
 
     expect(runStory(story())).toEqual(['grey', 'grey']);
+  });
+
+  it('answers a throw caught inside a parallel story to that story alone', () => {
+    function* askCaught(label: string) {
+      const tried = yield* askCatch(askThrowError(ErrorTypeEnum.NotFound, `no ${label}`));
+
+      return tried.success ? 'found' : tried.error.errorText;
+    }
+
+    function* story() {
+      return yield* askRunParallel([askCaught('first'), askCaught('second')]);
+    }
+
+    expect(runStory(story())).toEqual(['no first', 'no second']);
+  });
+
+  it('fails the run on a throw in a parallel story that nothing catches', () => {
+    function* askCaught() {
+      const tried = yield* askCatch(askThrowError(ErrorTypeEnum.NotFound, 'caught'));
+
+      return tried.success;
+    }
+
+    function* story() {
+      return yield* askRunParallel([askCaught(), askThrowError(ErrorTypeEnum.Invalid, 'nobody caught this')]);
+    }
+
+    expect(() => runStory(story())).toThrow(/nobody caught this/);
   });
 
   it('still reports an unmocked action that shares a batch with a context read', () => {

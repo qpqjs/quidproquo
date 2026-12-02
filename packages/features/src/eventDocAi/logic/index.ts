@@ -1,5 +1,6 @@
 export * from './askEventDocAiAuthorise';
 export * from './askEventDocAiChatCreate';
+export * from './askEventDocAiChatFileAdd';
 export * from './askEventDocAiChatFileDownloadLink';
 export * from './askEventDocAiChatFileGrep';
 export * from './askEventDocAiChatFileOpen';
@@ -39,6 +40,7 @@ export * from './askEventDocAiTurnContextResolve';
 export * from './askEventDocAiUnstageFile';
 export * from './askEventDocAiUsageReport';
 export * from './askEventDocAiUsageVisible';
+export * from './base64ByteLength';
 export * from './buildEventDocAiChatFileGrepAnswer';
 export * from './buildEventDocAiChatFileReadPagesAnswer';
 export * from './buildEventDocAiMethodName';

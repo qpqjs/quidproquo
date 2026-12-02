@@ -61,6 +61,29 @@ function* askEventDocAiChatFilePagesLoad(
 
 It does not check the file id, so resolve one you were given first (see below). When the file cannot be read it fails as [askFileExtractText](../../core/file/ask-file-extract-text.md) does, and nothing is saved. `isEventDocAiChatFileWithPages(mediaType)` says whether a file has pages: it is `false` for an image.
 
+## askEventDocAiChatFileAdd
+
+Adds a file to a chat from the server, for a tool that fetches one on the assistant's behalf.
+
+```typescript
+function* askEventDocAiChatFileAdd(
+  docId: string,
+  chatId: string,
+  input: EventDocAiChatFileAddInput,
+): AskResponse<EventDocAiAttachment>;
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `docId`, `chatId` | `string` | The chat to add to. Take both from the turn's own context ([askEventDocAiRead](./ask-event-doc-ai-context-read.md)), never from a model. |
+| `input.filename` | `string` | The file's name. |
+| `input.mediaType` | `string` | The same kinds are taken as for an upload: PDF, text and images. |
+| `input.base64Data` | `string` | The file's bytes. Up to 30 MB. |
+| `input.addedBy` | `string` | Who or what added it, recorded in the file's meta where an upload records the person. |
+| `input.fileId` | `string` (optional) | Names the file's id. Adding the same id to the same chat again answers the file already there and writes nothing. |
+
+The file becomes one of the chat's own, exactly as an uploaded one is: its bytes and `meta.json` go in the chat's folder, its text is read out for a page count, and a `file` row is added to the chat as the assistant's. So the file tools find it by the id answered, and the person sees it in the conversation and can download it. A kind or size an upload would refuse fails with `Invalid` before anything is written.
+
 ## askEventDocAiChatFileResolve
 
 The way to reach a file by its id. It answers the file only when a message already sent in this chat carries it. Run any file id from a browser or a model through this before using it, including in your own tools.
