@@ -24,6 +24,7 @@ import {
   EVENT_DOC_AI_CHAT_ROWS_STORE_GLOBAL,
 } from '../constants/eventDocAiGlobalNames';
 import { EventDocAiChatRowKind } from '../models/EventDocAiChatRowKind';
+import { askEventDocAiChatFileAdd } from './askEventDocAiChatFileAdd';
 import { askEventDocAiChatFileDownloadLink } from './askEventDocAiChatFileDownloadLink';
 import { askEventDocAiChatFilePagesLoad } from './askEventDocAiChatFilePagesLoad';
 import { askEventDocAiChatFileResolve } from './askEventDocAiChatFileResolve';
@@ -54,7 +55,9 @@ const createChatFiles = () => {
       { page: 3, text: 'Costs fell.', hasText: true },
     ],
   };
+  const writtenBytes: { filepath: string; mimetype?: string; base64Data: string }[] = [];
   let minted = 0;
+  let sortable = 0;
 
   const globals: Record<string, unknown> = {
     [EVENT_DOC_AI_CHAT_BLOBS_DRIVE_GLOBAL]: 'chat-blobs',
@@ -87,6 +90,15 @@ const createChatFiles = () => {
 
       return extraction.error ? throwsError(extraction.error, 'cannot read it') : { pageCount: extraction.pages.length, pages: extraction.pages };
     },
+    [FileActionType.WriteBinaryContents]: (action: { payload: { filepath: string; data: { base64Data: string; mimetype?: string } } }) => {
+      uploadedPaths.add(action.payload.filepath);
+      writtenBytes.push({ filepath: action.payload.filepath, mimetype: action.payload.data.mimetype, base64Data: action.payload.data.base64Data });
+    },
+    [GuidActionType.NewSortableMany]: (action: { payload: { count: number } }) =>
+      Array.from({ length: action.payload.count }, () => `row-${String(sortable++).padStart(5, '0')}`),
+    [KeyValueStoreActionType.UpsertMany]: (action: { payload: { items: { pk: string; sk: string; kind: string; attachment?: object }[] } }) => {
+      rows.push(...action.payload.items);
+    },
     [FileActionType.Exists]: (action: { payload: { filepath: string } }) => uploadedPaths.has(action.payload.filepath),
     [FileActionType.GenerateTemporaryUploadSecureUrl]: (action: { payload: { filepath: string; expirationMs: number; contentType?: string } }) => {
       uploadLinks.push({
@@ -116,7 +128,7 @@ const createChatFiles = () => {
   const sendFile = (attachment: { fileId: string; filename?: string }, chatId = CHAT) =>
     rows.push({ pk: `${DOC}#${chatId}`, sk: `row-${rows.length}`, kind: EventDocAiChatRowKind.File, attachment });
 
-  return { run, jsonFiles, uploadLinks, downloadLinks, redacted, chats, extracted, extraction, finishUpload, sendFile };
+  return { run, jsonFiles, uploadLinks, downloadLinks, redacted, chats, rows, writtenBytes, extracted, extraction, finishUpload, sendFile };
 };
 
 describe('isEventDocAiChatFileId', () => {
@@ -283,6 +295,58 @@ describe('askEventDocAiChatFilePagesLoad', () => {
     expect(() => storage.run(askEventDocAiChatFilePagesLoad(DOC, CHAT, fileId, 'application/pdf'))).toThrow();
     expect(storage.jsonFiles.has(`doc-1/chat-1/files/${fileId}/pages.json`)).toBe(false);
     expect(storage.jsonFiles.get(`doc-1/chat-1/files/${fileId}/meta.json`)).not.toHaveProperty('pageCount');
+  });
+});
+
+describe('askEventDocAiChatFileAdd', () => {
+  const base64Data = Buffer.from('%PDF-1.4 a small file').toString('base64');
+  const input = { filename: 'statement.pdf', mediaType: 'application/pdf', base64Data, addedBy: 'assistant' };
+
+  it("makes the file one of the chat's own: bytes, meta, pages and a file row of the assistant's", () => {
+    const storage = createChatFiles();
+
+    const attachment = storage.run(askEventDocAiChatFileAdd(DOC, CHAT, input));
+
+    expect(attachment).toEqual({ fileId: 'file-1', filename: 'statement.pdf', mediaType: 'application/pdf', size: 21, pageCount: 3 });
+    expect(storage.writtenBytes).toEqual([{ filepath: 'doc-1/chat-1/files/file-1/original.bin', mimetype: 'application/pdf', base64Data }]);
+    expect(storage.jsonFiles.get('doc-1/chat-1/files/file-1/meta.json')).toMatchObject({
+      filename: 'statement.pdf',
+      size: 21,
+      uploadedBy: 'assistant',
+      pageCount: 3,
+    });
+    expect(storage.rows).toEqual([expect.objectContaining({ role: 'assistant', kind: EventDocAiChatRowKind.File, attachment })]);
+  });
+
+  it('can then be found, and downloaded, like any file sent in the chat', () => {
+    const storage = createChatFiles();
+    const { fileId } = storage.run(askEventDocAiChatFileAdd(DOC, CHAT, input));
+
+    expect(storage.run(askEventDocAiChatFileResolve(DOC, CHAT, fileId)).filename).toBe('statement.pdf');
+    expect(storage.run(askEventDocAiChatFileDownloadLink(DOC, CHAT, fileId)).url).toContain(`files/${fileId}/original.bin`);
+  });
+
+  it('answers the file already there when the same id is added twice, writing nothing more', () => {
+    const storage = createChatFiles();
+    const first = storage.run(askEventDocAiChatFileAdd(DOC, CHAT, { ...input, fileId: 'record-42' }));
+    const second = storage.run(askEventDocAiChatFileAdd(DOC, CHAT, { ...input, fileId: 'record-42', filename: 'renamed.pdf' }));
+
+    expect(first.fileId).toBe('record-42');
+    expect(second).toEqual(first);
+    expect(storage.writtenBytes).toHaveLength(1);
+    expect(storage.rows).toHaveLength(1);
+  });
+
+  it.each([
+    ['a kind a chat cannot read', { mediaType: 'application/zip' }, 'cannot be added to a chat'],
+    ['an empty file', { base64Data: '' }, 'is empty'],
+    ['an id that could step out of the chat', { fileId: '../chat-2/files/x' }, 'letters, digits and hyphens'],
+  ])('refuses %s, and writes nothing', (_label, change, said) => {
+    const storage = createChatFiles();
+
+    expect(() => storage.run(askEventDocAiChatFileAdd(DOC, CHAT, { ...input, ...change }))).toThrow(said);
+    expect(storage.writtenBytes).toEqual([]);
+    expect(storage.rows).toEqual([]);
   });
 });
 

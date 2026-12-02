@@ -1,6 +1,7 @@
 export * from './EventDocAiAttachment';
 export * from './EventDocAiChatContinuePayload';
 export * from './EventDocAiChatCreatePayload';
+export * from './EventDocAiChatFileAddInput';
 export * from './EventDocAiChatFileDownloadPayload';
 export * from './EventDocAiChatFileDownloadResult';
 export * from './EventDocAiChatFileMeta';

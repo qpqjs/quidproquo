@@ -1,3 +1,4 @@
+export * from './askEventDocAiChatFileBytesWrite';
 export * from './askEventDocAiChatFileDownloadUrl';
 export * from './askEventDocAiChatFileDrivePart';
 export * from './askEventDocAiChatFileExists';

@@ -99,18 +99,30 @@ const drive = <R>(story: AskResponse<R>): R => {
         continue;
       }
 
-      // Parallel stories that each read an unprovided context at the same step reach here as one batch of reads. They
-      // resolve to the identifiers' defaults, as a lone read does below.
-      const unmocked = subActions.filter((subAction) => subAction.type !== ContextActionType.Read);
-      if (unmocked.length === 0) {
-        const defaults = subActions.map((subAction) =>
-          getSuccessfulEitherActionResultIfRequired(subAction.payload?.contextIdentifier?.defaultValue, subAction.returnErrors),
-        );
-        next = story.next(getSuccessfulEitherActionResultIfRequired(defaults, action.returnErrors));
-        continue;
+      // Parallel stories reach here as one batch when, at the same step, each does something no mock answers: reads
+      // an unprovided context, which resolves to the identifier's default as a lone read does below, or throws inside
+      // an askCatch, which is answered to that story as its error. A throw nothing catches fails the run, as it would
+      // alone.
+      const unmocked = subActions.filter((subAction) => subAction.type !== ContextActionType.Read && subAction.type !== ErrorActionType.ThrowError);
+      if (unmocked.length > 0) {
+        throw new StoryError('TestSetupError', `Unmocked action(s) in batch: ${unmocked.map((a) => a.type).join(', ')}. Add them to your mocks.`);
       }
 
-      throw new StoryError('TestSetupError', `Unmocked action(s) in batch: ${unmocked.map((a) => a.type).join(', ')}. Add them to your mocks.`);
+      const uncaught = subActions.find((subAction) => subAction.type === ErrorActionType.ThrowError && !subAction.returnErrors);
+      if (uncaught) {
+        throw new StoryError(uncaught.payload.errorType, uncaught.payload.errorText, uncaught.payload.errorStack);
+      }
+
+      const answers = subActions.map((subAction) =>
+        subAction.type === ErrorActionType.ThrowError
+          ? {
+              success: false,
+              error: { errorType: subAction.payload.errorType, errorText: subAction.payload.errorText, errorStack: subAction.payload.errorStack },
+            }
+          : getSuccessfulEitherActionResultIfRequired(subAction.payload?.contextIdentifier?.defaultValue, subAction.returnErrors),
+      );
+      next = story.next(getSuccessfulEitherActionResultIfRequired(answers, action.returnErrors));
+      continue;
     }
 
     if (action.type === ErrorActionType.ThrowError) {
