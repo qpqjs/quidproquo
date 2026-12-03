@@ -1,4 +1,4 @@
-import { ActionProcessorList, ActionProcessorListResolver, StoryResolver } from '@qpqjs/core';
+import { ActionProcessorList, ActionProcessorListResolver, Story, StoryResolver } from '@qpqjs/core';
 
 import { useCallback, useContext, useEffect } from 'react';
 
@@ -74,7 +74,11 @@ export function useQpqAreaBinding<TState, TAction, TApi extends QpqApi>(
 
   const runInitStory = useEffectCallback(() => {
     if (definition.onInit) {
-      resolver(definition.onInit)(instanceName);
+      // A story that takes the instance name belongs to an area that is always bound with one;
+      // the types cannot tie a definition to how it is bound, so that is the binder's promise.
+      const onInit = definition.onInit as Story<[instanceName?: string], unknown>;
+
+      resolver(onInit)(instanceName);
     }
   });
 
