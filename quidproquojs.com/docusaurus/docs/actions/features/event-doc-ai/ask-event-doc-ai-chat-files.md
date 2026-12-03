@@ -84,6 +84,21 @@ function* askEventDocAiChatFileAdd(
 
 The file becomes one of the chat's own, exactly as an uploaded one is: its bytes and `meta.json` go in the chat's folder, its text is read out for a page count, and a `file` row is added to the chat as the assistant's. So the file tools find it by the id answered, and the person sees it in the conversation and can download it. A kind or size an upload would refuse fails with `Invalid` before anything is written.
 
+## askEventDocAiChatFileRegionResolve
+
+Where one line of a chat's file sits on its page, for a tool that keeps where a value was read from.
+
+```typescript
+function* askEventDocAiChatFileRegionResolve(
+  docId: string,
+  chatId: string,
+  fileId: unknown,
+  lineRef: unknown,
+): AskResponse<EventDocAiChatFileRegion | null>;
+```
+
+`readPages` leads each line of a PDF page with a short name in square brackets, `[page:line]`, and the system prompt tells the model to give that name when a tool asks where it read something. This turns the name back into `{ fileId, page, x, y, w, h, text }`: the box in fractions of the page from its top left, and what the line says. The file id and the name are whatever a model sent, so a file that is not in the chat, an image, or a line that does not exist answers `null` and never fails.
+
 ## askEventDocAiChatFileResolve
 
 The way to reach a file by its id. It answers the file only when a message already sent in this chat carries it. Run any file id from a browser or a model through this before using it, including in your own tools.

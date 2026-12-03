@@ -7,6 +7,7 @@ export * from './EventDocAiChatFileDownloadResult';
 export * from './EventDocAiChatFileMeta';
 export * from './EventDocAiChatFilePart';
 export * from './EventDocAiChatFileRef';
+export * from './EventDocAiChatFileRegion';
 export * from './EventDocAiChatFileToolName';
 export * from './EventDocAiChatFileUploadPayload';
 export * from './EventDocAiChatFileUploadResult';

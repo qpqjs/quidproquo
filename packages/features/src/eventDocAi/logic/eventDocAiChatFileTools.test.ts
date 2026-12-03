@@ -20,9 +20,12 @@ import { EventDocAiChatRowKind } from '../models/EventDocAiChatRowKind';
 import { askEventDocAiChatFileGrep } from './askEventDocAiChatFileGrep';
 import { askEventDocAiChatFileReadPages } from './askEventDocAiChatFileReadPages';
 import { askEventDocAiChatFileReadWhole } from './askEventDocAiChatFileReadWhole';
+import { askEventDocAiChatFileRegionResolve } from './askEventDocAiChatFileRegionResolve';
 import { askEventDocAiChatFileViewImage } from './askEventDocAiChatFileViewImage';
 import { askEventDocAiChatFileViewPages } from './askEventDocAiChatFileViewPages';
+import { findEventDocAiChatFileRegion } from './findEventDocAiChatFileRegion';
 import { getEventDocAiGrepPatternProblem } from './getEventDocAiGrepPatternProblem';
+import { parseEventDocAiChatFileLineRef } from './parseEventDocAiChatFileLineRef';
 import { searchEventDocAiChatFilePages } from './searchEventDocAiChatFilePages';
 
 const DOC = 'doc-1';
@@ -230,6 +233,90 @@ describe('askEventDocAiChatFileReadPages', () => {
 
     expect(answer.text).toContain(`Only the first ${EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.readMaxCharsPerPage} characters of this page are shown`);
     expect(answer.text).not.toContain(long);
+  });
+});
+
+describe('lines and where they sit', () => {
+  const placedPages = [
+    {
+      page: 1,
+      text: 'First name Sam\nLicence 123',
+      hasText: true,
+      w: 600,
+      h: 800,
+      lines: [
+        { text: 'First name', x: 0.1, y: 0.1, w: 0.2, h: 0.02 },
+        { text: 'Sam', x: 0.5, y: 0.1, w: 0.1, h: 0.02 },
+        { text: 'Licence 123', x: 0.1, y: 0.2, w: 0.3, h: 0.02 },
+      ],
+    },
+  ];
+  const placed = { version: 1, pageCount: 1, pages: placedPages };
+
+  // A chat whose report was read out with its lines placed.
+  const createPlacedChat = () => {
+    const chat = createChat({ pagesSaved: false });
+    const mocks = { ...chat.mocks, [FileActionType.ExtractText]: placed };
+
+    return <T>(story: AskResponse<T>): T => runStory(story, mocks) as T;
+  };
+
+  it('readPages leads each placed line with its name, and says what the names are for', () => {
+    const { text } = createPlacedChat()(askEventDocAiChatFileReadPages(DOC, CHAT, 'file-1', 1, 1));
+
+    expect(text).toContain('give that name');
+    expect(text).toContain('<page number="1">\n[1:1] First name\n[1:2] Sam\n[1:3] Licence 123\n</page>');
+  });
+
+  it('readPages writes a page with no placed lines as it always did, with no mention of names', () => {
+    const { text } = createChat().run(askEventDocAiChatFileReadPages(DOC, CHAT, 'file-1', 1, 1));
+
+    expect(text).not.toContain('give that name');
+    expect(text).toContain('<page number="1">\nRevenue rose to 4.2 million in the third quarter.\n</page>');
+  });
+
+  it('reads a line name with or without its brackets, and nothing else', () => {
+    expect(parseEventDocAiChatFileLineRef('3:15')).toEqual({ page: 3, line: 15 });
+    expect(parseEventDocAiChatFileLineRef(' [3:15] ')).toEqual({ page: 3, line: 15 });
+    for (const bad of ['page 3', '3', '3:', ':15', '3:15:2', '', undefined, 3]) {
+      expect(parseEventDocAiChatFileLineRef(bad)).toBeNull();
+    }
+  });
+
+  it('finds where a named line sits', () => {
+    expect(findEventDocAiChatFileRegion('file-1', placed, '[1:2]')).toEqual({
+      fileId: 'file-1',
+      page: 1,
+      x: 0.5,
+      y: 0.1,
+      w: 0.1,
+      h: 0.02,
+      text: 'Sam',
+    });
+  });
+
+  it('finds nothing for a line or a page the file does not have, or a page with no layout', () => {
+    expect(findEventDocAiChatFileRegion('file-1', placed, '1:4')).toBeNull();
+    expect(findEventDocAiChatFileRegion('file-1', placed, '1:0')).toBeNull();
+    expect(findEventDocAiChatFileRegion('file-1', placed, '2:1')).toBeNull();
+    expect(findEventDocAiChatFileRegion('file-1', { version: 1, pageCount: 1, pages: reportPages }, '1:1')).toBeNull();
+  });
+
+  it('resolves a named line of a file of the chat, loading its pages', () => {
+    expect(createPlacedChat()(askEventDocAiChatFileRegionResolve(DOC, CHAT, 'file-1', '1:3'))).toMatchObject({
+      fileId: 'file-1',
+      page: 1,
+      text: 'Licence 123',
+    });
+  });
+
+  it('answers nothing, never a failure, for a file that is not in the chat, an image, or a line that is not there', () => {
+    const run = createPlacedChat();
+
+    expect(run(askEventDocAiChatFileRegionResolve(DOC, CHAT, 'not-in-this-chat', '1:1'))).toBeNull();
+    expect(run(askEventDocAiChatFileRegionResolve(DOC, 'chat-2', 'file-1', '1:1'))).toBeNull();
+    expect(run(askEventDocAiChatFileRegionResolve(DOC, CHAT, 'file-2', '1:1'))).toBeNull();
+    expect(run(askEventDocAiChatFileRegionResolve(DOC, CHAT, 'file-1', '9:9'))).toBeNull();
   });
 });
 

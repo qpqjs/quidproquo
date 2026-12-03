@@ -1,4 +1,4 @@
-import { askFileExtractText, askFileReadBinaryContents, FileActionType, FileExtractTextResult } from '@qpqjs/core';
+import { askFileExtractText, askFileReadBinaryContents, FILE_EXTRACT_TEXT_VERSION, FileActionType, FileExtractTextResult } from '@qpqjs/core';
 import { buildTestQpqConfig, invokeProcessor } from '@qpqjs/testing';
 
 import { readFileSync } from 'fs';
@@ -41,13 +41,19 @@ describe('getFileExtractTextActionProcessor', () => {
     expect(error).toBeUndefined();
     expect(result!.pageCount).toBe(2);
     expect(result!.pages[1]!.text).toContain('Second page text.');
+    expect(result!.version).toBe(FILE_EXTRACT_TEXT_VERSION);
+    expect(result!.pages[1]!.lines!.map((line) => line.text)).toContain('Second page text.');
     expect(readBinary.mock.calls[0]![0]).toEqual({ drive: 'chat-drive', filepath: 'doc-1/chat-1/files/f1/original.bin', scope: 'TENANT#t1' });
   });
 
   it('answers a picture-only PDF as a page with no text', async () => {
     const { result } = await run({ mediaType: 'application/pdf' }, { base64Data: fixtureBase64('picture-only.pdf') });
 
-    expect(result).toEqual({ pageCount: 1, pages: [{ page: 1, text: '', hasText: false }] });
+    expect(result).toEqual({
+      version: FILE_EXTRACT_TEXT_VERSION,
+      pageCount: 1,
+      pages: [{ page: 1, text: '', hasText: false, w: expect.any(Number), h: expect.any(Number), lines: [] }],
+    });
   });
 
   it('cuts a text file into pages of lines', async () => {
@@ -57,6 +63,9 @@ describe('getFileExtractTextActionProcessor', () => {
     expect(result!.pageCount).toBe(2);
     expect(result!.pages[0]!.text.startsWith('line 1\nline 2')).toBe(true);
     expect(result!.pages[1]!.text).toBe(`line ${FILE_EXTRACT_TEXT_LIMITS.textLinesPerPage + 1}`);
+    // A text file has no layout, so its pages carry no size and no boxes.
+    expect(result!.pages[0]).not.toHaveProperty('lines');
+    expect(result!.pages[0]).not.toHaveProperty('w');
   });
 
   it('refuses a kind of file text cannot be read from, without reading it', async () => {
