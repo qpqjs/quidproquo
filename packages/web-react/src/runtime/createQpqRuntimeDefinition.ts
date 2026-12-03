@@ -30,7 +30,7 @@ export type QpqRuntimeDefinition<TState, TAction, TApi extends QpqApi> = {
    * from this argument: every binder of an instance has the same name, so it does not
    * matter which of them runs the load.
    */
-  onInit?: Story<any, any>;
+  onInit?: Story<[], any> | Story<[instanceName: string], any>;
 
   // Extra processors every binder of this runtime gets. Processors the onInit
   // story needs belong here, not on the hook: React fires child effects before
