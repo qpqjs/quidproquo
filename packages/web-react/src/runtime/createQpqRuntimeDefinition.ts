@@ -23,6 +23,12 @@ export type QpqRuntimeDefinition<TState, TAction, TApi extends QpqApi> = {
    * This is where data that a screen needs on arrival is fetched: never in a `useEffect`.
    * A load that depends on a key (the selected id, a route param) is dispatched by the
    * story that changes that key, so the fetch and the state it fills travel together.
+   *
+   * It is called with the instance name the area was bound under, or undefined for an area
+   * bound without one. An area kept per something (a state for each conversation, each
+   * record) is bound with that thing's id as its instance name, and its load reads the id
+   * from this argument: every binder of an instance has the same name, so it does not
+   * matter which of them runs the load.
    */
   onInit?: Story<any, any>;
 

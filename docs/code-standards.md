@@ -271,7 +271,7 @@ Event-doc modules use the same shape. An event-doc event is an effect: the enum 
 
 **E4. Selectors over readers.** Experience readers are `select<Module><Thing>` in `selectors/`, not `get<X>LiveDocument` helpers in `logic/`.
 
-**E5. No `useEffect` for data.** Initial loads run in a runtime or editor-module `onInit` story. Key-change loads are dispatched by the story that changed the key. `useEffect` is allowed only for subscriptions to external systems (DOM, websocket, timer, an editor instance) and only inside a `hooks/` file. Never disable `react-hooks/exhaustive-deps`. **lint** (hooks in `.tsx` outside `hooks/`)
+**E5. No `useEffect` for data.** Initial loads run in a runtime or editor-module `onInit` story. A runtime's `onInit` is called with the instance name its area was bound under, so an area kept per id loads by that id. Key-change loads are dispatched by the story that changed the key. `useEffect` is allowed only for subscriptions to external systems (DOM, websocket, timer, an editor instance) and only inside a `hooks/` file. Never disable `react-hooks/exhaustive-deps`. **lint** (hooks in `.tsx` outside `hooks/`)
 
 **E6. Components.** `export const X = (props: XProps) =>`, named export, `type` props in `types/XProps.ts`, one component per `X/X.tsx` folder with an `index.ts`. State is read with `useComputed(state, selectX)`, never raw `state.x` in JSX. Only the module root calls the runtime hook; children receive `api` and `state` as props. Components never fetch. Prefer one composite `use<Component>Controls` hook over many single-effect hooks.
 
