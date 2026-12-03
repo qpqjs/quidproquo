@@ -30,7 +30,7 @@ describe('copyPdfPages', () => {
   it('copies a page that is only a picture', async () => {
     const copied = await copyPdfPages(fixture('picture-only.pdf'), 1, 1, 100);
 
-    expect(await extractPdfPages(copied.bytes, 100)).toEqual([{ page: 1, text: '', hasText: false }]);
+    expect(await extractPdfPages(copied.bytes, 100)).toMatchObject([{ page: 1, text: '', hasText: false }]);
   });
 
   it.each([

@@ -5,6 +5,7 @@ import {
   askFileReadBinaryContents,
   createActionProcessor,
   createImplementationRuntime,
+  FILE_EXTRACT_TEXT_VERSION,
   FileTextPage,
   generateUuid,
   ProcessorFor,
@@ -84,7 +85,7 @@ const getProcessFileExtractText = (qpqConfig: QPQConfig): ProcessorFor<typeof as
         );
       }
 
-      return actionResult({ pageCount: pages.length, pages });
+      return actionResult({ version: FILE_EXTRACT_TEXT_VERSION, pageCount: pages.length, pages });
     } catch (error) {
       if (error instanceof FileExtractTextError) {
         return actionResultError(askFileExtractText.errorType[error.code], error.message);

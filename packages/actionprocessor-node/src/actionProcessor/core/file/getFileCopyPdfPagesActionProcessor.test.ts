@@ -32,7 +32,10 @@ const run = async (payload: Record<string, unknown>, read: { base64Data?: string
   const [result, error] = await invokeProcessor<FileCopyPdfPagesResult>(
     processors[FileActionType.CopyPdfPages]!,
     { drive: 'chat-drive', filepath: 'f1/original.bin', targetFilepath: 'f1/pages/2-2.pdf', fromPage: 2, toPage: 2, ...payload },
-    { actionProcessors: { [FileActionType.ReadBinaryContents]: readBinary, [FileActionType.WriteBinaryContents]: writeBinary }, logger: silentLogger },
+    {
+      actionProcessors: { [FileActionType.ReadBinaryContents]: readBinary, [FileActionType.WriteBinaryContents]: writeBinary },
+      logger: silentLogger,
+    },
   );
 
   return { result, error, readBinary, written };
@@ -59,7 +62,10 @@ describe('getFileCopyPdfPagesActionProcessor', () => {
   it('answers pages the PDF does not have as OutOfRange, and writes nothing', async () => {
     const { error, written } = await run({ fromPage: 2, toPage: 5 }, { base64Data: fixtureBase64('two-pages-of-text.pdf') });
 
-    expect(error).toMatchObject({ errorType: askFileCopyPdfPages.errorType.OutOfRange, errorText: 'The PDF has 2 pages; pages 2 to 5 were asked for.' });
+    expect(error).toMatchObject({
+      errorType: askFileCopyPdfPages.errorType.OutOfRange,
+      errorText: 'The PDF has 2 pages; pages 2 to 5 were asked for.',
+    });
     expect(written).toEqual([]);
   });
 
