@@ -99,6 +99,59 @@ describe('useQpqRuntime', () => {
     expect(initRuns).toBe(1);
   });
 
+  it('calls onInit with the instance name the area was bound under', async () => {
+    const initNames: unknown[] = [];
+    function* askInit(instanceName?: string): AskResponse<void> {
+      initNames.push(instanceName);
+    }
+
+    const definition = buildDefinition('conversation', askInit);
+    renderHook(
+      () => {
+        const a = useQpqRuntime(definition, 'chat-1');
+        const b = useQpqRuntime(definition, 'chat-2');
+        const again = useQpqRuntime(definition, 'chat-1');
+        return { a, b, again };
+      },
+      { wrapper: buildWrapper(createQpqStore()) },
+    );
+
+    await waitFor(() => expect(initNames).toHaveLength(2));
+    expect([...initNames].sort()).toEqual(['chat-1', 'chat-2']);
+  });
+
+  it('calls onInit with no instance name for an area bound without one', async () => {
+    const initArgs: unknown[][] = [];
+    function* askInit(...args: unknown[]): AskResponse<void> {
+      initArgs.push(args);
+    }
+
+    renderHook(() => useQpqRuntime(buildDefinition('single', askInit)), { wrapper: buildWrapper(createQpqStore()) });
+
+    await waitFor(() => expect(initArgs).toHaveLength(1));
+    expect(initArgs[0]).toEqual([undefined]);
+  });
+
+  it('runs onInit for the new instance, with its name, when a binder moves to another instance', async () => {
+    const initNames: unknown[] = [];
+    function* askInit(instanceName?: string): AskResponse<void> {
+      initNames.push(instanceName);
+    }
+
+    const store = createQpqStore();
+    const definition = buildDefinition('moving', askInit);
+    const { rerender } = renderHook(({ name }) => useQpqRuntime(definition, name), {
+      wrapper: buildWrapper(store),
+      initialProps: { name: 'chat-1' },
+    });
+
+    await waitFor(() => expect(initNames).toEqual(['chat-1']));
+
+    rerender({ name: 'chat-2' });
+
+    await waitFor(() => expect(initNames).toEqual(['chat-1', 'chat-2']));
+  });
+
   it('releases the area when the last binder unmounts and re-inits on rebind', async () => {
     let initRuns = 0;
     function* askInit(): AskResponse<void> {

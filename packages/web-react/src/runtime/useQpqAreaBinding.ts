@@ -74,7 +74,7 @@ export function useQpqAreaBinding<TState, TAction, TApi extends QpqApi>(
 
   const runInitStory = useEffectCallback(() => {
     if (definition.onInit) {
-      resolver(definition.onInit)();
+      resolver(definition.onInit)(instanceName);
     }
   });
 
