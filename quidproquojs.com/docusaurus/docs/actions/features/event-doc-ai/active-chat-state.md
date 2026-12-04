@@ -14,7 +14,7 @@ Each setter dispatches a typed **effect** through the core State action processo
 ## State shape
 
 ```typescript
-type EventDocAiState = {
+type EventDocAiState<TAppState = unknown> = {
   chats: EventDocAiChatSummary[];
   activeChatId: Nullable<string>;
 
@@ -26,8 +26,25 @@ type EventDocAiState = {
   isLoadingHistory: boolean;
   isSending: boolean;
   error: Nullable<string>;
+
+  appState?: TAppState;
 };
 ```
+
+### An app's own state
+
+An app that builds on the chat can keep state of its own in `appState`, so the whole chat is one runtime with one api. The chat never reads `appState`, and every effect of the chat carries it forward untouched.
+
+```typescript
+const myChatRuntime = createQpqRuntimeDefinition({
+  uniqueName: 'my-app/chat',
+  api: { ...sharedEventDocAiApi, ...myChatApi },
+  initialState: createInitialEventDocAiState(myInitialAppState),
+  reducer: createEventDocAiAppReducer(myAppReducer, myInitialAppState),
+});
+```
+
+`createEventDocAiAppReducer` reduces the chat's effects as the chat does and offers any other effect to `myAppReducer`, which sees and answers only the app's state. A story of the app reads it with `askEventDocAiAppStateRead(myInitialAppState)`.
 
 An `EventDocAiChatMessage` is a finalized turn made of render-ready segments:
 

@@ -4,7 +4,7 @@ import type { EventDocAiChatMessage, EventDocAiChatRow, EventDocAiChatSummary, E
 
 // Which service/doc-type/document the module talks to comes from the
 // eventDocAi QPQ context (provided around the chat UI), not from state.
-export type EventDocAiState = {
+export type EventDocAiState<TAppState = unknown> = {
   chats: EventDocAiChatSummary[];
   activeChatId: Nullable<string>;
 
@@ -31,4 +31,9 @@ export type EventDocAiState = {
   isLoadingHistory: boolean;
   isSending: boolean;
   error: Nullable<string>;
+
+  // State the app built on the chat keeps beside it, so the whole chat is one runtime with one api. The chat never
+  // reads it and every effect of the chat carries it forward untouched. An app sets its starting value through
+  // createInitialEventDocAiState and changes it through a reducer made by createEventDocAiAppReducer.
+  appState?: TAppState;
 };
