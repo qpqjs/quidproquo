@@ -1,6 +1,7 @@
 export * from './askEventDocAiAddStagedFile';
 export * from './askEventDocAiAppendChatMessage';
 export * from './askEventDocAiAppendStreamChunk';
+export * from './askEventDocAiAppStateRead';
 export * from './askEventDocAiClearStream';
 export * from './askEventDocAiFinalizeStream';
 export * from './askEventDocAiPrependChatRows';

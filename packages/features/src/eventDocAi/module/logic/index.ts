@@ -1,5 +1,6 @@
 export * from './buildEventDocAiAttachmentsBlock';
 export * from './chatMessagesToAiMessages';
+export * from './createEventDocAiAppReducer';
 export * from './createInitialEventDocAiState';
 export * from './eventDocAiChatFileMediaType';
 export * from './eventDocAiChatRowsBytes';
