@@ -24,7 +24,7 @@ describe('askEventDocAiContinueHandoff', () => {
 
     expect(executed).toEqual({
       service: 'log',
-      functionName: 'logsAiChatContinue',
+      functionName: 'logsAiContinue',
       payload: { docId: 'doc-1', chatId: 'chat-1', lengthResumes: 2 },
       isAsync: true,
     });

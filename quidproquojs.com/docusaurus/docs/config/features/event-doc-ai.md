@@ -12,7 +12,7 @@ Declares an **AI chat feature** attached to an [eventDoc](./event-doc.md) collec
 - provisions a **key-value store** listing each document's chats, a second one holding every chat's messages (one row per piece of a message), and a **storage drive** for the files added to a chat and the few rows whose content is too big for a row,
 - registers an **AI** (model + tools) the chat turns prompt through, and
 - subscribes a dedicated **queue** of seven websocket service-request handlers (`onChatCreate`, `onChatList`, `onChatHistory`, `onChatSend`, `onChatRowContent`, `onChatFileUpload`, `onChatFileDownload`) that ship inside @qpqjs/features, and
-- registers a **continuation service function** (`<storeName>AiChatContinue`) a chat turn hands itself to when the runtime deadline is near, so a long agentic turn spans as many executions as it needs. Each hop runs on the requesting session, streams to the same websocket correlation, and the last one sends the reply.
+- registers a **continuation service function** (`<storeName>AiContinue`) a chat turn hands itself to when the runtime deadline is near, so a long agentic turn spans as many executions as it needs. Each hop runs on the requesting session, streams to the same websocket correlation, and the last one sends the reply.
 
 The handlers and any tool executors read the wiring from per-processor globals, exactly like `defineEventDocRoutes`' controllers — you do not write the backend, only configure it.
 
