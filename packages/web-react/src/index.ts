@@ -9,6 +9,7 @@ export * from './eventDocWorkspace';
 export * from './hooks';
 export * from './qpqContext';
 export * from './runtime';
+export * from './smartMemo';
 export * from './state';
 export * from './store';
 export * from './tenant';

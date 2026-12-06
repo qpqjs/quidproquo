@@ -2,7 +2,6 @@ import { Nullable } from '@qpqjs/core';
 
 import { useRef, useSyncExternalStore } from 'react';
 
-import { useEffectCallback } from '../hooks/useEffectCallback';
 import { QpqRuntimeComputed } from './createQpqRuntimeComputed';
 import { useQpqAreaBinding } from './useQpqAreaBinding';
 
@@ -12,14 +11,15 @@ type SliceCacheEntry<TState, TSlice> = {
 };
 
 export function useQpqRuntimeComputed<TState, TSlice>(computed: QpqRuntimeComputed<TState, TSlice>, instanceName?: string): TSlice {
-  const { subscribe, getCurrentState } = useQpqAreaBinding(computed.definition, instanceName);
+  const { subscribe, getSnapshot } = useQpqAreaBinding(computed.definition, instanceName);
 
   const sliceCache = useRef<Nullable<SliceCacheEntry<TState, TSlice>>>(null);
 
   // The snapshot returns a referentially stable slice so the component only
   // re-renders when its slice actually changes, not on every area update.
-  const computeStableSlice = (): TSlice => {
-    const state = getCurrentState();
+  // React calls it while rendering, so it is this render's own closure, not a stable wrapper.
+  const getSlice = (): TSlice => {
+    const state = getSnapshot();
     const cached = sliceCache.current;
 
     if (cached && Object.is(cached.state, state)) {
@@ -32,7 +32,6 @@ export function useQpqRuntimeComputed<TState, TSlice>(computed: QpqRuntimeComput
     sliceCache.current = { state, slice: stableSlice };
     return stableSlice;
   };
-  const getSlice = useEffectCallback(computeStableSlice);
 
   return useSyncExternalStore(subscribe, getSlice, getSlice);
 }
