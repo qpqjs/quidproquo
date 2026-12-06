@@ -78,6 +78,28 @@ describe('useQpqRuntime', () => {
     expect(result.current.b[1]).toEqual({ count: 0 });
   });
 
+  it('never renders the previous instance state after moving to another instance', async () => {
+    const definition = buildDefinition('moving');
+    const rendered: string[] = [];
+    const { result, rerender } = renderHook(
+      ({ name }: { name: string }) => {
+        const other = useQpqRuntime(definition, 'b');
+        const moving = useQpqRuntime(definition, name);
+        rendered.push(`${name}:${moving[1].count}`);
+        return { other, moving };
+      },
+      { wrapper: buildWrapper(createQpqStore()), initialProps: { name: 'a' } },
+    );
+
+    act(() => result.current.moving[2]({ type: 'inc' }));
+    await waitFor(() => expect(result.current.moving[1]).toEqual({ count: 1 }));
+
+    rerender({ name: 'b' });
+
+    expect(rendered).not.toContain('b:1');
+    expect(result.current.moving[1]).toEqual({ count: 0 });
+  });
+
   it('runs onInit once per area, no matter how many components bind', async () => {
     let initRuns = 0;
     function* askInit(): AskResponse<void> {

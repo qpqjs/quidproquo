@@ -10,9 +10,9 @@ export function useQpqRuntime<TState, TAction, TApi extends QpqApi>(
   instanceName?: string,
   getActionProcessors?: ActionProcessorListResolverFactory<TState>,
 ): [QpqMappedApi<TApi>, TState, (action: TAction) => void] {
-  const { subscribe, getCurrentState, dispatch, resolver } = useQpqAreaBinding(definition, instanceName, getActionProcessors);
+  const { subscribe, getSnapshot, dispatch, resolver } = useQpqAreaBinding(definition, instanceName, getActionProcessors);
 
-  const state = useSyncExternalStore(subscribe, getCurrentState, getCurrentState);
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   // Api generators are memoized to prevent unnecessary re-renders.
   const [memoedApiGenerators] = useState(() => definition.api);

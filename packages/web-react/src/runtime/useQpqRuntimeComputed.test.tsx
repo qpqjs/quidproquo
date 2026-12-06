@@ -60,6 +60,30 @@ describe('useQpqRuntimeComputed', () => {
     await waitFor(() => expect(result.current.value).toBe(1));
   });
 
+  it('never renders the previous instance slice after moving to another instance', async () => {
+    const definition = buildDefinition('moving');
+    const computed = createQpqRuntimeComputed(definition, (state) => state.count);
+    const rendered: string[] = [];
+    const { result, rerender } = renderHook(
+      ({ name }: { name: string }) => {
+        const other = useQpqRuntime(definition, 'b');
+        const runtime = useQpqRuntime(definition, 'a');
+        const count = useQpqRuntimeComputed(computed, name);
+        rendered.push(`${name}:${count}`);
+        return { other, runtime, count };
+      },
+      { wrapper: buildWrapper(createQpqStore()), initialProps: { name: 'a' } },
+    );
+
+    act(() => result.current.runtime[2]({ type: 'inc' }));
+    await waitFor(() => expect(result.current.count).toBe(1));
+
+    rerender({ name: 'b' });
+
+    expect(rendered).not.toContain('b:1');
+    expect(result.current.count).toBe(0);
+  });
+
   it('re-renders only when the slice actually changes', () => {
     const store = createQpqStore();
     const definition = buildDefinition('stable');

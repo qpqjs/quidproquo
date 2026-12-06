@@ -1,0 +1,45 @@
+import { type ComponentType, createElement, forwardRef, memo, type NamedExoticComponent } from 'react';
+
+import { HandlerKeys } from '../hooks/types/HandlerKeys';
+import { useEventHandlers } from '../hooks/useEventHandlers';
+import { SmartMemoOptions } from './types/SmartMemoOptions';
+
+/**
+ * React.memo, plus stable wrappers for the callback props the component names as event handlers.
+ *
+ * A thin outer component re-renders with the parent, keeps the latest handlers in a ref and hands
+ * stable functions (and any ref) to an inner memo(Component), which does the skipping. With no
+ * `handlerNames` the result is exactly memo(Component, arePropsEqual).
+ *
+ * @example
+ * export const ItemCard = smartMemo(ItemCardComponent, { handlerNames: ['onClick'] });
+ * <ItemCard onClick={() => select(itemId)} />
+ */
+export function smartMemo<TProps extends object, TKey extends HandlerKeys<TProps> = never>(
+  Component: ComponentType<TProps>,
+  options: SmartMemoOptions<TProps, TKey> = {},
+): NamedExoticComponent<TProps> {
+  const { handlerNames = [], arePropsEqual } = options;
+  const componentName = Component.displayName || Component.name || 'Component';
+
+  const Memoised = memo(Component, arePropsEqual);
+
+  if (handlerNames.length === 0) {
+    Memoised.displayName = `SmartMemo(${componentName})`;
+    return Memoised as unknown as NamedExoticComponent<TProps>;
+  }
+
+  Memoised.displayName = `Memo(${componentName})`;
+
+  // Widened: React 18's types cannot resolve a generic props type spread onto a memo component.
+  const Inner = Memoised as unknown as ComponentType<TProps>;
+
+  // forwardRef so a ref given to the wrapper still reaches a component that takes one
+  const SmartMemo = forwardRef<unknown, TProps>((props, ref) => {
+    const stableProps = useEventHandlers(props as TProps, handlerNames);
+    return createElement(Inner, ref === null ? stableProps : { ...stableProps, ref });
+  });
+
+  SmartMemo.displayName = `SmartMemo(${componentName})`;
+  return SmartMemo as unknown as NamedExoticComponent<TProps>;
+}

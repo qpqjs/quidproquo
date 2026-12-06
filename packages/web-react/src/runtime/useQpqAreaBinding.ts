@@ -14,6 +14,9 @@ import { QpqApi } from './QpqMappedApi';
 
 export type QpqAreaBinding<TState, TAction> = {
   subscribe: (listener: () => void) => () => void;
+  /** Reads the area state for this render. The one reader that is safe to call while rendering. */
+  getSnapshot: () => TState;
+  /** Reads the latest area state. Stable identity, for stories, events and effects; not for render. */
   getCurrentState: () => TState;
   dispatch: (action: TAction) => void;
   resolver: StoryResolver;
@@ -32,9 +35,12 @@ export function useQpqAreaBinding<TState, TAction, TApi extends QpqApi>(
 
   // Before the bind effect fires (or after a late unbind) the area does not
   // exist yet; render against the definition's initial state.
-  const getCurrentState = useEffectCallback((): TState =>
-    store.hasArea(areaKey) ? (store.getAreaState(areaKey) as TState) : definition.initialState,
+  const initialState = definition.initialState;
+  const getSnapshot = useCallback(
+    (): TState => (store.hasArea(areaKey) ? (store.getAreaState(areaKey) as TState) : initialState),
+    [store, areaKey, initialState],
   );
+  const getCurrentState = useEffectCallback(getSnapshot);
 
   const parentDispatch = useContext(BubbleReducerDispatchContext);
 
@@ -100,5 +106,5 @@ export function useQpqAreaBinding<TState, TAction, TApi extends QpqApi>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, areaKey]);
 
-  return { subscribe, getCurrentState, dispatch, resolver };
+  return { subscribe, getSnapshot, getCurrentState, dispatch, resolver };
 }
