@@ -90,14 +90,14 @@ describe('defineMailboxes', () => {
     ]);
   });
 
-  it('tells each receiver handler which mailbox it stores into and for how long', () => {
+  it('tells each receiver handler which mailbox it stores into, for how long and for which addresses', () => {
     const handlers = ofType<InlineFunctionQPQConfigSetting>(flatten(30), QPQCoreConfigSettingType.inlineFunction).map(
       (setting) => (setting.runtime as QpqFunctionRuntimeAdvanced).globals,
     );
 
     expect(handlers).toEqual([
-      { 'qpq-mailbox-name': 'support', 'qpq-mailbox-retention-days': 30 },
-      { 'qpq-mailbox-name': 'sales', 'qpq-mailbox-retention-days': 30 },
+      { 'qpq-mailbox-name': 'support', 'qpq-mailbox-retention-days': 30, 'qpq-mailbox-root-addresses': ['support', 'help'] },
+      { 'qpq-mailbox-name': 'sales', 'qpq-mailbox-retention-days': 30, 'qpq-mailbox-root-addresses': ['sales'] },
     ]);
   });
 

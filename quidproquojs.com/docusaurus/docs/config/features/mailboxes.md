@@ -7,7 +7,7 @@ description: Stored mailboxes at the site root, read through routes behind a log
 
 Declares **stored mailboxes**: each one receives mail at the addresses it names on the site root (`support@example.com`) and keeps every message, to be read later through routes behind a login. Nothing is forwarded and no handler is written; this is a shared inbox the app owns.
 
-Each mailbox is a [defineEmailReceiver](../webserver/email-receiver.md) with `rootAddresses`, so the app's [receiving domain](../webserver/email-receiving-domain.md) must have `receiveAtRoot`. Declare every mailbox of a service in one call: they share one index store and one drive.
+Each mailbox is a [defineEmailReceiver](../webserver/email-receiver.md) with `rootAddresses`, so the app's [receiving domain](../webserver/email-receiving-domain.md) must have `receiveAtRoot`. A mailbox keeps only mail delivered to one of its own addresses: a receiver is also handed mail for any address at the receiving domain, and a mailbox drops that without storing it. Declare every mailbox of a service in one call: they share one index store and one drive.
 
 ```typescript
 import { defineMailboxes } from '@qpqjs/features';
