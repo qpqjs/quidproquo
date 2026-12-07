@@ -79,9 +79,40 @@ describe('smartMemo', () => {
     expect(renders).toHaveBeenCalledTimes(3);
   });
 
-  it('is plain memo when no handlers are listed', () => {
+  it('treats every function prop named on* as a handler when no names are given', () => {
     const { Card, renders } = createCard();
     const SmartCard = smartMemo(Card);
+    const clicked: number[] = [];
+    const App = ({ id }: { id: number }) => <SmartCard label="x" onClick={() => clicked.push(id)} onOther={() => {}} />;
+
+    const { rerender, getByText } = render(<App id={1} />);
+    rerender(<App id={2} />);
+    fireEvent.click(getByText('x'));
+
+    expect(renders).toHaveBeenCalledTimes(1);
+    expect(clicked).toEqual([2]);
+  });
+
+  it('leaves a function prop not named on* alone when no names are given', () => {
+    const renders = vi.fn();
+    const Labelled = (props: { getLabel: () => string; only: string; once: () => void }) => {
+      renders();
+      return <span>{props.getLabel()}</span>;
+    };
+    const SmartLabelled = smartMemo(Labelled);
+    const once = () => {};
+    const App = ({ label }: { label: string }) => <SmartLabelled getLabel={() => label} once={once} only="x" />;
+
+    const { rerender, getByText } = render(<App label="first" />);
+    rerender(<App label="second" />);
+
+    expect(renders).toHaveBeenCalledTimes(2);
+    expect(getByText('second')).toBeTruthy();
+  });
+
+  it('is plain memo when the list of handlers is empty', () => {
+    const { Card, renders } = createCard();
+    const SmartCard = smartMemo(Card, { handlerNames: [] });
     const onClick = () => undefined;
 
     const { rerender } = render(<SmartCard label="x" onClick={onClick} />);
