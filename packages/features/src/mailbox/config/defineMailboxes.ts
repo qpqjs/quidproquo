@@ -6,6 +6,7 @@ import { MAILBOX_MESSAGE_STORE } from '../constants/MAILBOX_MESSAGE_STORE';
 import { MAILBOX_MESSAGE_STORE_MAILBOX_INDEX } from '../constants/MAILBOX_MESSAGE_STORE_MAILBOX_INDEX';
 import { MAILBOX_NAME_GLOBAL } from '../constants/MAILBOX_NAME_GLOBAL';
 import { MAILBOX_RETENTION_DAYS_GLOBAL } from '../constants/MAILBOX_RETENTION_DAYS_GLOBAL';
+import { MAILBOX_ROOT_ADDRESSES_GLOBAL } from '../constants/MAILBOX_ROOT_ADDRESSES_GLOBAL';
 import { mailboxReceiverName } from '../constants/mailboxReceiverName';
 import { isValidMailboxName } from '../logic/isValidMailboxName';
 import { MailboxDefinition } from '../models/MailboxDefinition';
@@ -15,8 +16,8 @@ import { MailboxesOptions } from '../types/MailboxesOptions';
 
 /**
  * Stored mailboxes: each one receives at its root addresses (so the app's
- * defineEmailReceivingDomain needs `receiveAtRoot`) and keeps every message, to be read through
- * the routes at `basePath`. Declare every mailbox of a service in one call: they share one
+ * defineEmailReceivingDomain needs `receiveAtRoot`) and keeps every message sent to them, to be
+ * read through the routes at `basePath`. Mail for any other address is not kept. Declare every mailbox of a service in one call: they share one
  * index store and one drive.
  *
  * Mail is personal data from strangers, and the feature treats it that way: the drive is locked
@@ -68,7 +69,11 @@ export const defineMailboxes = (mailboxes: MailboxDefinition[], options: Mailbox
           basePath: __dirname,
           relativePath: '../entry/inlineFunction/onMailboxEmail',
           functionName: 'onMailboxEmail',
-          globals: { [MAILBOX_NAME_GLOBAL]: mailbox.name, [MAILBOX_RETENTION_DAYS_GLOBAL]: retentionDays },
+          globals: {
+            [MAILBOX_NAME_GLOBAL]: mailbox.name,
+            [MAILBOX_RETENTION_DAYS_GLOBAL]: retentionDays,
+            [MAILBOX_ROOT_ADDRESSES_GLOBAL]: mailbox.rootAddresses,
+          },
         },
       }),
     ),

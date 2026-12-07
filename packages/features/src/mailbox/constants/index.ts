@@ -6,4 +6,5 @@ export * from './MAILBOX_MESSAGE_STORE';
 export * from './MAILBOX_MESSAGE_STORE_MAILBOX_INDEX';
 export * from './MAILBOX_NAME_GLOBAL';
 export * from './MAILBOX_RETENTION_DAYS_GLOBAL';
+export * from './MAILBOX_ROOT_ADDRESSES_GLOBAL';
 export * from './mailboxReceiverName';
