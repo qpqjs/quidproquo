@@ -22,7 +22,7 @@ const freePort = (): Promise<number> =>
     });
   });
 
-describe('fileStorageImplementation secure upload (PUT)', () => {
+describe('fileStorageImplementation secure upload', () => {
   let storagePath: string;
   let port: number;
   let stop: DevServerPluginStop;
@@ -111,5 +111,111 @@ describe('fileStorageImplementation secure upload (PUT)', () => {
     const response = await fetch(`http://localhost:${port}/secure-upload?token=not-a-token`, { method: 'PUT', body: Buffer.from('x') });
 
     expect(response.status).toBe(401);
+  });
+
+  /** Sends a multipart POST to the upload endpoint, with the given parts. */
+  const postForm = (filepath: string, form: FormData) => fetch(uploadUrl(filepath), { method: 'POST', body: form });
+
+  it('stores the bytes of a multipart POST and remembers the type of its file part', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'posted.json');
+    const bytes = Buffer.from('{ "posted" :  "as sent" }');
+    const form = new FormData();
+    form.append('file', new Blob([bytes], { type: 'application/json' }), 'anything.json');
+
+    const response = await postForm(filepath, form);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: true, filepath, size: bytes.length });
+    expect(await fs.readFile(filepath)).toEqual(bytes);
+    expect(JSON.parse(await fs.readFile(`${filepath}.qpqmeta.json`, 'utf8'))).toEqual({ mimetype: 'application/json' });
+  });
+
+  it('stores a binary multipart file unchanged, with other fields sent beside it', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'posted.bin');
+    const bytes = Buffer.from([0, 255, 16, 128, 10, 13, 45, 45, 0]);
+    const form = new FormData();
+    form.append('note', 'sent before the file');
+    form.append('file', new Blob([bytes], { type: 'application/octet-stream' }), 'posted.bin');
+
+    const response = await postForm(filepath, form);
+
+    expect(response.status).toBe(200);
+    expect(await fs.readFile(filepath)).toEqual(bytes);
+  });
+
+  it('stores a multipart file of several megabytes, as no size limit is set', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'posted-large.bin');
+    const bytes = Buffer.alloc(3 * 1024 * 1024, 7);
+    const form = new FormData();
+    form.append('file', new Blob([bytes]), 'large.bin');
+
+    const response = await postForm(filepath, form);
+
+    expect(response.status).toBe(200);
+    expect((await fs.readFile(filepath)).equals(bytes)).toBe(true);
+  });
+
+  it('refuses a multipart POST that has no file part', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'no-file.json');
+    const form = new FormData();
+    form.append('note', 'fields only');
+
+    const response = await postForm(filepath, form);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: 'No file uploaded' });
+    await expect(fs.access(filepath)).rejects.toBeDefined();
+  });
+
+  it('refuses a POST that is not multipart', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'not-multipart.json');
+
+    const response = await fetch(uploadUrl(filepath), { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' });
+
+    expect(response.status).toBe(400);
+    await expect(fs.access(filepath)).rejects.toBeDefined();
+  });
+
+  it('refuses a file sent under any field name but "file", and stores nothing', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'wrong-field.json');
+    const form = new FormData();
+    form.append('attachment', new Blob(['x']), 'x.txt');
+
+    const response = await postForm(filepath, form);
+
+    expect(response.status).toBe(500);
+    await expect(fs.access(filepath)).rejects.toBeDefined();
+  });
+
+  it('refuses a second file part, and stores nothing', async () => {
+    const filepath = path.join(storagePath, 'uploads', 'two-files.json');
+    const form = new FormData();
+    form.append('file', new Blob(['one']), 'one.txt');
+    form.append('file', new Blob(['two']), 'two.txt');
+
+    const response = await postForm(filepath, form);
+
+    expect(response.status).toBe(500);
+    await expect(fs.access(filepath)).rejects.toBeDefined();
+  });
+
+  it('refuses a multipart POST with a bad token', async () => {
+    const form = new FormData();
+    form.append('file', new Blob(['x']), 'x.txt');
+
+    const response = await fetch(`http://localhost:${port}/secure-upload?token=not-a-token`, { method: 'POST', body: form });
+
+    expect(response.status).toBe(401);
+  });
+
+  it('refuses a multipart POST whose token path is outside the storage root', async () => {
+    const outside = path.join(os.tmpdir(), 'qpq-escape-' + Date.now(), 'posted.txt');
+    const form = new FormData();
+    form.append('file', new Blob(['x']), 'x.txt');
+
+    const response = await postForm(outside, form);
+
+    expect(response.status).toBe(403);
+    await expect(fs.access(outside)).rejects.toBeDefined();
   });
 });
