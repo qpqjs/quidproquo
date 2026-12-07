@@ -38,13 +38,20 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/actionprocessor-aws"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "aws",
+    "lambda",
+    "serverless"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "dependencies": {
     "@ai-sdk/amazon-bedrock": "^5.0.111",
     "@aws-sdk/client-api-gateway": "^3.1093.0",

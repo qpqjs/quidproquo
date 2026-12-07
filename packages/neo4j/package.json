@@ -37,13 +37,19 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/neo4j"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "neo4j",
+    "graph-database"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "devDependencies": {
     "@qpqjs/testing": "0.12.0",
     "@qpqjs/tsconfig": "0.12.0",

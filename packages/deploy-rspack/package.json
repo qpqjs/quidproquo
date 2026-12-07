@@ -38,13 +38,20 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/deploy-rspack"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "rspack",
+    "bundler",
+    "module-federation"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "dependencies": {
     "@module-federation/enhanced": "2.6.0",
     "@module-federation/node": "2.7.52",

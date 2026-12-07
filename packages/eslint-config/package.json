@@ -26,9 +26,12 @@
     "directory": "packages/eslint-config"
   },
   "keywords": [
-    "eslint"
+    "quidproquo",
+    "qpq",
+    "eslint",
+    "eslintconfig"
   ],
-  "author": "joecoady",
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "dependencies": {
     "@eslint/js": "^9.13.0",
@@ -57,5 +60,6 @@
     "config",
     "plugin",
     "README.md"
-  ]
+  ],
+  "homepage": "https://quidproquojs.com"
 }

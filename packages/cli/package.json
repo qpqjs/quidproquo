@@ -40,13 +40,20 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/cli"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "cli",
+    "build",
+    "deploy"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "dependencies": {
     "@aws-sdk/client-cloudformation": "^3.1093.0",
     "@aws-sdk/client-dynamodb": "^3.1093.0",
