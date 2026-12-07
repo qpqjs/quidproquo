@@ -204,6 +204,10 @@ Pre-1.0. The whole family releases in lockstep, so any set of `@qpqjs/*` version
 
 Full docs, including the action reference, live at **[docs.quidproquojs.com](https://docs.quidproquojs.com)**. The site is built from [quidproquojs.com/docusaurus](https://github.com/qpqjs/quidproquo/tree/main/quidproquojs.com/docusaurus) in this repo, and the app around it is a real qpq workspace that doubles as the `create-qpq-app` template.
 
+## Security
+
+Found a security problem? Please report it privately rather than opening an issue. [SECURITY.md](https://github.com/qpqjs/quidproquo/blob/main/SECURITY.md) explains how.
+
 ## License
 
 MIT. See [LICENSE](https://github.com/qpqjs/quidproquo/blob/main/LICENSE).
