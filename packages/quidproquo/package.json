@@ -37,13 +37,22 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/quidproquo"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "framework",
+    "serverless",
+    "aws",
+    "generators",
+    "pure-functions"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "devDependencies": {
     "typescript": "^5.8.2",
     "@qpqjs/tsconfig": "0.12.0"

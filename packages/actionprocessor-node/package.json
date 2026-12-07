@@ -44,13 +44,19 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/actionprocessor-node"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "nodejs",
+    "runtime"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "dependencies": {
     "@jridgewell/trace-mapping": "^0.3.25",
     "@qpqjs/actionprocessor-js": "0.12.0",

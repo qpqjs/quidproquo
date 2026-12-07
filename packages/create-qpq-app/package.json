@@ -48,15 +48,19 @@
   "keywords": [
     "quidproquo",
     "qpq",
+    "typescript",
+    "create-app",
     "scaffold",
+    "template",
+    "serverless",
     "generator"
   ],
-  "author": "",
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "dependencies": {
     "@inquirer/prompts": "^8.5.2",
     "@qpqjs/eslint-config": "0.12.0",

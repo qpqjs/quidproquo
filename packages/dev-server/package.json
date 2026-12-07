@@ -46,13 +46,19 @@
     "url": "git+https://github.com/qpqjs/quidproquo.git",
     "directory": "packages/dev-server"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "quidproquo",
+    "qpq",
+    "typescript",
+    "dev-server",
+    "local-development"
+  ],
+  "author": "Joe Coady (https://github.com/joe-coady)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qpqjs/quidproquo/issues"
   },
-  "homepage": "https://github.com/qpqjs/quidproquo#readme",
+  "homepage": "https://quidproquojs.com",
   "dependencies": {
     "body-parser": "^1.20.3",
     "chalk": "^4.1.2",
