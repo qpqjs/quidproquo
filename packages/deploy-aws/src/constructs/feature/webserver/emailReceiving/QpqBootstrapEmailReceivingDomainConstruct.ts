@@ -7,6 +7,7 @@ import { Construct } from 'constructs';
 import { domainScopedId, lookupHostedZone, resolveHostedZoneForHost } from '../../../../utils/domain';
 import { QpqConstructBlock, QpqConstructBlockProps } from '../../../base/QpqConstructBlock';
 import { resolveEmailReceivingHosts } from './resolveEmailReceivingHosts';
+import { resolveEmailRootReceivingHosts } from './resolveEmailRootReceivingHosts';
 
 export type QpqBootstrapEmailReceivingDomainConstructProps = {
   emailReceivingDomainConfig: EmailReceivingDomainQPQWebServerConfigSetting;
@@ -16,6 +17,10 @@ export type QpqBootstrapEmailReceivingDomainConstructProps = {
 // MX record that routes its mail to SES in the deploy region. The identity is the host
 // itself rather than the zone, so it stands apart from a service's sending identity on the
 // site root.
+//
+// With receiveAtRoot, the site root gets an MX record too and nothing else: its SES identity
+// belongs to the service that declares the email sender, and an identity can only be created
+// once per account, so it is never created here.
 export class QpqBootstrapEmailReceivingDomainConstruct extends QpqConstructBlock {
   constructor(scope: Construct, id: string, props: QpqBootstrapEmailReceivingDomainConstructProps) {
     super(scope, id, props);
@@ -41,6 +46,14 @@ export class QpqBootstrapEmailReceivingDomainConstruct extends QpqConstructBlock
 
       new aws_route53.MxRecord(this, domainScopedId(props.qpqConfig, 'mx', rootDomain), {
         zone: hostedZone,
+        recordName: host,
+        values: [{ priority: 10, hostName: `inbound-smtp.${region}.amazonaws.com` }],
+      });
+    }
+
+    for (const { rootDomain, host } of resolveEmailRootReceivingHosts(props.qpqConfig)) {
+      new aws_route53.MxRecord(this, domainScopedId(props.qpqConfig, 'root-mx', rootDomain), {
+        zone: lookupHostedZone(this, resolveHostedZoneForHost(props.qpqConfig, host)),
         recordName: host,
         values: [{ priority: 10, hostName: `inbound-smtp.${region}.amazonaws.com` }],
       });

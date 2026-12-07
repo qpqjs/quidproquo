@@ -10,7 +10,9 @@ import { getEmailSendEmailActionProcessor } from './getEmailSendEmailActionProce
 const { email } = vi.hoisted(() => ({
   email: {
     writeLocalEmailOutbox: vi.fn(async () => '/runtime/emailOutbox/crm/id.eml'),
-    resolveLocalEmailInboxes: vi.fn(async () => [{ serviceName: 'crm', storageDriveName: 'email-support', hosts: ['inbox.app.example'] }]),
+    resolveLocalEmailInboxes: vi.fn(async () => [
+      { serviceName: 'crm', storageDriveName: 'email-support', hosts: ['inbox.app.example'], addresses: [] },
+    ]),
     deliverLocalEmail: vi.fn(async () => ['/storage/crm/email-support/id-0.eml']),
   },
 }));

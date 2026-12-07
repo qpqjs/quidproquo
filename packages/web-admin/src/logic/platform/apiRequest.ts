@@ -39,6 +39,19 @@ export const apiRequestGet = async <T = any>(path: string, apiBaseUrl: string, a
   return unwrap(response);
 };
 
+/** A DELETE to the admin api, with the caller's access token. Throws on any status outside 2xx. */
+export const apiRequestDelete = async <T = any>(path: string, apiBaseUrl: string, accessToken?: string): Promise<T> => {
+  const response = await performNetworkRequest<T>({
+    method: 'DELETE',
+    url: path,
+    basePath: apiBaseUrl,
+    headers: getHeaders(accessToken),
+    responseType: 'json',
+  });
+
+  return unwrap(response);
+};
+
 export const externalRequestGet = async <T = any>(path: string): Promise<T> => {
   const response = await performNetworkRequest<T>({
     method: 'GET',

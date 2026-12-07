@@ -45,7 +45,7 @@ export const defineQpqjsService = (
   defineDns(getDeploySettingList('ROOT_DOMAINS'), { legacyUnsuffixedRootDomain: QPQJS_LEGACY_UNSUFFIXED_ROOT_DOMAIN }),
   // Same domain bootstrap.qpq.ts declares: bootstrap owns the records, a service's
   // defineEmailReceiver resolves its recipients from it.
-  defineEmailReceivingDomain('inbox'),
+  defineEmailReceivingDomain('inbox', { receiveAtRoot: true }),
 
   defineAdminUserDirectory({
     owner: {

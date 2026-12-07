@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { QpqCoreStorageDriveConstruct } from '../../core/storageDrive/QpqCoreStorageDriveConstruct';
 import { QpqApiWebserverEmailReceiverConstruct } from './QpqApiWebserverEmailReceiverConstruct';
+import { QpqBootstrapEmailReceivingDomainConstruct } from './QpqBootstrapEmailReceivingDomainConstruct';
 
 const onEmail = '/entry/email/onEmail::onEmail';
 
@@ -41,6 +42,72 @@ describe('QpqApiWebserverEmailReceiverConstruct', () => {
     });
   });
 
+  it('adds the receiver root addresses at the site root of every root when the app receives at the root', () => {
+    const qpqConfig = buildTestQpqConfig([
+      defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
+      defineDns(['example.com', 'example.org']),
+      defineEmailReceivingDomain('inbox', { receiveAtRoot: true }),
+      defineEmailReceiver('support', { onEmail, rootAddresses: ['Support', 'help'] }),
+    ]);
+    const stack = buildStack();
+
+    new QpqApiWebserverEmailReceiverConstruct(stack, 'receiver', {
+      qpqConfig,
+      emailReceiverConfig: qpqWebServerUtils.getAllEmailReceiverConfigs(qpqConfig)[0]!,
+    });
+
+    Template.fromStack(stack).hasResourceProperties('AWS::SES::ReceiptRule', {
+      Rule: Match.objectLike({
+        Recipients: [
+          'inbox.development.example.com',
+          'inbox.development.example.org',
+          'support@development.example.com',
+          'help@development.example.com',
+          'support@development.example.org',
+          'help@development.example.org',
+        ],
+      }),
+    });
+  });
+
+  // Security: receiving at the root must never hand a receiver the whole root. Only the
+  // addresses a receiver names are matched there.
+  it('matches nothing at the site root for a receiver with no root addresses', () => {
+    const qpqConfig = buildTestQpqConfig([
+      defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
+      defineDns(['example.com']),
+      defineEmailReceivingDomain('inbox', { receiveAtRoot: true }),
+      defineEmailReceiver('support', { onEmail }),
+    ]);
+    const stack = buildStack();
+
+    new QpqApiWebserverEmailReceiverConstruct(stack, 'receiver', {
+      qpqConfig,
+      emailReceiverConfig: qpqWebServerUtils.getAllEmailReceiverConfigs(qpqConfig)[0]!,
+    });
+
+    Template.fromStack(stack).hasResourceProperties('AWS::SES::ReceiptRule', {
+      Rule: Match.objectLike({ Recipients: ['inbox.development.example.com'] }),
+    });
+  });
+
+  it('fails synth when a receiver names root addresses but the app does not receive at the root', () => {
+    const qpqConfig = buildTestQpqConfig([
+      defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
+      defineDns(['example.com']),
+      defineEmailReceivingDomain(),
+      defineEmailReceiver('support', { onEmail, rootAddresses: ['support'] }),
+    ]);
+
+    expect(
+      () =>
+        new QpqApiWebserverEmailReceiverConstruct(buildStack(), 'receiver', {
+          qpqConfig,
+          emailReceiverConfig: qpqWebServerUtils.getAllEmailReceiverConfigs(qpqConfig)[0]!,
+        }),
+    ).toThrow(/receiveAtRoot/);
+  });
+
   it('fails synth when the receiver setting is present without its drive', () => {
     const [receiver] = defineEmailReceiver('support', { onEmail });
     const qpqConfig = buildTestQpqConfig([
@@ -66,6 +133,55 @@ describe('QpqApiWebserverEmailReceiverConstruct', () => {
     expect(() => new QpqApiWebserverEmailReceiverConstruct(buildStack(), 'receiver', { qpqConfig, emailReceiverConfig: receiver! })).toThrow(
       /defineEmailReceivingDomain/,
     );
+  });
+});
+
+describe('QpqBootstrapEmailReceivingDomainConstruct', () => {
+  const synthBootstrap = (receiveAtRoot: boolean) => {
+    const qpqConfig = buildTestQpqConfig([
+      defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
+      defineDns(['example.com', 'example.org']),
+      defineEmailReceivingDomain('inbox', { receiveAtRoot }),
+    ]);
+    const stack = buildStack();
+
+    new QpqBootstrapEmailReceivingDomainConstruct(stack, 'domain', {
+      qpqConfig,
+      emailReceivingDomainConfig: qpqWebServerUtils.getEmailReceivingDomainConfig(qpqConfig)!,
+    });
+
+    return Template.fromStack(stack);
+  };
+
+  const mxRecordNames = (template: Template): string[] =>
+    Object.values(template.findResources('AWS::Route53::RecordSet', { Properties: { Type: 'MX' } }))
+      .map((record: any) => record.Properties.Name as string)
+      .sort();
+
+  it('routes only the receiving host to the mail provider by default', () => {
+    const template = synthBootstrap(false);
+
+    expect(mxRecordNames(template)).toEqual(['inbox.development.example.com.', 'inbox.development.example.org.']);
+    template.resourceCountIs('AWS::SES::EmailIdentity', 2);
+  });
+
+  // The root's identity belongs to the email sender, and an identity can only be created once
+  // per account: receiving at the root must add the MX record and never a second identity.
+  it('adds an MX record on the site root, and no identity for it, when receiving at the root', () => {
+    const template = synthBootstrap(true);
+
+    expect(mxRecordNames(template)).toEqual([
+      'development.example.com.',
+      'development.example.org.',
+      'inbox.development.example.com.',
+      'inbox.development.example.org.',
+    ]);
+    template.resourceCountIs('AWS::SES::EmailIdentity', 2);
+    template.hasResourceProperties('AWS::Route53::RecordSet', {
+      Name: 'development.example.com.',
+      Type: 'MX',
+      ResourceRecords: ['10 inbound-smtp.ap-southeast-2.amazonaws.com'],
+    });
   });
 });
 

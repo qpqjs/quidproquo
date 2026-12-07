@@ -6,7 +6,8 @@ import { LocalEmailInbox } from './LocalEmailInbox';
 
 /**
  * Every receiver across the dev server's services with the hosts it receives for, resolved the
- * way the deployed receipt rule resolves them (the app's receiving domain on each dns root).
+ * way the deployed receipt rule resolves them (the app's receiving domain on each dns root),
+ * and its root addresses at the site root of each root when the app receives at the root.
  * A service with receivers but no receiving domain gets none, as its deploy would refuse.
  */
 export const resolveLocalEmailInboxes = async (devServerConfig: ResolvedDevServerConfig): Promise<LocalEmailInbox[]> => {
@@ -23,8 +24,12 @@ export const resolveLocalEmailInboxes = async (devServerConfig: ResolvedDevServe
     const resolver = await qpqWebServerUtils.loadDomainResolver(qpqConfig, (runtime) => devServerConfig.dynamicModuleLoader(serviceName, runtime));
     const hosts = qpqWebServerUtils.resolveHosts(qpqConfig, { subdomain: receivingDomain.subdomain }, resolver).map((host) => host.toLowerCase());
 
+    const rootHosts = receivingDomain.receiveAtRoot ? qpqWebServerUtils.resolveHosts(qpqConfig, {}, resolver).map((host) => host.toLowerCase()) : [];
+
     for (const receiver of receivers) {
-      inboxes.push({ serviceName, storageDriveName: receiver.storageDriveName, hosts });
+      const addresses = rootHosts.flatMap((host) => receiver.rootAddresses.map((address) => `${address}@${host}`));
+
+      inboxes.push({ serviceName, storageDriveName: receiver.storageDriveName, hosts, addresses });
     }
   }
 
