@@ -1,0 +1,48 @@
+name: Bug report
+description: Something in quidproquo does not behave the way it should
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Please do not report a security problem here. Use the [security policy](https://github.com/qpqjs/quidproquo/blob/main/SECURITY.md) instead.
+  - type: input
+    id: package
+    attributes:
+      label: Package and version
+      description: Which package has the problem, and which version are you on?
+      placeholder: "@qpqjs/core 0.12.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - AWS (deployed)
+        - Dev server
+        - Node
+        - Browser
+        - Tests
+        - Build or deploy
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead. Include the error message if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The smallest story, config or steps that show the problem. Leave out real secrets and personal data.
+      render: typescript
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: Logs, a workaround you found, or where you think the problem is.

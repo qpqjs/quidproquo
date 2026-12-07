@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something quidproquo should do, or do differently
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem or use case, in general terms. This matters more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to see?
+      description: The action, config or behaviour you have in mind. A sketch of how you would call it helps.
+      render: typescript
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today?
+      description: Any workaround you use now, or other approaches you considered.
