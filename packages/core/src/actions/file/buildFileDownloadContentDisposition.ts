@@ -1,4 +1,5 @@
 // Control characters, which must never reach a header.
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f]/g;
 
 /**
