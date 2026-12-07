@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseQueryString } from './queryStringUtils';
+import { parseQueryString } from './parseQueryString';
 
 describe('parseQueryString', () => {
   it('returns an empty object for an empty query string', () => {

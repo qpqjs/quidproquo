@@ -1,6 +1,6 @@
 import { HTTPMethod } from '@qpqjs/core';
 
-import { HttpEventQuery } from './HTTPEvent';
+import { HttpEventQuery } from './HttpEventQuery';
 
 export type SeoEventHeaders = {
   [key: string]: undefined | string;

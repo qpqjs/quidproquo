@@ -32,8 +32,9 @@ const getProcessGetRecords = async (qpqConfig: QPQConfig, loader: DynamicModuleL
         path: cfRecordRequest.uri,
         sourceIp: cfRecordRequest.clientIp,
         headers: headers,
-        // Only reaches the origin-request function when the behaviour forwards it
-        // (see WebQpqWebserverWebEntryConstruct). `querystring` is '' when there is none.
+        // Only reaches the origin-request function when the behaviour forwards it, which is
+        // on routes with no cache policy (see WebQpqWebserverWebEntryConstruct). Otherwise
+        // `querystring` is '' and the query is empty.
         query: qpqWebServerUtils.parseQueryString(cfRecordRequest.querystring),
       };
 

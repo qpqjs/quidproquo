@@ -5,11 +5,13 @@ import { Request } from 'express';
 import { ExpressEvent } from '../types';
 import { toEventBody } from './toEventBody';
 
-// Builds the event a service request becomes before it enters the story runtime.
-//
-// The query is parsed from the raw url rather than `req.query`: express's extended parser
-// turns `a[b]=1` into nested objects and `a[]=1` into arrays, neither of which HttpEventQuery
-// describes. Going through parseQueryString gives a route the same shape it sees deployed.
+/**
+ * Builds the event a service request becomes before it enters the story runtime.
+ *
+ * The query is parsed from the raw url rather than `req.query`: express's extended parser
+ * turns `a[b]=1` into nested objects and `a[]=1` into arrays, neither of which HttpEventQuery
+ * describes. Going through parseQueryString gives a route the same shape it sees deployed.
+ */
 export const toExpressEvent = (req: Request, devPath: string, fallbackHost: string): ExpressEvent => {
   const [rawPath, rawQueryString = ''] = req.url.split('?');
 

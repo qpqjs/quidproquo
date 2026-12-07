@@ -1,5 +1,7 @@
 import { HTTPMethod, QPQBinaryData } from '@qpqjs/core';
 
+import { HttpEventQuery } from './HttpEventQuery';
+
 export type HttpEventHeaders = {
   [key: string]: undefined | string;
 };
@@ -7,11 +9,6 @@ export type HttpEventHeaders = {
 export type HttpEventRouteParams = {
   [key: string]: string;
 };
-
-// The parsed query string: a key seen once is a string, a key repeated is a string[]. This
-// is the one shape every runtime converts its own query representation into, so a story
-// can read the query the same way wherever it runs.
-export type HttpEventQuery = { [key: string]: undefined | string | string[] };
 
 export enum FileUploadErrorTypeEnum {
   fileTooLarge = 'fileTooLarge',
