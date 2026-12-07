@@ -31,7 +31,15 @@ export default {
         // Every module extension the config lints, so the plugin's own .mjs files are held to the rule too.
         const base = path.basename(context.filename).replace(/\.[cm]?[jt]sx?$/, '');
         if (!accepted.includes(base)) {
-          context.report({ node: program, messageId: 'mismatch', data: { file: path.basename(context.filename), name, expected: accepted[0] } });
+          // Reported on the first token, not the Program node: parsers disagree on whether a Program starts at the top of
+          // the file or at its first token, and a report above the comments that open a file is not covered by a disable
+          // comment written among them.
+          const firstToken = context.sourceCode.getFirstToken(program) ?? program;
+          context.report({
+            loc: firstToken.loc,
+            messageId: 'mismatch',
+            data: { file: path.basename(context.filename), name, expected: accepted[0] },
+          });
         }
       },
     };
