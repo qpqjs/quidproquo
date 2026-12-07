@@ -41,6 +41,13 @@ describe('toExpressEvent', () => {
     expect(event.query).toEqual({ q: 'a b&c' });
   });
 
+  it('keeps a second question mark as part of the query value', () => {
+    const event = toExpressEvent(buildRequest(`${devPath}/users?next=/a?b=1`), devPath, 'fallback');
+
+    expect(event.path).toBe('/users');
+    expect(event.query).toEqual({ next: '/a?b=1' });
+  });
+
   it('gives an empty query when the url has none', () => {
     const event = toExpressEvent(buildRequest(`${devPath}/users`), devPath, 'fallback');
 

@@ -13,7 +13,10 @@ import { toEventBody } from './toEventBody';
  * describes. Going through parseQueryString gives a route the same shape it sees deployed.
  */
 export const toExpressEvent = (req: Request, devPath: string, fallbackHost: string): ExpressEvent => {
-  const [rawPath, rawQueryString = ''] = req.url.split('?');
+  // Everything after the first `?` is the query string, including any later `?`
+  const queryStart = req.url.indexOf('?');
+  const rawPath = queryStart === -1 ? req.url : req.url.slice(0, queryStart);
+  const rawQueryString = queryStart === -1 ? '' : req.url.slice(queryStart + 1);
 
   const event: ExpressEvent = {
     protocol: req.protocol,
