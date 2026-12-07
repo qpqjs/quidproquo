@@ -2,6 +2,10 @@
 
 Turns a [quidproquo](https://github.com/qpqjs/quidproquo) config into AWS CDK stacks.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
 You declare resources in your service config (`defineKeyValueStore`, `defineQueue`, `defineRoute`, and so on). This package reads that config and synthesises the infrastructure to back it, wired to the Lambda handlers in `@qpqjs/actionprocessor-aws`.
 
 ```bash

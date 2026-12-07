@@ -27,6 +27,12 @@
 
 ---
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
+---
+
 # quidproquo
 
 Business logic in quidproquo is written as generator functions called **stories**. A story never calls the clock, the database, or the network directly. It yields a typed action describing what it wants, and the runtime hands that action to whichever implementation fits the platform it is running on.
@@ -198,7 +204,9 @@ Tests run on vitest and alias sibling packages to their `src`, so you do not nee
 
 ## Status
 
-Pre-1.0. The whole family releases in lockstep, so any set of `@qpqjs/*` versions that share a number was built and tested together. Expect APIs to move between releases, and pin your versions.
+Pre-1.0, with version 1.0 planned for the first quarter of 2027. Until then quidproquo is running in production internally while the API is finalised and hardened.
+
+The whole family releases in lockstep, so any set of `@qpqjs/*` versions that share a number was built and tested together. Expect APIs to move between releases, and pin your versions.
 
 ## Documentation
 

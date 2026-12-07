@@ -136,6 +136,6 @@ Four rules worth restating because they bite most often:
 
 - This is a monorepo using npm workspaces - always use `-w <package-name>` to target specific packages
 - Tests run with vitest (`npm run test -w <package-name>`); vitest configs alias sibling qpq packages to their `src`, so no build is needed to run tests. Unit-test requesters with `captureRequester`, stories with `runStory` (mock actions by type), and state-driven logic with `askReduceState`; see the Tests section of `docs/code-standards.md`.
-- The project is under active development and not production-ready
+- The project is pre-1.0 and under active development: it runs in production internally while the API is finalised, with version 1.0 planned for the first quarter of 2027
 - When modifying actions, ensure changes are reflected across all action processor implementations
 - The dev server in `packages/dev-server` is the primary way to test changes locally

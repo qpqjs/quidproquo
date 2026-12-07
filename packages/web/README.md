@@ -2,6 +2,10 @@
 
 Browser-side building blocks for [quidproquo](https://github.com/qpqjs/quidproquo), with no UI framework attached.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
 If you are writing a React app, install [`@qpqjs/web-react`](https://www.npmjs.com/package/@qpqjs/web-react) instead. It depends on this package and adds the hooks, state store, and providers.
 
 ```bash
