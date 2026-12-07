@@ -1,3 +1,4 @@
+import { QPQBinaryData } from '@qpqjs/core';
 import { buildTestQpqConfig } from '@qpqjs/testing';
 import { defineApi } from '@qpqjs/webserver';
 
@@ -30,7 +31,19 @@ const freePort = (): Promise<number> =>
   });
 
 /** The events handed to the (mocked) event processor so far, in order. */
-const processedEvents = (): ExpressEvent[] => vi.mocked(processEvent).mock.calls.map((call) => call[0] as ExpressEvent);
+const processedEvents = (): ExpressEvent[] => vi.mocked(processEvent).mock.calls.map((call: unknown[]) => call[0] as ExpressEvent);
+
+/** The first event handed to the event processor; fails the test if there was none. */
+const firstEvent = (): ExpressEvent => {
+  const [event] = processedEvents();
+  if (!event) {
+    throw new Error('no event reached the event processor');
+  }
+  return event;
+};
+
+/** The files of the first event; an empty list if it carried none. */
+const firstEventFiles = (): QPQBinaryData[] => firstEvent().files ?? [];
 
 /** The text a file part should arrive as: its bytes in base64. */
 const base64Of = (bytes: Buffer | string): string => Buffer.from(bytes).toString('base64');
@@ -93,7 +106,7 @@ describe('apiImplementation request bodies', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ handled: true });
-    const [event] = processedEvents();
+    const event = firstEvent();
     expect(event).toMatchObject({ method: 'POST', path: '/documents', query: { draft: 'true' }, isBase64Encoded: false });
     expect(JSON.parse(event.body)).toEqual({ title: 'Quarterly report', note: 'two files' });
     expect(event.files).toEqual([
@@ -109,7 +122,7 @@ describe('apiImplementation request bodies', () => {
 
     await fetch(routeUrl('/documents'), { method: 'POST', body: form });
 
-    expect(processedEvents()[0].files).toEqual([{ base64Data: base64Of(bytes), filename: 'data.bin', mimetype: 'application/octet-stream' }]);
+    expect(firstEvent().files).toEqual([{ base64Data: base64Of(bytes), filename: 'data.bin', mimetype: 'application/octet-stream' }]);
   });
 
   it('keeps a file name that is plain ASCII with spaces and dots as it was sent', async () => {
@@ -118,7 +131,7 @@ describe('apiImplementation request bodies', () => {
 
     await fetch(routeUrl('/documents'), { method: 'POST', body: form });
 
-    expect(processedEvents()[0].files![0].filename).toBe('Final report v2.1 (signed).pdf');
+    expect(firstEventFiles()[0]?.filename).toBe('Final report v2.1 (signed).pdf');
   });
 
   it('takes a file of several megabytes, as no size limit is set', async () => {
@@ -129,7 +142,7 @@ describe('apiImplementation request bodies', () => {
     const response = await fetch(routeUrl('/documents'), { method: 'POST', body: form });
 
     expect(response.status).toBe(200);
-    expect(Buffer.from(processedEvents()[0].files![0].base64Data, 'base64').equals(bytes)).toBe(true);
+    expect(Buffer.from(firstEventFiles()[0]?.base64Data ?? '', 'base64').equals(bytes)).toBe(true);
   });
 
   it('gives a multipart request with fields only an empty list of files', async () => {
@@ -138,7 +151,7 @@ describe('apiImplementation request bodies', () => {
 
     await fetch(routeUrl('/documents'), { method: 'POST', body: form });
 
-    const [event] = processedEvents();
+    const event = firstEvent();
     expect(JSON.parse(event.body)).toEqual({ title: 'No attachments' });
     expect(event.files).toEqual([]);
   });
@@ -152,7 +165,7 @@ describe('apiImplementation request bodies', () => {
 
     await fetch(routeUrl('/documents'), { method: 'POST', body: form });
 
-    expect(JSON.parse(processedEvents()[0].body)).toEqual({ tag: ['red', 'blue'], owner: { name: 'Sam', team: 'ops' } });
+    expect(JSON.parse(firstEvent().body)).toEqual({ tag: ['red', 'blue'], owner: { name: 'Sam', team: 'ops' } });
   });
 
   it('leaves a json body as the exact text that was sent, with no files', async () => {
@@ -160,7 +173,7 @@ describe('apiImplementation request bodies', () => {
 
     await fetch(routeUrl('/documents'), { method: 'POST', headers: { 'content-type': 'application/json' }, body: text });
 
-    const [event] = processedEvents();
+    const event = firstEvent();
     expect(event.body).toBe(text);
     expect(event.files).toBeUndefined();
   });
@@ -168,7 +181,7 @@ describe('apiImplementation request bodies', () => {
   it('gives a request with no body an undefined body and no files', async () => {
     await fetch(routeUrl('/documents'));
 
-    const [event] = processedEvents();
+    const event = firstEvent();
     expect(event.body).toBeUndefined();
     expect(event.files).toBeUndefined();
   });
