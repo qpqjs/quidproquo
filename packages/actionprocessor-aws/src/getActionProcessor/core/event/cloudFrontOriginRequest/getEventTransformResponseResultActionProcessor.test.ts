@@ -5,10 +5,11 @@ import { describe, expect, it } from 'vitest';
 
 import { getEventTransformResponseResultActionProcessor } from './getEventTransformResponseResultActionProcessor';
 
-const buildCloudFrontRequest = (uri: string): any => ({
+const buildCloudFrontRequest = (uri: string, querystring: string = ''): any => ({
   cf: {
     request: {
       uri,
+      querystring,
       method: 'GET',
       clientIp: '9.9.9.9',
       body: undefined,
@@ -27,7 +28,17 @@ describe('cloudFrontOriginRequest getEventTransformResponseResultActionProcessor
 
     const [response] = await processor({ eventParams: [{ Records: [{ cf: { request: cfRequest } }] }], qpqEventRecordResponses: [record] });
 
-    expect(response).toBe(cfRequest);
+    expect(response).toEqual(cfRequest);
+  });
+
+  it('drops the query string from the request it hands on to the cdn origin', async () => {
+    const processor = await resolveEventProcessor(getEventTransformResponseResultActionProcessor, EventActionType.TransformResponseResult);
+    const cfRequest = buildCloudFrontRequest('/page', 'response-content-type=text/html&a=1').cf.request;
+    const record = { success: true, result: { fallbackToCDN: true } };
+
+    const [response] = await processor({ eventParams: [{ Records: [{ cf: { request: cfRequest } }] }], qpqEventRecordResponses: [record] });
+
+    expect(response).toEqual({ ...cfRequest, querystring: '' });
   });
 
   it('builds a cloudfront response from a successful seo record', async () => {
@@ -52,6 +63,6 @@ describe('cloudFrontOriginRequest getEventTransformResponseResultActionProcessor
 
     const [response] = await processor({ eventParams: [{ Records: [{ cf: { request: cfRequest } }] }], qpqEventRecordResponses: [record] });
 
-    expect(response).toBe(cfRequest);
+    expect(response).toEqual(cfRequest);
   });
 });

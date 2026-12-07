@@ -258,7 +258,11 @@ export class WebQpqWebserverWebEntryConstruct extends QpqConstructBlock {
           // policy forwards every query string and header except Host (forwarding Host
           // breaks the S3 origin), and being managed it counts nothing against the
           // account's origin-request-policy limit.
-          originRequestPolicy: aws_cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
+          //
+          // Only a route with no cache policy gets it. A cache policy keeps query strings out
+          // of its cache key, so a cached route that read the query would have one caller's
+          // page served to every other query on the same path.
+          originRequestPolicy: seo.cacheSettingsName ? undefined : aws_cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
           viewerProtocolPolicy: aws_cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           compress: props.webEntryConfig.compressFiles,
           edgeLambdas: [
