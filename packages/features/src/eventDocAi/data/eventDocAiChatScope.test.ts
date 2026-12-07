@@ -1,4 +1,12 @@
-import { AskResponse, askStorageScopeProvide, ConfigActionType, DateActionType, FileActionType, KeyValueStoreActionType } from '@qpqjs/core';
+import {
+  AskResponse,
+  askStorageScopeProvide,
+  ConfigActionType,
+  DateActionType,
+  FILE_EXTRACT_TEXT_VERSION,
+  FileActionType,
+  KeyValueStoreActionType,
+} from '@qpqjs/core';
 import { runStory } from '@qpqjs/testing';
 
 import { describe, expect, it } from 'vitest';
@@ -83,7 +91,7 @@ function* askRunAllChatStorageFns(): AskResponse<void> {
   yield* askEventDocAiChatFileExists('doc-1', 'chat-1', 'file-1');
   yield* askEventDocAiChatFileUploadUrl('doc-1', 'chat-1', 'file-1', 'image/png');
   yield* askEventDocAiChatFileDownloadUrl('doc-1', 'chat-1', 'file-1', 'a.png');
-  yield* askEventDocAiChatFilePagesWrite('doc-1', 'chat-1', 'file-1', { pageCount: 0, pages: [] });
+  yield* askEventDocAiChatFilePagesWrite('doc-1', 'chat-1', 'file-1', { version: FILE_EXTRACT_TEXT_VERSION, pageCount: 0, pages: [] });
   yield* askEventDocAiChatFilePagesRead('doc-1', 'chat-1', 'file-1');
   yield* askEventDocAiChatFileTextExtract('doc-1', 'chat-1', 'file-1', 'application/pdf');
 }

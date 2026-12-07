@@ -149,7 +149,7 @@ describe('askEventDocAiStageFile', () => {
   it.each([
     ['the server refuses it', { uploadRefused: 'No such chat.' }, 'No such chat.'],
     ['the upload fails', { putStatus: 403 }, 'The upload failed (403).'],
-  ])('shows the file refused, with the reason, when %s', (_label, options, error) => {
+  ])('shows the file refused, with the reason, when %s', (_label: string, options: Options, error: string) => {
     const screen = createScreen({ state: { activeChatId: 'chat-1' }, ...options });
 
     screen.run(askEventDocAiStageFile(pdf));

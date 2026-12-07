@@ -75,7 +75,7 @@ const createChat = ({ pagesSaved = true, extractError = '' } = {}) => {
 describe('getEventDocAiGrepPatternProblem', () => {
   it.each(['revenue', 'rev(enue)?', '\\d+\\.\\d+ million', '(cost|revenue) per', '[a-z]+@[a-z]+', 'a{2,4}b', 'costs? fell'])(
     'lets %s run',
-    (pattern) => {
+    (pattern: string) => {
       expect(getEventDocAiGrepPatternProblem(pattern)).toBeNull();
     },
   );
@@ -86,7 +86,7 @@ describe('getEventDocAiGrepPatternProblem', () => {
     ['a choice inside a repeated group', '(a|aa)+$'],
     ['a counted repeat of a repeat', '(\\w*){2,}'],
     ['a back-reference', '(a)\\1'],
-  ])('refuses %s', (_label, pattern) => {
+  ])('refuses %s', (_label: string, pattern: string) => {
     expect(getEventDocAiGrepPatternProblem(pattern)).toContain('too complicated');
   });
 
@@ -502,7 +502,7 @@ describe('askEventDocAiChatFileReadWhole', () => {
     ['a document that is too big', { size: EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.wholeFileMaxBytes + 1 }, 'too big to take whole'],
     ['a document with too many pages', { pageCount: EVENT_DOC_AI_CHAT_FILE_TOOL_LIMITS.wholeFileMaxPages + 1 }, 'too many to take whole'],
     ['a kind of file a model does not take whole', { mediaType: 'application/json' }, 'can only be read as text'],
-  ])('answers in words, pointing back at the text tools, for %s', (_label, changes, said) => {
+  ])('answers in words, pointing back at the text tools, for %s', (_label: string, changes: Parameters<typeof readWhole>[0], said: string) => {
     const answer = readWhole(changes);
 
     expect(answer.type).toBe(AiToolResponseType.Text);

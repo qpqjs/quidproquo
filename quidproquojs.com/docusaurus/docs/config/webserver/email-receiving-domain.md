@@ -34,6 +34,7 @@ A receiver then takes the root addresses it names with its [`rootAddresses`](./e
 - **All mail for the root goes to the mail provider.** The root's MX record is pointed at it, so any other mail service on that host stops receiving. A root address no receiver names is refused.
 - **The root must already be a sending identity.** The site root is the identity a [`defineEmailSender`](./email-sender.md) verifies, and an identity can be created only once, so this setting does not create it. One service in the app must declare an email sender.
 - **The root follows the environment**, like every host: `development.example.com` in development, `example.com` in production.
+- **The bootstrap stack must be deployed again.** The root's MX record belongs to bootstrap, which a service deploy does not touch. Deploy bootstrap in each environment after switching this on, before the services that name root addresses; until then mail to the root has nowhere to go.
 
 - **On AWS:** adds an MX record on the site root of every root pointing at `inbound-smtp.<region>.amazonaws.com`. No identity or DKIM record is added for the root.
 

@@ -38,7 +38,7 @@ describe('copyPdfPages', () => {
     ['a run that ends before it starts', 2, 1, 'OutOfRange', 'Pages 2 to 1 are not a run of pages.'],
     ['a page before the first', 0, 1, 'OutOfRange', 'Pages 0 to 1 are not a run of pages.'],
     ['part of a page', 1.5, 2, 'OutOfRange', 'Pages 1.5 to 2 are not a run of pages.'],
-  ])('refuses %s', async (_label, fromPage, toPage, code, message) => {
+  ])('refuses %s', async (_label: string, fromPage: number, toPage: number, code: string, message: string) => {
     await expect(copyPdfPages(fixture('two-pages-of-text.pdf'), fromPage, toPage, 100)).rejects.toMatchObject({ code, message });
   });
 
