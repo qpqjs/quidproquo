@@ -7,6 +7,16 @@
 
 <p><strong>Build web applications out of pure functions.</strong></p>
 
+<p>
+  Created by <a href="https://github.com/joe-coady">Joe Coady</a> &nbsp;·&nbsp; Maintained by&nbsp;
+  <a href="https://antero.com.au">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/antero-logo-dark.svg">
+      <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/antero-logo.svg" alt="Antero" width="80" align="absmiddle">
+    </picture>
+  </a>
+</p>
+
 [![npm](https://img.shields.io/npm/v/quidproquo.svg?color=0a7bbb&label=npm)](https://www.npmjs.com/package/quidproquo)
 [![license](https://img.shields.io/badge/license-MIT-0a7bbb.svg)](https://github.com/qpqjs/quidproquo/blob/main/LICENSE)
 [![node](https://img.shields.io/badge/node-%3E%3D24-0a7bbb.svg)](https://nodejs.org)
