@@ -2,6 +2,10 @@
 
 [XState](https://stately.ai/docs/xstate) state machines as [quidproquo](https://github.com/qpqjs/quidproquo) actions.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
 Declare a machine in your config, then drive it from a story the same way you would any other qpq resource. The machine's state is persisted by the runtime, so it survives across invocations instead of living in a single process.
 
 ```bash

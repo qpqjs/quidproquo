@@ -2,6 +2,10 @@
 
 AWS-specific configuration for [quidproquo](https://github.com/qpqjs/quidproquo).
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
 A qpq config is a plain array of settings. Core and webserver settings describe resources in platform-neutral terms (a key value store, a queue, a route). This package holds the settings that only mean something on AWS, each keyed by the core resource it applies to and resolved at deploy time.
 
 That split is deliberate: a service config stays portable, and the AWS detail sits in one place you can point at.

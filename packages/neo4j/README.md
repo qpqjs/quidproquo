@@ -2,6 +2,10 @@
 
 Neo4j behind the graph database actions in [quidproquo](https://github.com/qpqjs/quidproquo).
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
 Core defines `graphDatabase` actions in platform-neutral terms. This package supplies the processors that answer them with Neo4j, so a story written against `askGraphDatabase*` runs unchanged whether the graph is Neo4j here or Neptune on AWS.
 
 ```bash

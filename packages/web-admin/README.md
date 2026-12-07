@@ -2,6 +2,10 @@
 
 The admin console for [quidproquo](https://github.com/qpqjs/quidproquo) backends: log viewing, execution traces, config inspection, maintenance, and auth, wired to your deployed services.
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/qpqjs/quidproquo/main/assets/v1-banner.png" alt="Version 1.0 is planned for the first quarter of 2027. quidproquo is pre-1.0 and is running in production internally while the API is finalised and hardened. Function names, capabilities and security have all been revisited. Today's packages are previews: expect APIs to move, and pin your versions." width="840">
+</p>
+
 This is a React component library, not a standalone app. It ships dual CommonJS and ESM builds with type declarations, compiled with `tsc`. There is no bundler, so you import `<App />` into your own host application and build and serve it however you like. React (`>=18.3.1`) is a peer dependency, so the host owns the React instance.
 
 ```bash
