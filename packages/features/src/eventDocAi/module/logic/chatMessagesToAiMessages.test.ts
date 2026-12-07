@@ -14,7 +14,7 @@ describe('formatEventDocAiFileSize', () => {
     [1024, '1KB'],
     [86_323, '84.3KB'],
     [2_202_010, '2.1MB'],
-  ])('writes %i bytes as %s', (bytes, label) => {
+  ])('writes %i bytes as %s', (bytes: number, label: string) => {
     expect(formatEventDocAiFileSize(bytes)).toBe(label);
   });
 });

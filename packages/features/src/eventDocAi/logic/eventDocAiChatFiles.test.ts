@@ -182,7 +182,7 @@ describe('askEventDocAiChatFileStage', () => {
     ['an empty file', { size: 0 }, 'report.pdf is empty.'],
     ['a file with no name', { filename: ' ' }, 'A file needs a name.'],
     ['a chat that is not on this document', { chatId: 'chat-of-another-document' }, 'No such chat.'],
-  ])('refuses %s, and makes no record and no link', (_label, change, message) => {
+  ])('refuses %s, and makes no record and no link', (_label: string, change: Partial<typeof upload>, message: string) => {
     const storage = createChatFiles();
 
     expect(() => storage.run(askEventDocAiChatFileStage(DOC, { ...upload, ...change }))).toThrow(message);
@@ -341,7 +341,7 @@ describe('askEventDocAiChatFileAdd', () => {
     ['a kind a chat cannot read', { mediaType: 'application/zip' }, 'cannot be added to a chat'],
     ['an empty file', { base64Data: '' }, 'is empty'],
     ['an id that could step out of the chat', { fileId: '../chat-2/files/x' }, 'letters, digits and hyphens'],
-  ])('refuses %s, and writes nothing', (_label, change, said) => {
+  ])('refuses %s, and writes nothing', (_label: string, change: Partial<typeof input>, said: string) => {
     const storage = createChatFiles();
 
     expect(() => storage.run(askEventDocAiChatFileAdd(DOC, CHAT, { ...input, ...change }))).toThrow(said);

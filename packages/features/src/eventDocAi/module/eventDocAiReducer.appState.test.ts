@@ -49,7 +49,7 @@ describe("eventDocAiReducer and the app's state", () => {
     expect(Object.keys(PAYLOADS).sort()).toEqual(Object.values(EventDocAiEffect).sort());
   });
 
-  it.each(Object.values(EventDocAiEffect))("%s changes the chat's state and carries the app's state forward untouched", (type) => {
+  it.each(Object.values(EventDocAiEffect))("%s changes the chat's state and carries the app's state forward untouched", (type: EventDocAiEffect) => {
     const [next, handled] = eventDocAiReducer(state, { type, payload: PAYLOADS[type] } as EventDocAiEffects);
 
     expect(handled).toBe(true);
