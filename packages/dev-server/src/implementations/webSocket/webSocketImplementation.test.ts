@@ -96,13 +96,22 @@ const openClient = (path: string): Promise<WebSocket> =>
   });
 
 /** The websocket events handed to the (mocked) event processor so far, in order. */
-const processedEvents = (): WsEvent[] => vi.mocked(processEvent).mock.calls.map((call) => call[0] as WsEvent);
+const processedEvents = (): WsEvent[] => vi.mocked(processEvent).mock.calls.map((call: unknown[]) => call[0] as WsEvent);
 
 /** Waits until an event of the given type has been handed to the event processor, and returns it. */
 const waitForEvent = async (eventType: WebSocketEventType): Promise<WsEvent> => {
   const find = () => processedEvents().find((wsEvent) => wsEvent.eventType === eventType);
   await vi.waitFor(() => expect(find()).toBeDefined(), { timeout: 2000, interval: 10 });
   return find()!;
+};
+
+/** Waits for one registered connection and returns its id. */
+const waitForConnectionId = async (): Promise<string> => {
+  const [connectionId] = Object.keys(await waitForConnections(1));
+  if (!connectionId) {
+    throw new Error('no connection was registered');
+  }
+  return connectionId;
 };
 
 describe('webSocketImplementation over a real websocket client', () => {
@@ -129,7 +138,7 @@ describe('webSocketImplementation over a real websocket client', () => {
     clients.push(await openClient('/test-module/api'));
 
     const connect = await waitForEvent(WebSocketEventType.Connect);
-    const [connectionId] = Object.keys(await waitForConnections(1));
+    const connectionId = await waitForConnectionId();
 
     expect(connect).toMatchObject({ service: 'test-module', apiName: 'api', connectionId, sourceIp: '127.0.0.1', body: undefined });
   });
@@ -177,7 +186,7 @@ describe('webSocketImplementation over a real websocket client', () => {
   it('delivers a sent payload to the client as a JSON text frame', async () => {
     const client = await openClient('/test-module/api');
     clients.push(client);
-    const [connectionId] = Object.keys(await waitForConnections(1));
+    const connectionId = await waitForConnectionId();
     const received = new Promise<{ text: string; isBinary: boolean }>((resolve) => {
       client.once('message', (data, isBinary) => resolve({ text: data.toString(), isBinary }));
     });
@@ -190,7 +199,7 @@ describe('webSocketImplementation over a real websocket client', () => {
   it('forgets a connection and raises a disconnect event when the client closes', async () => {
     const client = await openClient('/test-module/api');
     clients.push(client);
-    const [connectionId] = Object.keys(await waitForConnections(1));
+    const connectionId = await waitForConnectionId();
 
     client.close();
 
