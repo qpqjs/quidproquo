@@ -6,14 +6,14 @@ import { aws_ses } from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 
 import { QpqConstructBlock, QpqConstructBlockProps } from '../../../base/QpqConstructBlock';
-import { resolveEmailReceivingHosts } from './resolveEmailReceivingHosts';
+import { resolveEmailReceiverRecipients } from './resolveEmailReceiverRecipients';
 
 export type QpqApiWebserverEmailReceiverConstructProps = {
   emailReceiverConfig: EmailReceiverQPQWebServerConfigSetting;
 } & QpqConstructBlockProps;
 
 // The app's rule in the account's shared receipt rule set: mail to the receiving host of any
-// root lands in the receiver's own drive. The set is referenced by name (the account stack owns
+// root, and to the receiver's root addresses at the site root, lands in the receiver's own drive. The set is referenced by name (the account stack owns
 // and activates it); the drive's bucket policy grants the write on the Inf stack, keyed to this
 // rule (see QpqCoreStorageDriveConstruct's emailReceiptRuleNames prop).
 export class QpqApiWebserverEmailReceiverConstruct extends QpqConstructBlock {
@@ -22,7 +22,7 @@ export class QpqApiWebserverEmailReceiverConstruct extends QpqConstructBlock {
 
     const { name, storageDriveName } = props.emailReceiverConfig;
 
-    const recipients = resolveEmailReceivingHosts(props.qpqConfig).map(({ host }) => host);
+    const recipients = resolveEmailReceiverRecipients(props.qpqConfig, props.emailReceiverConfig);
     if (recipients.length === 0) {
       throw new Error(
         `Email receiver "${name}" needs a receiving domain: this service must declare defineEmailReceivingDomain (the same one as the bootstrap config), as it does defineDns`,

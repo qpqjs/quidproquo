@@ -16,6 +16,23 @@ export const emailReceiverOnEmailFunctionName = (name: string): string => `qpq-e
 const UNHANDLED_RETENTION_DAYS = 1;
 
 /**
+ * A root address is a bare local part: the host is the site root, resolved per environment and
+ * per root at deploy time. Anything that could change which mail the rule matches is refused.
+ */
+const normaliseRootAddresses = (name: string, rootAddresses: string[]): string[] => {
+  const normalised = rootAddresses.map((address) => address.trim().toLowerCase());
+
+  const invalid = normalised.find((address) => !/^[a-z0-9._-]+$/.test(address));
+  if (invalid !== undefined) {
+    throw new Error(
+      `Email receiver "${name}" has an invalid root address "${invalid}": give the part before the @ only, made of letters, digits, dots, hyphens and underscores`,
+    );
+  }
+
+  return [...new Set(normalised)];
+};
+
+/**
  * Receive mail sent to any address at the app's receiving domain (defineEmailReceivingDomain).
  * Every message runs `onEmail` with an EmailReceivedEvent carrying the parsed message: who it
  * is from, who it was delivered to, subject, bodies, attachments and the provider's SPF/DKIM
@@ -24,6 +41,9 @@ const UNHANDLED_RETENTION_DAYS = 1;
  * A throwing handler loses that message after the platform's retries; catch inside it to do
  * otherwise. The dev server receives too: a local send to any address at a receiving host is
  * delivered into the receiver's drive and runs onEmail the same way.
+ *
+ * With `rootAddresses` the receiver also takes those named addresses at the site root itself
+ * (`support@example.com`), when the app's defineEmailReceivingDomain has `receiveAtRoot`.
  */
 export const defineEmailReceiver = (name: string, options: EmailReceiverOptions): QPQConfig => {
   const storageDriveName = emailReceiverStorageDriveName(name);
@@ -36,6 +56,7 @@ export const defineEmailReceiver = (name: string, options: EmailReceiverOptions)
     name,
     storageDriveName,
     onEmailFunctionName,
+    rootAddresses: normaliseRootAddresses(name, options.rootAddresses ?? []),
   };
 
   return [

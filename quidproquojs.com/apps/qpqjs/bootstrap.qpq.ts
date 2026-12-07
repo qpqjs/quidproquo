@@ -11,7 +11,8 @@ export default ({ region }: QpqAppDeployContext): QPQConfig => [
   defineDns(getDeploySettingList('ROOT_DOMAINS'), { legacyUnsuffixedRootDomain: QPQJS_LEGACY_UNSUFFIXED_ROOT_DOMAIN }),
 
   // inbox.<env>.<root>: verified with SES and MX-routed to it, for every defineEmailReceiver.
-  defineEmailReceivingDomain('inbox'),
+  // The site root is MX-routed too, for receivers that name root addresses.
+  defineEmailReceivingDomain('inbox', { receiveAtRoot: true }),
 
   // The role the deploy workflow assumes (ids from `gh api repos/qpqjs/quidproquo`).
   defineAwsGithubDeployRole('qpqjs/quidproquo', {

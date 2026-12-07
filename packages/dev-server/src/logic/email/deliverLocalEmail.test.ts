@@ -11,9 +11,9 @@ const RAW = 'From: a@x.example\r\nSubject: hi\r\n\r\nbody';
 describe('deliverLocalEmail', () => {
   let storagePath: string;
   const inboxes: LocalEmailInbox[] = [
-    { serviceName: 'crm', storageDriveName: 'email-support', hosts: ['inbox.app.example'] },
-    { serviceName: 'crm', storageDriveName: 'email-audit', hosts: ['inbox.app.example'] },
-    { serviceName: 'billing', storageDriveName: 'email-invoices', hosts: ['invoices.app.example'] },
+    { serviceName: 'crm', storageDriveName: 'email-support', hosts: ['inbox.app.example'], addresses: ['support@app.example'] },
+    { serviceName: 'crm', storageDriveName: 'email-audit', hosts: ['inbox.app.example'], addresses: [] },
+    { serviceName: 'billing', storageDriveName: 'email-invoices', hosts: ['invoices.app.example'], addresses: [] },
   ];
 
   beforeEach(async () => {
@@ -68,6 +68,15 @@ describe('deliverLocalEmail', () => {
     const content = await fs.readFile(written[0]!, 'utf8');
     expect(content).not.toContain('X-Injected');
     expect(content.startsWith('Delivered-To: ap@invoices.app.example\r\n')).toBe(true);
+  });
+
+  // A root address is matched exactly: only the receiver that names it takes it, and no other
+  // address at the site root is delivered to anyone.
+  it('delivers a root address only to the receiver that names it', async () => {
+    const written = await deliverLocalEmail(storagePath, inboxes, ['Support@App.Example', 'ceo@app.example'], 'msg-5', RAW);
+
+    expect(written.map((file) => path.relative(storagePath, file))).toEqual([path.join('crm', 'email-support', 'msg-5.eml')]);
+    expect(await fs.readFile(written[0]!, 'utf8')).toBe(`Delivered-To: support@app.example\r\n${RAW}`);
   });
 
   it('delivers nothing for a recipient at a host no receiver listens on', async () => {

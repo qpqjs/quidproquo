@@ -5,6 +5,7 @@ export * from './eventDoc';
 export * from './eventDocAi';
 export * from './eventDocTransfer';
 export * from './getFeatureEntryQpqFunctionRuntime';
+export * from './mailbox';
 export * from './mcp';
 export * from './mcpEventDocAi';
 export * from './openApi';

@@ -22,7 +22,22 @@ describe('defineEmailReceiver', () => {
       name: 'support',
       storageDriveName: 'email-support',
       onEmailFunctionName: 'qpq-email-receiver-support',
+      rootAddresses: [],
     });
+  });
+
+  it('carries its root addresses lower-cased, trimmed and without repeats', () => {
+    const [withRoot] = defineEmailReceiver('support', { onEmail, rootAddresses: ['Support', ' help ', 'support'] }) as [
+      EmailReceiverQPQWebServerConfigSetting,
+    ];
+
+    expect(withRoot.rootAddresses).toEqual(['support', 'help']);
+  });
+
+  // Security: a root address goes into the mail rule's recipient list, so a full address, a
+  // wildcard or a label must never be accepted as a local part.
+  it.each(['support@example.com', '', '*', 'support+label', '.example.com/x'])('refuses the root address "%s"', (address: string) => {
+    expect(() => defineEmailReceiver('support', { onEmail, rootAddresses: [address] })).toThrow(/invalid root address/);
   });
 
   it('registers onEmail as the inline function the create handler calls', () => {
