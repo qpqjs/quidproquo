@@ -1,0 +1,8 @@
+{
+  "id": "event-doc-ai-continue-function-renamed",
+  "title": "The event doc AI continuation function has a shorter name",
+  "impact": "none",
+  "packages": ["@qpqjs/features"],
+  "description": "The continuation service function `defineEventDocAi` declares is now named `${storeName}AiContinue`. It was `${storeName}AiChatContinue`. The shorter name leaves more room under the platform's limit on a deployed function's name (64 characters on AWS Lambda), which a long application, service or store name could go over.",
+  "upgradePath": "Nothing to change. On the next deploy the old function is removed and the new one created; a chat turn that hands itself on while that deploy is in progress can fail once and is sent again by the user."
+}

@@ -1,0 +1,7 @@
+{
+  "id": "event-doc-ai-chat-list-reads-every-page",
+  "title": "The event doc AI chat list reads every page",
+  "impact": "none",
+  "packages": ["@qpqjs/features"],
+  "description": "Fix: the list of a document's chats stopped at the first page of results, so a document with many chats was missing some. It now reads every page."
+}

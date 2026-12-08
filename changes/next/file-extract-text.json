@@ -1,0 +1,7 @@
+{
+  "id": "file-extract-text",
+  "title": "`askFileExtractText` reads a file's text page by page",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-node"],
+  "description": "The new `askFileExtractText` reads the text out of a file on a storage drive and returns it page by page. A PDF answers its own pages, each with its lines and where they sit on the page; a text file is cut into pages of 200 lines. It runs the same on AWS and the dev server."
+}

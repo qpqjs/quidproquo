@@ -1,0 +1,10 @@
+{
+  "id": "event-doc-ai-attachments-are-chat-files",
+  "title": "A file attached to an event doc AI chat message is one of the chat's own files",
+  "impact": "data",
+  "packages": ["@qpqjs/features"],
+  "description": "A file attached to an event doc AI chat message is now one of the chat's own files, not one of the document's assets. `EventDocAiAttachment` is `{ fileId, filename, mediaType, size, pageCount? }` (`assetId` is gone), and the `ChatSend` request's `attachments` is `EventDocAiChatFileRef[]`, each `{ fileId }`. A file is added with the new `ChatFileUpload` request (`askEventDocAiChatFileUploadRequest`), which accepts PDFs, text files and images up to 30 MB, and a send refuses an id that was not uploaded into that chat. An asset id is no longer accepted.\n\nAn attachment sent before this version is not carried over: its saved file row has no `fileId` or `size`, nothing converts or skips it, and the next turn in a chat that holds one fails while listing the chat's files for the model.",
+  "upgradePath": "Upload each file into the chat with `askEventDocAiChatFileUploadRequest` (or stage it with `askEventDocAiStageFile`) and send `{ fileId }` references in `attachments`. Replace every read of `assetId` on an `EventDocAiAttachment` with `fileId`. A chat that already holds an attachment from an earlier version cannot take another turn: tell users to start a new chat.",
+  "detect": "`EventDocAiAttachment`, `assetId` beside a chat attachment, or `attachments` passed to a `ChatSend` request.",
+  "verify": "The type check passes, and a message with a file sends in a new chat."
+}

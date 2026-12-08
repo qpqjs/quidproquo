@@ -1,0 +1,7 @@
+{
+  "id": "stored-mailboxes",
+  "title": "Stored mailboxes at the site root",
+  "impact": "none",
+  "packages": ["@qpqjs/features", "@qpqjs/web-admin"],
+  "description": "The new `defineMailboxes` declares stored mailboxes: each one receives mail at the addresses it names on the site root and keeps every message, to be read later through routes behind a login. Nothing is forwarded and no handler is written. A mailbox keeps only mail sent to one of its own addresses. The admin console can read them."
+}

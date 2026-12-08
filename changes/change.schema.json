@@ -1,0 +1,71 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/qpqjs/quidproquo/main/changes/change.schema.json",
+  "title": "Change",
+  "description": "One change to the quidproquo packages that someone using them would notice, and what an app on the previous release has to do about it. Text fields are markdown.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "impact", "packages", "description"],
+  "properties": {
+    "id": {
+      "description": "A short name for the change in kebab-case. It never changes once released and is never reused.",
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "title": {
+      "description": "One line saying what changed.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\n]+$"
+    },
+    "impact": {
+      "description": "What the change means for an app on the previous release. none: nothing breaks. api: code that calls quidproquo has to change, stored data is fine. data: stored data or deployed resources change, so the app has to be deployed before it upgrades any further.",
+      "enum": ["none", "api", "data"]
+    },
+    "packages": {
+      "description": "The published packages the change touches.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^(@qpqjs/[a-z0-9]+(-[a-z0-9]+)*|quidproquo|create-qpq-app)$"
+      }
+    },
+    "description": {
+      "description": "What changed, written for someone who uses the packages.",
+      "type": "string",
+      "minLength": 1
+    },
+    "upgradePath": {
+      "description": "What an app on the previous release has to do. Left out when there is nothing to do. Required when the impact is api or data.",
+      "type": "string",
+      "minLength": 1
+    },
+    "detect": {
+      "description": "How to tell whether an app is affected, usually a name to search its code for.",
+      "type": "string",
+      "minLength": 1
+    },
+    "verify": {
+      "description": "How to know the upgrade is done. When left out, a passing type check is enough.",
+      "type": "string",
+      "minLength": 1
+    },
+    "needsDecision": {
+      "description": "True when only the app's owner can choose what to do, for example which data to keep.",
+      "type": "boolean"
+    }
+  },
+  "if": {
+    "required": ["impact"],
+    "properties": {
+      "impact": { "enum": ["api", "data"] }
+    }
+  },
+  "then": {
+    "required": ["upgradePath"]
+  }
+}
