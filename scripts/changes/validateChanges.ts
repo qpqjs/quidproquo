@@ -83,6 +83,40 @@ const nextFileProblems = (source: string, fileName: string, change: Change, pack
     }
   }
 
+  // Whether a data change holds up everything after it is a call only its author can make, so it is made here.
+  if (change.impact === ChangeImpact.Data && !change.deploy) {
+    problems.push(`${source}: a change with the impact data must say when the app has to be deployed (deploy)`);
+  }
+
+  return problems;
+};
+
+type KnownChange = { change: Change; source: string; isReleased: boolean };
+
+const deployProblems = (known: KnownChange[]): string[] => {
+  const byId = new Map(known.map((each) => [each.change.id, each]));
+  const problems: string[] = [];
+
+  known.forEach(({ change, source, isReleased }) => {
+    if (change.deploy && change.impact !== ChangeImpact.Data) {
+      problems.push(`${source}: ${change.id} sets deploy, which only a change with the impact data may`);
+    }
+
+    (change.requiresDeployed ?? []).forEach((id) => {
+      const required = byId.get(id);
+
+      if (id === change.id) {
+        problems.push(`${source}: ${change.id} cannot require itself to be deployed first`);
+      } else if (!required) {
+        problems.push(`${source}: ${change.id} requires ${id} to be deployed first, but there is no change with that id`);
+      } else if (required.change.impact !== ChangeImpact.Data) {
+        problems.push(`${source}: ${change.id} requires ${id} to be deployed first, but ${id} is not a data change`);
+      } else if (isReleased && !required.isReleased) {
+        problems.push(`${source}: ${change.id} is released and requires ${id} to be deployed first, but ${id} is not released`);
+      }
+    });
+  });
+
   return problems;
 };
 
@@ -100,7 +134,8 @@ const duplicateIdProblems = (idSources: [id: string, source: string][]): string[
  * (none when everything is valid). Each file is checked against its schema; on top of that the released
  * versions must be real days, in order, newest first; each unreleased file must be named after its id, name
  * packages that exist and, when an app has to act on it, say how to find the affected code and how to know the
- * upgrade is done; and no id may be used twice anywhere.
+ * upgrade is done, and when it is a data change, when the app has to be deployed; no id may be used twice anywhere;
+ * and a change that requires others to be deployed first must name data changes that exist.
  */
 export const validateChanges = (input: ChangesInput): string[] => {
   const ajv = new Ajv({ allErrors: true });
@@ -109,6 +144,7 @@ export const validateChanges = (input: ChangesInput): string[] => {
 
   const problems: string[] = [];
   const idSources: [id: string, source: string][] = [];
+  const known: KnownChange[] = [];
 
   const parsedChanges = parseJson(input.changesFile);
   if (!parsedChanges.ok) {
@@ -121,7 +157,11 @@ export const validateChanges = (input: ChangesInput): string[] => {
       const changes = parsedChanges.value as ChangesFile;
       problems.push(...releaseProblems(input.changesFile.fileName, changes));
       changes.releases.forEach((release) =>
-        release.changes.forEach((change) => idSources.push([change.id, `${input.changesFile.fileName} ${release.version}`])),
+        release.changes.forEach((change) => {
+          const source = `${input.changesFile.fileName} ${release.version}`;
+          idSources.push([change.id, source]);
+          known.push({ change, source, isReleased: true });
+        }),
       );
     }
   }
@@ -146,8 +186,9 @@ export const validateChanges = (input: ChangesInput): string[] => {
       const change = parsed.value as Change;
       problems.push(...nextFileProblems(source.fileName, file.fileName, change, input.packageNames));
       idSources.push([change.id, source.fileName]);
+      known.push({ change, source: source.fileName, isReleased: false });
     }
   });
 
-  return [...problems, ...duplicateIdProblems(idSources)];
+  return [...problems, ...duplicateIdProblems(idSources), ...deployProblems(known)];
 };

@@ -3,6 +3,6 @@
   "title": "The upgrade skill stops and asks when a change does not say enough",
   "impact": "none",
   "packages": ["create-qpq-app"],
-  "description": "The `/upgradeqpq` skill a new app is given now stops on a change and asks when its upgrade path does not cover how the app uses the thing, where it used to carry on as best it could. It also follows an affected call through the app's own helpers that wrap it, searches again for the affected names after a change with no `verify`, and repeats every step that is not a code change (something to run after a deploy, to wait for, to tell users) in its stop message and final report.",
+  "description": "The `/upgradeqpq` skill a new app is given now stops on a change and asks when its upgrade path does not cover how the app uses the thing, where it used to carry on as best it could. It also follows an affected call through the app's own helpers that wrap it, searches again for the affected names after a change with no `verify`, and keeps every step that is not a code change (something to run after a deploy, to wait for, to tell users) to repeat word for word: in its final report and, for a `data` change, wherever it stops for a deploy.",
   "upgradePath": "An app made by an earlier version keeps the skill it was given. To get this one, copy `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` from the quidproquo repo over the app's `.claude/skills/upgradeqpq/SKILL.md`."
 }

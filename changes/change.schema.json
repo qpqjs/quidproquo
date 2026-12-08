@@ -21,7 +21,7 @@
       "pattern": "^[^\\n]+$"
     },
     "impact": {
-      "description": "What the change means for an app on the previous release. none: nothing breaks. api: code that calls quidproquo has to change, stored data is fine. data: stored data or deployed resources change, so the app has to be deployed before it upgrades any further.",
+      "description": "What the change means for an app on the previous release. none: nothing breaks. api: code that calls quidproquo has to change, stored data is fine. data: stored data or deployed resources change, so the app has to be deployed; `deploy` says how soon.",
       "enum": ["none", "api", "data"]
     },
     "packages": {
@@ -57,6 +57,17 @@
     "needsDecision": {
       "description": "True when the upgrade cannot go on until the app's owner chooses something, for example which data to keep.",
       "type": "boolean"
+    },
+    "deploy": {
+      "description": "For a data change only: when the app has to be deployed. before-next-release: on this release, in every environment, before it upgrades any further. with-any-later-release: the change needs a deploy, but it can go out with any later release, because nothing after it relies on it being deployed first. A data change that leaves it out is treated as before-next-release. A new data change must have it.",
+      "enum": ["before-next-release", "with-any-later-release"]
+    },
+    "requiresDeployed": {
+      "description": "The ids of earlier data changes that must be deployed, with their after-deploy steps finished, in every environment before this change's release is installed. Used when this change removes something those changes' upgrades rely on.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
     }
   },
   "if": {
