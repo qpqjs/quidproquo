@@ -1,5 +1,9 @@
 # Changelog
 
+This file is no longer written to. It is the changelog for releases up to 0.12.0.
+
+Changes are now recorded in [`changes/`](changes/README.md): every release, what changed in it and how to upgrade to it is in [`changes/changes.json`](changes/changes.json), and each release's notes are on its [GitHub release](https://github.com/qpqjs/quidproquo/releases).
+
 ## 0.12.0
 
 - defineDns names every root domain's resources after the root, so the root list can be reordered and its first root removed without resources moving. new `legacyUnsuffixedRootDomain` option for apps deployed before this

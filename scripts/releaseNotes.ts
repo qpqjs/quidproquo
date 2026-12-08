@@ -1,16 +1,17 @@
-// Writes one version's CHANGELOG.md section to a file, for the GitHub release body.
-// Fails when the section is missing or empty, which also catches a /changes run that
-// did not write its entry.
+// Writes one version's release notes to a file, for the GitHub release body, from that
+// version's entry in changes/changes.json. Fails when the version has no entry, which also
+// catches a release that skipped releaseChanges.ts.
 // Usage: npx tsx ./scripts/releaseNotes.ts <version> <outFile>
 
-import { mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
 import { dirname, join } from 'path';
 
-import { readMarkdownSection } from './readMarkdownSection';
+import { buildReleaseNotes } from './changes/buildReleaseNotes';
+import { loadValidChanges } from './changes/loadValidChanges';
 
 const ROOT = join(__dirname, '..');
 
-const main = () => {
+const main = (): void => {
   const [version, outFile] = process.argv.slice(2);
 
   if (!version || !outFile) {
@@ -18,15 +19,15 @@ const main = () => {
     process.exit(1);
   }
 
-  const notes = readMarkdownSection(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), version);
+  const release = loadValidChanges(ROOT).changesFile.releases.find((candidate) => candidate.version === version);
 
-  if (!notes) {
-    console.error(`CHANGELOG.md has no entry for ${version}`);
+  if (!release) {
+    console.error(`changes/changes.json has no entry for ${version}`);
     process.exit(1);
   }
 
   mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, `${notes}\n`, 'utf8');
+  writeFileSync(outFile, `${buildReleaseNotes(release)}\n`, 'utf8');
   console.log(`wrote the ${version} release notes to ${outFile}`);
 };
 
