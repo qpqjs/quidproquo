@@ -1,0 +1,164 @@
+.page {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 5rem;
+}
+
+.intro {
+  color: var(--qpq-muted);
+  margin-bottom: 2rem;
+}
+
+.release {
+  border: 1px solid var(--qpq-panel-border);
+  border-radius: 12px;
+  background: var(--qpq-panel);
+  margin-bottom: 1rem;
+  padding: 0 1.25rem;
+}
+
+.release[open] {
+  padding-bottom: 0.5rem;
+}
+
+.releaseSummary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.releaseSummary::-webkit-details-marker {
+  display: none;
+}
+
+.releaseSummary::before {
+  content: '▸';
+  color: var(--qpq-cyan);
+  transition: transform 0.15s ease;
+}
+
+.release[open] > .releaseSummary::before {
+  transform: rotate(90deg);
+}
+
+.releaseVersion {
+  font-family: var(--qpq-font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.releaseMeta {
+  color: var(--qpq-faint);
+  font-size: 0.9rem;
+  margin-left: auto;
+}
+
+.releaseBreaking {
+  color: var(--qpq-orange);
+  font-weight: 700;
+}
+
+.change {
+  border-top: 1px solid var(--qpq-panel-border);
+  padding: 1.25rem 0 0.5rem;
+}
+
+/* A breaking change carries an orange bar down its left edge, so it stands out when scanning a release. */
+.changeBreaking {
+  border-left: 3px solid var(--qpq-orange);
+  margin-left: -1.25rem;
+  padding-left: calc(1.25rem - 3px);
+}
+
+.changeHeader {
+  margin-bottom: 0.75rem;
+}
+
+.changeTitleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.changeTitle {
+  font-size: 1.1rem;
+  margin-bottom: 0;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.badge {
+  border: 1px solid var(--qpq-panel-border);
+  border-radius: 999px;
+  color: var(--qpq-muted);
+  font-family: var(--qpq-font-mono);
+  font-size: 0.72rem;
+  padding: 0.1rem 0.6rem;
+  white-space: nowrap;
+}
+
+.badgeBreaking {
+  border-color: var(--qpq-orange);
+  color: var(--qpq-orange);
+}
+
+.badgeBreakingSolid {
+  background: var(--qpq-orange);
+  border-color: var(--qpq-orange);
+  color: var(--qpq-bg);
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  margin-top: 0.15rem;
+}
+
+.badgeDecision {
+  border-color: var(--qpq-panel-border-hot);
+  color: var(--qpq-cyan-bright);
+}
+
+.badgeCurrent {
+  background: var(--qpq-cyan-dim);
+  border-color: var(--qpq-panel-border-hot);
+  color: var(--qpq-cyan-bright);
+}
+
+.upgrade {
+  border-left: 2px solid var(--qpq-cyan);
+  background: var(--qpq-cyan-dim);
+  border-radius: 0 8px 8px 0;
+  margin: 0.75rem 0 1rem;
+  padding: 0.85rem 1rem 0.1rem;
+}
+
+.upgradeHeading {
+  color: var(--qpq-cyan-bright);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+}
+
+.deploy {
+  color: var(--qpq-orange);
+  font-weight: 600;
+}
+
+.empty {
+  color: var(--qpq-faint);
+}
+
+.older {
+  color: var(--qpq-faint);
+  margin-top: 2rem;
+}

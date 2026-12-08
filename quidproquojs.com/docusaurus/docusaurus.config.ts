@@ -148,6 +148,11 @@ const config: Config = {
           label: 'API Reference',
         },
         {
+          to: '/changelog',
+          label: 'Changelog',
+          position: 'left',
+        },
+        {
           href: 'https://quidproquojs.com',
           label: 'quidproquojs.com',
           position: 'right',
@@ -176,6 +181,10 @@ const config: Config = {
             {
               label: 'API Reference',
               to: '/api',
+            },
+            {
+              label: 'Changelog',
+              to: '/changelog',
             },
           ],
         },

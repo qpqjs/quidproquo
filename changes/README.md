@@ -1,6 +1,6 @@
 # changes
 
-What changed in each release of the quidproquo packages, and what an app on the previous release has to do to upgrade. It is kept as data so the same record can be shown on the website, checked at release time and followed step by step when upgrading an app.
+What changed in each release of the quidproquo packages, and what an app on the previous release has to do to upgrade. It is kept as data so the same record can be shown on the website, checked at release time and followed step by step when upgrading an app. The readable view is at https://docs.quidproquojs.com/changelog.
 
 ## Files
 
