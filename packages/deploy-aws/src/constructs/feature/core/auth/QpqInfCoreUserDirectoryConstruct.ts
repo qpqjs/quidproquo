@@ -14,7 +14,7 @@ import {
   UserDirectoryQPQConfigSetting,
 } from '@qpqjs/core';
 
-import { aws_cognito, aws_iam, aws_route53, aws_route53_targets } from 'aws-cdk-lib';
+import { aws_cognito, aws_iam, aws_kms, aws_route53, aws_route53_targets } from 'aws-cdk-lib';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
 
@@ -75,7 +75,47 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
 
     const dataStoreRemovalPolicy = qpqConfigAwsUtils.getAwsDataStoreRemovalPolicy(props.qpqConfig);
 
+    const hasEmailTemplates =
+      !!props.userDirectoryConfig.emailTemplates.resetPassword ||
+      !!props.userDirectoryConfig.emailTemplates.resetPasswordAdmin ||
+      !!props.userDirectoryConfig.emailTemplates.verifyEmail;
+
+    if (props.userDirectoryConfig.emailSender && hasEmailTemplates) {
+      throw new Error(
+        `User directory [${props.userDirectoryConfig.name}] sets both emailSender and emailTemplates. A directory that sends its own emails never uses the templates, so remove one of them.`,
+      );
+    }
+
+    // A directory that sends its own emails: the pool encrypts each code with this key and hands
+    // it to the sender lambda, which is the only thing allowed to decrypt it.
+    const customSenderKey = props.userDirectoryConfig.emailSender
+      ? new aws_kms.Key(this, 'custom-sender-key', {
+          description: `${userPoolName} email sender codes`,
+          enableKeyRotation: true,
+          removalPolicy: toRemovalPolicy(dataStoreRemovalPolicy),
+        })
+      : undefined;
+
+    if (customSenderKey) {
+      // The pool service encrypts with the key through a grant it creates for itself. The pool's own
+      // ARN cannot be named here (the pool depends on the key), so the grant is held to this account.
+      customSenderKey.addToResourcePolicy(
+        new aws_iam.PolicyStatement({
+          effect: aws_iam.Effect.ALLOW,
+          principals: [new aws_iam.ServicePrincipal('cognito-idp.amazonaws.com')],
+          actions: ['kms:CreateGrant', 'kms:Encrypt'],
+          resources: ['*'],
+          conditions: {
+            StringEquals: { 'aws:SourceAccount': cdk.Stack.of(this).account },
+          },
+        }),
+      );
+
+      qpqDeployAwsUtils.applyEnvironmentTags(customSenderKey, props.qpqConfig);
+    }
+
     const userPool = new aws_cognito.UserPool(this, 'user-pool', {
+      customSenderKmsKey: customSenderKey,
       // Retain user pools by default (user accounts are unrecoverable); dev configs opt into
       // full teardown via defineAwsDataStoreRemovalPolicy(destroy). When retained, deletionProtection
       // also blocks deletes/replacements outright (RETAIN alone only orphans the pool).
@@ -122,11 +162,7 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
 
     // Trigger lambdas run story code, so they carry the same layers as the api functions.
     // Built on first use so a directory with no triggers publishes no layer versions.
-    if (
-      props.userDirectoryConfig.emailTemplates.resetPassword ||
-      props.userDirectoryConfig.emailTemplates.resetPasswordAdmin ||
-      props.userDirectoryConfig.emailTemplates.verifyEmail
-    ) {
+    if (hasEmailTemplates) {
       const customMessageTrigger = new Function(this, 'csm-msg-trigger-func', {
         functionName: this.qpqResourceName(`${props.userDirectoryConfig.name}`, 'cm-trig'),
         handler: 'customMessageTriggerEvent_customMessage',
@@ -141,6 +177,26 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
       });
 
       userPool.addTrigger(aws_cognito.UserPoolOperation.CUSTOM_MESSAGE, customMessageTrigger.lambdaFunction);
+    }
+
+    if (customSenderKey) {
+      const customEmailSenderTrigger = new Function(this, 'csm-email-sender-func', {
+        functionName: this.qpqResourceName(`${props.userDirectoryConfig.name}`, 'ces-trig'),
+        handler: 'customMessageTriggerEvent_customEmailSender',
+
+        qpqConfig: props.qpqConfig,
+
+        environment: {
+          userDirectoryName: props.userDirectoryConfig.name,
+          customSenderKeyArn: customSenderKey.keyArn,
+        },
+
+        role: this.getServiceRole(),
+      });
+
+      customSenderKey.grantDecrypt(customEmailSenderTrigger.lambdaFunction);
+
+      userPool.addTrigger(aws_cognito.UserPoolOperation.CUSTOM_EMAIL_SENDER, customEmailSenderTrigger.lambdaFunction);
     }
 
     if (props.userDirectoryConfig.customAuthRuntime) {

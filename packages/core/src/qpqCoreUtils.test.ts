@@ -495,6 +495,12 @@ describe('qpqCoreUtils', () => {
     it('collects src entries from owned directories', () => {
       expect(getUserDirectorySrcEntries(config)).toEqual(['/ud/verify::run']);
     });
+
+    it('collects the email sender of an owned directory as a src entry', () => {
+      const withSender = buildTestQpqConfig([defineUserDirectory('main', { emailSender: '/ud/email::send' })]);
+
+      expect(getUserDirectorySrcEntries(withSender)).toEqual(['/ud/email::send']);
+    });
   });
 
   describe('event buses', () => {

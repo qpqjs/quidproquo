@@ -8,6 +8,7 @@ import { kvsStreamPlugin } from './kvsStreamPlugin';
 import { queuePlugin } from './queuePlugin';
 import { schedulePlugin } from './schedulePlugin';
 import { serviceFunctionPlugin } from './serviceFunctionPlugin';
+import { userDirectoryEmailPlugin } from './userDirectoryEmailPlugin';
 import { webEntryHostsPlugin } from './webEntryHostsPlugin';
 import { webSocketPlugin } from './webSocketPlugin';
 
@@ -29,6 +30,7 @@ export const DEV_SERVER_PLUGINS: DevServerPlugin[] = [
   queuePlugin,
   kvsStreamPlugin,
   serviceFunctionPlugin,
+  userDirectoryEmailPlugin,
 
   schedulePlugin,
 

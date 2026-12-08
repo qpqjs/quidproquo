@@ -13,6 +13,7 @@ export const entryNames = [
   'cloudFrontRequestEvent_originRequest',
   'cloudFrontRequestEvent_viewerRequest',
 
+  'customMessageTriggerEvent_customEmailSender',
   'customMessageTriggerEvent_customMessage',
   'customMessageTriggerEvent_defineAuthChallenge',
   'customMessageTriggerEvent_createAuthChallenge',

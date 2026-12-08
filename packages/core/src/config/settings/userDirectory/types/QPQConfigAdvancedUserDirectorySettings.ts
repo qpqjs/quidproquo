@@ -1,15 +1,25 @@
-import { CrossModuleOwner } from '../../../../types';
+import { CrossModuleOwner, QpqFunctionRuntime } from '../../../../types';
 import { QPQConfigAdvancedSettings } from '../../../QPQConfig';
 import { CustomAuthRuntime, EmailTemplates } from '../../emailTemplates';
 import { AuthDirectoryDnsRecord } from './AuthDirectoryDnsRecord';
 import { UserDirectoryMfaSettings } from './UserDirectoryMfaSettings';
 
+/**
+ * The optional settings for a user directory: sign-up rules, the emails it sends, MFA, token
+ * lifetime, and which module owns it. Passed as the last argument to defineUserDirectory.
+ */
 export type QPQConfigAdvancedUserDirectorySettings = {
   phoneRequired?: boolean;
 
   selfSignUpEnabled?: boolean;
 
   emailTemplates?: EmailTemplates;
+
+  // A function that sends the directory's emails itself. When set, every code the directory would
+  // have emailed (password reset, email verification, a new account's temporary password) is handed
+  // to this function instead, and emailTemplates no longer apply. It receives one
+  // UserDirectoryEmailSendEvent, returns nothing, and throws when the send failed.
+  emailSender?: QpqFunctionRuntime;
 
   owner?: CrossModuleOwner<'userDirectoryName'>;
 

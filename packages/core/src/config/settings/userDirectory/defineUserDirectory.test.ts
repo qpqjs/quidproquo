@@ -17,6 +17,7 @@ describe('defineUserDirectory', () => {
         resetPassword: undefined,
         resetPasswordAdmin: undefined,
       },
+      emailSender: undefined,
       dnsRecord: undefined,
       customAuthRuntime: undefined,
       mfa: {
@@ -45,6 +46,10 @@ describe('defineUserDirectory', () => {
     expect(defineUserDirectory('Members', { mfa: { mode: UserDirectoryMfaMode.optional, secondFactors: [] } }).mfa.secondFactors).toEqual([
       UserDirectoryMfaSecondFactor.totp,
     ]);
+  });
+
+  it("keeps the function that sends the directory's emails", () => {
+    expect(defineUserDirectory('Members', { emailSender: '/ud/email::send' }).emailSender).toBe('/ud/email::send');
   });
 
   it('applies supplied account options', () => {
