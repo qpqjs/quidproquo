@@ -232,8 +232,11 @@ jobs:
           role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      # Fully non-interactive deploy of the saved build: all services, all
-      # stacks (inf -> api -> web -> views), in parallel via docker. The AWS_*
+      # Fully non-interactive deploy of the saved build: the app's domain and
+      # bootstrap stacks first (a full `all all` deploy includes them, so a
+      # change to bootstrap.qpq.ts ships with the push that makes it), then all
+      # services, all stacks (inf -> api -> web -> views), in parallel via
+      # docker. Only the account stack is still deployed by hand. The AWS_*
       # creds set by the step above are passed through to the deploy containers.
       - run: npx --no-install qpq go:docker all all --from-build --app qpqjs --deployment ${{ inputs.environment }}
         working-directory: quidproquojs.com

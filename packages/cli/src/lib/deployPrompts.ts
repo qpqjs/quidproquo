@@ -2,6 +2,11 @@
 // a future dockerized variant: pick an app, confirm the target, pick services
 // (or domain/bootstrap), pick stacks. buildDeployPlanFromArgs is the
 // non-interactive shortcut (`qpq go all all`) that skips every prompt.
+//
+// A full deploy (every service, every stack) also deploys the app's domain and
+// bootstrap stacks first, so one command brings the whole environment up to
+// date. The account stack is the one stack that is only ever deployed by asking
+// for it by name.
 import { Nullable } from '@qpqjs/core';
 
 import { getPositionalArgs } from './args';
@@ -29,14 +34,26 @@ export type DeployPlan =
       appName: string;
       services: string[];
       stacks: StackType;
+      // Deploy the domain stack, then the bootstrap stack, ahead of the services.
+      withDomainAndBootstrap: boolean;
     };
 
-// Non-interactive deploy plan from positional args: `qpq go <services> [stacks]`.
-//   services: 'all' | comma-separated service names | 'account' | 'domain' | 'bootstrap'
-//   stacks:   all | inf | api | web | views          (defaults to 'all')
-// Returns null when no positional services token is given, so callers fall back
-// to the interactive promptDeployPlan. Passing args is an explicit opt-in to a
-// prompt-free deploy, so the "Deploying to: [env]" confirmation is skipped too.
+/**
+ * Whether a services deploy also deploys the domain and bootstrap stacks: only a full one, where
+ * 'all' was asked for on both sides. Naming every service one by one, or picking one stack, stays
+ * a services-only deploy.
+ */
+export const isFullDeploy = (allServicesChosen: boolean, stacks: StackType): boolean => allServicesChosen && stacks === 'all';
+
+/**
+ * Non-interactive deploy plan from positional args: `qpq go <services> [stacks]`.
+ *   services: 'all' | comma-separated service names | 'account' | 'domain' | 'bootstrap'
+ *   stacks:   all | inf | api | web | views          (defaults to 'all')
+ * `all all` is a full deploy: the domain and bootstrap stacks go first, then every service.
+ * Returns null when no positional services token is given, so callers fall back
+ * to the interactive promptDeployPlan. Passing args is an explicit opt-in to a
+ * prompt-free deploy, so the "Deploying to: [env]" confirmation is skipped too.
+ */
 export const buildDeployPlanFromArgs = (appName: string, argv: string[]): Nullable<DeployPlan> => {
   const [servicesArg, stacksArg] = getPositionalArgs(argv, ['--app', '--deployment']);
 
@@ -73,9 +90,16 @@ export const buildDeployPlanFromArgs = (appName: string, argv: string[]): Nullab
     throw new CliError(`Unknown stacks '${stacksArg}'. Valid stacks: ${STACK_TYPES.join(', ')}`);
   }
 
-  return { kind: 'services', appName, services: [...new Set(services)], stacks };
+  return {
+    kind: 'services',
+    appName,
+    services: [...new Set(services)],
+    stacks,
+    withDomainAndBootstrap: isFullDeploy(servicesArg === 'all', stacks),
+  };
 };
 
+/** The interactive question flow: confirm the target, pick services (or account, domain, bootstrap), pick stacks. */
 export const promptDeployPlan = async (appName: string): Promise<DeployPlan> => {
   const deployInfo = getDeployTargetLabel();
 
@@ -85,6 +109,7 @@ export const promptDeployPlan = async (appName: string): Promise<DeployPlan> => 
   }
 
   let services: string[] = [];
+  let allServicesChosen = false;
 
   do {
     const allServices = getServiceNames(appName);
@@ -99,6 +124,7 @@ export const promptDeployPlan = async (appName: string): Promise<DeployPlan> => 
 
     if (service === allText) {
       services = allServices;
+      allServicesChosen = true;
       break;
     }
     if (service === accountText) {
@@ -118,7 +144,7 @@ export const promptDeployPlan = async (appName: string): Promise<DeployPlan> => 
 
   const stacks = (await promptSelect('Stacks to deploy', ['all', 'inf', 'api', 'web', 'views'])) as StackType;
 
-  return { kind: 'services', appName, services, stacks };
+  return { kind: 'services', appName, services, stacks, withDomainAndBootstrap: isFullDeploy(allServicesChosen, stacks) };
 };
 
 export type TeardownPlan =

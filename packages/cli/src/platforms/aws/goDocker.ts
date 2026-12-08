@@ -20,6 +20,10 @@
 //   dist/apps/<app>/services/<svc>/service-remote-published  the federated remote
 //
 // The deploy half, from the manifests:
+//   domain + bootstrap (a full `all all` deploy only): the app's domain stack,
+//     then its bootstrap stack, one after the other, before any service. Every
+//     service's assembly holds these two stacks, so they deploy from the first
+//     service's, in the same containers as the rest.
 //   wave 1 (inf): one docker container per service deploys its inf stack, all
 //     concurrently. Containers run only the CDK CLI against the mounted
 //     assembly, the workspace (and its npm-linked quidproquo packages) never
@@ -34,8 +38,9 @@
 //     flipped, one aws-cli container per service, all concurrently. Follows
 //     every api deploy, so a lambda never runs a previous release's stories.
 //
-// domain/bootstrap menu options deploy host-side exactly like `qpq go`:
-// a single stack gains nothing from docker.
+// The account/domain/bootstrap menu options deploy host-side exactly like
+// `qpq go`: a single stack gains nothing from docker. The account stack is
+// never part of a services deploy.
 //
 // Requires the same env as `go` (the build half included: `cdk synth` still
 // looks up hosted zones and VPCs) plus a running docker daemon for the deploy
@@ -71,6 +76,7 @@ import {
   getGoDockerBuildDir,
   GoDockerBuildManifest,
   GoDockerRemoteEntry,
+  GoDockerStackType,
   GoDockerViewsEntry,
   readGoDockerBuildManifest,
   toManifestPath,
@@ -131,15 +137,18 @@ const buildDeployerImage = async (cdkVersion: string): Promise<void> => {
   await runCommand('docker', ['build', '-t', IMAGE_TAG, '--build-arg', `CDK_VERSION=${cdkVersion}`, getDockerDir()]);
 };
 
-// Deploy one stack from a pre-synthesized assembly in a throwaway container
-// named <service>-<stackType> (e.g. mini-web) so `docker ps` reads cleanly.
-// The assembly mounts read-only and is copied container-local first, the CDK
-// CLI writes lock files next to the assembly it reads, and the copy keeps
-// parallel api/web deploys of the same service fully isolated.
+/**
+ * Deploy one stack from a pre-synthesized assembly in a throwaway container
+ * named <owner>-<stackType> (e.g. mini-web) so `docker ps` reads cleanly. The
+ * owner is the service, or the app for its domain and bootstrap stacks.
+ * The assembly mounts read-only and is copied container-local first, the CDK
+ * CLI writes lock files next to the assembly it reads, and the copy keeps
+ * parallel api/web deploys of the same service fully isolated.
+ */
 const dockerDeployStack = async (
   color: number,
   serviceName: string,
-  stackType: 'inf' | 'api' | 'web',
+  stackType: GoDockerStackType,
   stackName: string,
   assemblyDir: string,
 ): Promise<void> => {
@@ -283,6 +292,8 @@ const resolveBuildManifest = (
             inf: qpqDeployAwsUtils.getInfStackName(qpqConfig),
             api: qpqDeployAwsUtils.getApiStackName(qpqConfig),
             web: qpqDeployAwsUtils.getWebStackName(qpqConfig),
+            domain: qpqDeployAwsUtils.getDomainStackName(qpqConfig),
+            bootstrap: qpqDeployAwsUtils.getBootstrapStackName(qpqConfig),
           },
     views: hasViews ? { dir: toManifestPath(getViewsDistDir(appName, service)), destinations: getViewsS3Destinations(appName, service) } : null,
     remote: hasRemote ? resolveRemoteEntry(appName, service) : null,
@@ -458,12 +469,21 @@ const readCheckedManifest = (
   return manifest;
 };
 
-const getStackName = (manifest: GoDockerBuildManifest, service: string, stackType: 'inf' | 'api' | 'web'): string => {
+/** The name of one of the stacks in a service's saved assembly. Throws when the saved build cannot deploy it. */
+const getStackName = (manifest: GoDockerBuildManifest, service: string, stackType: GoDockerStackType): string => {
   if (!manifest.stacks) {
     throw new Error(`saved build for [${service}] has no cloud assembly (it was built for views only)`);
   }
-  return manifest.stacks[stackType];
+
+  const stackName = manifest.stacks[stackType];
+  if (!stackName) {
+    throw new Error(`saved build for [${service}] does not name its ${stackType} stack (it was made by an older qpq); rebuild it`);
+  }
+  return stackName;
 };
+
+/** The two app-wide stacks a full deploy runs ahead of the services, in deploy order. */
+const APP_STACK_TYPES = ['domain', 'bootstrap'] as const;
 
 const deployGoDockerOutput = async (appName: string, deploymentName: string, plan: ServicesPlan): Promise<void> => {
   const { services, stacks } = plan;
@@ -493,6 +513,26 @@ const deployGoDockerOutput = async (appName: string, deploymentName: string, pla
   // the same image.
   if (viewServices.length > 0 || federatedServices.length > 0) {
     await runCommand('docker', ['pull', AWS_CLI_IMAGE]);
+  }
+
+  // ---- Domain, then bootstrap: a full deploy only, one after the other ----
+  // Every service's assembly holds the same copy of these two stacks, so the
+  // first service's stands in for the app. Each lands before the next thing
+  // starts: the service stacks look up what these create.
+  const [appStacksService] = services;
+  if (plan.withDomainAndBootstrap && appStacksService !== undefined) {
+    out.log('\n=== Deploy domain + bootstrap stacks (docker) ===\n');
+    logTimeStart('domainBootstrap');
+    for (const stackType of APP_STACK_TYPES) {
+      await dockerDeployStack(
+        nextPrefixColor(),
+        appName,
+        stackType,
+        getStackName(manifestFor(appStacksService), appStacksService, stackType),
+        getGoDockerAssemblyDir(appName, appStacksService),
+      );
+    }
+    logTimeEnd('domainBootstrap');
   }
 
   // ---- Wave 1: inf stacks, one container per service, all concurrent ----
