@@ -19,6 +19,8 @@ const change = (overrides: Partial<Change> = {}): Change => ({
   packages: ['@qpqjs/core'],
   description: '`defineQueue` now defaults `maxTries` to 5. It was 1.',
   upgradePath: 'Make every queue handler safe to run more than once, or set `maxTries: 1`.',
+  detect: '`defineQueue` called without `maxTries`.',
+  verify: 'Every `defineQueue` call sets `maxTries` or has handlers that are safe to repeat. The type check does not catch this.',
   ...overrides,
 });
 
@@ -50,7 +52,7 @@ describe('validateChanges', () => {
     };
     const next = [
       nextFile(change()),
-      nextFile(change({ id: 'new-feature', impact: ChangeImpact.None, upgradePath: undefined })),
+      nextFile(change({ id: 'new-feature', impact: ChangeImpact.None, upgradePath: undefined, detect: undefined, verify: undefined })),
       nextFile(
         change({
           id: 'keep-or-delete',
@@ -89,6 +91,28 @@ describe('validateChanges', () => {
     expect(validateChanges(input({ releases: [] }, [withoutPath(ChangeImpact.Data)]))).toEqual([
       "next/impact-data.json: must have required property 'upgradePath'",
     ]);
+  });
+
+  it('requires an unreleased api or data change to say how to find the affected code and how to know it is done', () => {
+    const bare = (impact: ChangeImpact) => nextFile(change({ id: `impact-${impact}`, impact, detect: undefined, verify: undefined }));
+
+    expect(validateChanges(input({ releases: [] }, [bare(ChangeImpact.None)]))).toEqual([]);
+    expect(validateChanges(input({ releases: [] }, [bare(ChangeImpact.Api)]))).toEqual([
+      'next/impact-api.json: a change with the impact api must say how to find the code it affects (detect)',
+      'next/impact-api.json: a change with the impact api must say how to know the upgrade is done (verify)',
+    ]);
+    expect(validateChanges(input({ releases: [] }, [bare(ChangeImpact.Data)]))).toEqual([
+      'next/impact-data.json: a change with the impact data must say how to find the code it affects (detect)',
+      'next/impact-data.json: a change with the impact data must say how to know the upgrade is done (verify)',
+    ]);
+  });
+
+  it('lets a released api change go without them, since some were written before the rule', () => {
+    const changes: ChangesFile = {
+      releases: [{ version: '0.12.0', date: '2026-11-30', changes: [change({ detect: undefined, verify: undefined })] }],
+    };
+
+    expect(validateChanges(input(changes))).toEqual([]);
   });
 
   it('reports an impact outside the three values, naming them', () => {

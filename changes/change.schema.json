@@ -40,22 +40,22 @@
       "minLength": 1
     },
     "upgradePath": {
-      "description": "What an app on the previous release has to do. Left out when there is nothing to do. Required when the impact is api or data.",
+      "description": "What an app on the previous release has to do, as steps that can be followed in a codebase the reader did not write: exact names and shapes, in order, with what is not a code change said plainly. Left out when there is nothing to do. Required when the impact is api or data.",
       "type": "string",
       "minLength": 1
     },
     "detect": {
-      "description": "How to tell whether an app is affected, usually a name to search its code for.",
+      "description": "How to find every place in an app that is affected, usually the names to search its code for, and whether the type check finds them. A new api or data change must have it.",
       "type": "string",
       "minLength": 1
     },
     "verify": {
-      "description": "How to know the upgrade is done. When left out, a passing type check is enough.",
+      "description": "How to know the upgrade is done and right, and what a passing type check does not cover. A new api or data change must have it.",
       "type": "string",
       "minLength": 1
     },
     "needsDecision": {
-      "description": "True when only the app's owner can choose what to do, for example which data to keep.",
+      "description": "True when the upgrade cannot go on until the app's owner chooses something, for example which data to keep.",
       "type": "boolean"
     }
   },

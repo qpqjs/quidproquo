@@ -39,7 +39,8 @@
           "impact": "api",
           "packages": ["@qpqjs/dev-server"],
           "description": "On the dev server, a forgot password request for a user directory the service does not define now fails. It used to answer as though an email had been sent.",
-          "upgradePath": "Only a local setup that asks for a code from a directory missing from its config is affected: add the directory to the service's config."
+          "upgradePath": "Only a local setup that asks for a code from a directory missing from its config is affected: add the directory to the service's config.",
+          "detect": "A local setup, a test or a script that sends a forgot password request (`askUserDirectoryForgotPassword`, or the app's forgot password route) for a user directory that the service's config does not declare with `defineUserDirectory`."
         },
         {
           "id": "email-receiver-settings-gain-root-fields",
@@ -234,7 +235,9 @@
           "impact": "data",
           "packages": ["@qpqjs/webserver", "@qpqjs/deploy-aws"],
           "description": "`defineDns`: every root domain's resources are now named after the root, so the root list can be reordered and its first root removed without a resource moving to another CloudFormation logical id. The first root's resources used to be deployed under unsuffixed ids. Without the new `legacyUnsuffixedRootDomain` option, an app first deployed before this version fails its deploy and rolls back, trying to create api domains, records and email identities that already exist. `domainScopedId` no longer returns the bare id for the primary root.",
-          "upgradePath": "An app first deployed before this version must set `legacyUnsuffixedRootDomain` to the root that was first in its list, in every `defineDns` it declares (the bootstrap config and each service), before deploying this version: `defineDns(roots, { legacyUnsuffixedRootDomain: 'example.com' })`. An app deployed for the first time on this version must not set it. The option will be removed in version 1.",
+          "upgradePath": "An app first deployed before this version must set `legacyUnsuffixedRootDomain` to the root that was first in its list when it was last deployed, in every `defineDns` it declares (the bootstrap config and each service config), before deploying this version: `defineDns(roots, { legacyUnsuffixedRootDomain: 'example.com' })`. Set the same value in every one of them.\n\nAn app deployed for the first time on this version or a later one must not set it.\n\nOnly the owner knows which case an app is in, and which root was first when it was deployed, so ask before changing anything.\n\nWithout the option, an app that was already deployed fails its deploy and rolls back, trying to create api domains, records and email identities that already exist. The option will be removed in version 1.",
+          "detect": "`defineDns(` in the bootstrap config and in every service config. Also `domainScopedId`, if the app calls it itself.",
+          "verify": "Every `defineDns` call carries the same `legacyUnsuffixedRootDomain`, or none does. The deploy of this version completes without replacing or failing to create a domain, record or email identity. The type check does not catch a missing option.",
           "needsDecision": true
         },
         {
@@ -243,7 +246,8 @@
           "impact": "data",
           "packages": ["@qpqjs/deploy-aws"],
           "description": "The email sender construct's id no longer contains the primary root. It is `EmailSender`, or `EmailSender<root>` for an app with `legacyUnsuffixedRootDomain`.",
-          "upgradePath": "An app with `legacyUnsuffixedRootDomain` has to keep that option for as long as it declares an email sender, even after the root itself has left the list."
+          "upgradePath": "An app that set `legacyUnsuffixedRootDomain` (see `dns-resources-named-after-their-root`) has to keep that option for as long as it declares an email sender (`defineEmailSender`), even after the root itself has left the list. The option is part of the email sender's id in the deployment, so removing it changes that id. An app that never set the option has nothing to do.",
+          "detect": "`defineEmailSender` in an app that also sets `legacyUnsuffixedRootDomain`."
         }
       ]
     },
@@ -257,7 +261,10 @@
           "impact": "data",
           "packages": ["@qpqjs/features"],
           "description": "An event doc AI chat is no longer saved as one file. Its messages are rows in a new store (`${storeName}AiChatRows`, one row per piece of a message), with the content of any row over 64 KB kept on a new drive (`${storeName}aichatblobs`), one file per row. Every existing chat is lost: nothing is migrated, and the chat list moves to a new store (`${storeName}AiChatList`) that starts empty. The old chat list store and chat drive (`${storeName}AiChats`) stay declared, unused and marked `deleteOnRemove`, and a later release stops declaring them, which deletes them and the old chat files.",
-          "upgradePath": "Tell users their existing chats will be gone. Deploy this release to every environment before upgrading to the release that stops declaring the old store and drive."
+          "upgradePath": "There is no migration: every chat saved before this version is gone from the app once it is deployed, in every environment. This is the owner's call to accept, so ask before going on.\n\n1. Tell users before the deploy that their existing chats will not be there afterwards.\n2. Deploy this release to every environment before upgrading to a release that stops declaring the old chat list store and chat drive (`<storeName>AiChats`). Until then they stay in place, unused. When a later release stops declaring them they are deleted, and the old chat files with them. If any old chat has to be kept, copy it out of that drive before then.\n3. Code that read or wrote a chat's history file itself is covered by `event-doc-ai-chat-history-helpers-removed`.",
+          "detect": "`defineEventDocAi` in a service config, in an app whose users already have chats.",
+          "verify": "After the deploy a new chat can be created, takes a message, and reads back after a reload.",
+          "needsDecision": true
         },
         {
           "id": "event-doc-ai-chat-history-in-pages",
@@ -265,7 +272,9 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "The `ChatHistory` websocket request answers `{ rows, hasMore }`, one page of `EventDocAiChatRow`s (up to 50 rows and about 100 KB), and takes an optional `before` row id. It used to answer every message. `askEventDocAiChatHistoryRequest` returns that page; `askEventDocAiSelectChat` loads every page. A finished reply is no longer dispatched as `AppendChatMessage`: the new `FinalizeStream` effect turns the reply the browser streamed into a finalized message. A stream part over 100 KB is not forwarded while the reply streams; the chat is reloaded when the send ends. There is a new `ChatRowContent` request and handler (`onChatRowContent`) for the link to the content of one row held on the drive.",
-          "upgradePath": "Read chat history through `askEventDocAiSelectChat`, or page through `askEventDocAiChatHistoryRequest` yourself. The browser and the service must run the same version: reload open tabs after deploying."
+          "upgradePath": "An app that uses the framework's own chat state and effects needs no code change: `askEventDocAiSelectChat` loads every page.\n\nAn app with code of its own on this path has to change it:\n- A caller of `askEventDocAiChatHistoryRequest` now gets `{ rows, hasMore }`, one page of `EventDocAiChatRow`s, not every message. Call `askEventDocAiSelectChat` to load a whole chat, or page yourself by passing the `sk` of the oldest row you hold as `before` until `hasMore` is false.\n- A handler of the app's own for the `ChatHistory` request must answer that shape.\n- Code or a test that waits for `AppendChatMessage` after a reply must use `FinalizeStream`: a finished reply is no longer dispatched as `AppendChatMessage`.\n- A stream part over 100 KB is not forwarded while the reply streams, so do not rely on seeing every part live; the chat is reloaded when the send ends.\n\nThe browser and the service must run the same version: reload open tabs after deploying.",
+          "detect": "`askEventDocAiChatHistoryRequest`, `AppendChatMessage`, `FinalizeStream`, or a handler of the app's own for the chat history request (`onChatHistory`).",
+          "verify": "The type check passes, and a chat with more than 50 rows opens showing all of it. A test that asserts `AppendChatMessage` after a reply fails until it is changed."
         },
         {
           "id": "event-doc-ai-state-chat-rows",
@@ -273,15 +282,18 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`EventDocAiState` gains the required `chatRows` and `isHistoryStale`; `chatMessages` is unchanged and is always the rows grouped into messages. `AppendStreamChunk` and `ClearStream` payloads take an optional `chatId`, and a part of a reply for a chat that is not open is dropped.",
-          "upgradePath": "Build the state with `createInitialEventDocAiState`."
+          "upgradePath": "Build the state with `createInitialEventDocAiState` wherever the app builds an `EventDocAiState` by hand (tests and stories are the usual places), so the new required `chatRows` and `isHistoryStale` are set. Do not write to `chatMessages` yourself: it is always worked out from `chatRows`.",
+          "detect": "An object literal typed as `EventDocAiState`, or `chatMessages:` set in a test or story."
         },
         {
           "id": "event-doc-ai-chat-history-helpers-removed",
           "title": "The event doc AI chat history file helpers are removed",
           "impact": "api",
           "packages": ["@qpqjs/features"],
-          "description": "`askEventDocAiChatHistoryLoad`, `askEventDocAiChatHistorySave`, `eventDocAiChatHistoryPath`, `EventDocAiChatHistoryFile`, `eventDocAiChatDriveName` and `EVENT_DOC_AI_CHAT_DRIVE_GLOBAL` are removed.",
-          "upgradePath": "Use `askEventDocAiChatMessagesLoad(docId, chatId)` and `askEventDocAiChatMessagesAppend(docId, chatId, messages)`. Append takes only the new messages, not the whole chat."
+          "description": "`askEventDocAiChatHistoryLoad`, `askEventDocAiChatHistorySave`, `eventDocAiChatHistoryPath`, `EventDocAiChatHistoryFile`, `eventDocAiChatDriveName` and `EVENT_DOC_AI_CHAT_DRIVE_GLOBAL` are removed. A chat is no longer one file that is read and written whole. It is rows (`EventDocAiChatRow`, one per piece of a message) in the chat rows store, which are added and not rewritten, with the content of a big row held on the chat blobs drive.\n\nThe functions that replace them find that store and drive through two function globals, `EVENT_DOC_AI_CHAT_ROWS_STORE_GLOBAL` and `EVENT_DOC_AI_CHAT_BLOBS_DRIVE_GLOBAL`. `defineEventDocAi` gives those to its own chat handlers only, so the replacements work as they are inside a chat's handlers and fail anywhere else until the calling function is given the globals.",
+          "upgradePath": "What to do depends on where the old helper was called from, and on whether the code only read the chat or also changed it.\n\n**Inside a chat's own handlers** (the handlers `defineEventDocAi` declares, and whatever they call):\n- `askEventDocAiChatHistoryLoad(docId, chatId)` becomes `askEventDocAiChatMessagesLoad(docId, chatId)`. It returns the same `EventDocAiChatMessage[]`.\n- `askEventDocAiChatHistorySave(docId, chatId, messages)` becomes `askEventDocAiChatMessagesAppend(docId, chatId, newMessages)`. Pass only the messages added since the load, never the whole chat: it adds rows, so passing the whole chat doubles it.\n\n**Reading a chat from anywhere else** (a route, another queue, a service function: any code that built the path itself with `eventDocAiChatDriveName` and `eventDocAiChatHistoryPath` and read the `EventDocAiChatHistoryFile`). Pick one:\n- Give the function the two globals, then call `askEventDocAiChatMessagesLoad(docId, chatId)` as above. Declare the function's runtime in its object form (`QpqFunctionRuntimeAdvanced`), which takes `globals`, and set `[EVENT_DOC_AI_CHAT_ROWS_STORE_GLOBAL]: eventDocAiChatRowsStoreName(storeName)` and `[EVENT_DOC_AI_CHAT_BLOBS_DRIVE_GLOBAL]: eventDocAiChatBlobsDriveName(storeName)`, where `storeName` is the collection's store name. This is the smaller change.\n- Or read the store yourself: query `eventDocAiChatRowsStoreName(storeName)` for `kvsEqual('pk', eventDocAiChatRowsPk(docId, chatId))` with `sortAscending: true`, `consistentRead: true` and the scope from `askEventDocResolveScope()`; map each item through `toEventDocAiChatRow`; drop the rows whose `kind` is `EventDocAiChatRowKind.Usage`; for each row where `isEventDocAiChatRowStored(row)` is true, read `{ content }` from the file at `eventDocAiChatRowContentPath(docId, chatId, row.sk)` on the drive `eventDocAiChatBlobsDriveName(storeName)` and put it back with `withEventDocAiChatRowContent(row, content)`; then `eventDocAiChatRowsToMessages(rows)` gives the messages.\nEither way the function must run in the service that declares the collection and under the same storage scope as the chat, exactly as the old read did.\n\n**Changing something already saved** (code that loaded the history file, edited a message in it, for example a tool call's output, and wrote the file back). There is no function for this: the framework only ever adds rows. A row can still be replaced, because rows are written by key. With the two globals set as above:\n1. `askEventDocAiChatRowsQueryAll(docId, chatId)`, then `askEventDocAiChatRowsResolve(docId, chatId, rows)` so every row holds its content.\n2. Find the row to change. A tool call is a row whose `kind` is `EventDocAiChatRowKind.ToolUse`; after the resolve its content is `row.data.content`, an `{ input, output? }`.\n3. Build the changed row with `withEventDocAiChatRowContent(row, { ...content, output: newOutput })`. Keep its `sk` and `messageId` as they are.\n4. `askEventDocAiChatRowPlace(docId, chatId, changedRow)`, which moves content too big for a row onto the drive, then `askEventDocAiChatRowsWrite(docId, chatId, [placedRow])`. Writing a row with the same `sk` replaces it.\nOnly do this between turns. A turn that is running read the rows before the change and will not see it. If the app rewrites history in any other way (removes messages, reorders them, edits text), stop and ask the owner: that needs a design, not a rename.\n\nNothing saved by an earlier version can be read by any of this: every chat from before this version is gone (see `event-doc-ai-chat-messages-as-rows`).",
+          "detect": "`askEventDocAiChatHistoryLoad`, `askEventDocAiChatHistorySave`, `eventDocAiChatHistoryPath`, `EventDocAiChatHistoryFile`, `eventDocAiChatDriveName` or `EVENT_DOC_AI_CHAT_DRIVE_GLOBAL`. For each place found, note whether it runs inside a chat handler or outside one, and whether it only reads or also writes.",
+          "verify": "The type check passes. Then, in a running app: send a message in a chat and reload it, and the chat reads back once, with nothing doubled; and each place that reads or changes a chat from outside its handlers still does its job on a chat made after the upgrade. A function that is missing the two globals passes the type check and fails only when it runs."
         },
         {
           "id": "event-doc-ai-chat-blobs-content-security-policy",
@@ -289,7 +301,9 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "Row content too big for a row is downloaded by the browser from the chat blobs drive.",
-          "upgradePath": "Let the page's content security policy fetch from the chat blobs drive."
+          "upgradePath": "If the app sets a content security policy on the page that hosts a chat (the `contentSecurityPolicy` of its web entry, or headers it sets itself), let the page fetch from the chat blobs drive (`<storeName>aichatblobs`, lower-cased). An app with no content security policy has nothing to do.",
+          "detect": "`contentSecurityPolicy`, or a `Content-Security-Policy` header, in an app that declares `defineEventDocAi`.",
+          "verify": "In a deployed environment, a chat reply with a very large tool result or block of text (over 64 KB) shows in full, with no content security policy error in the browser console. The type check does not catch this."
         },
         {
           "id": "event-doc-ai-chats-name-themselves",
@@ -297,7 +311,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`defineEventDocAi` gives every chat a `setChatName` tool (declared with its own inline function, `${storeName}AiSetChatName`) and adds a short paragraph to the end of the system prompt telling the model to name the chat on the first message and rename it when the subject clearly changes. The system prompt therefore changes once, which drops any prompt cache built on the old one, and a turn that renames the chat takes one more model step. The tool call shows in the chat like any other.",
-          "upgradePath": "Do not give a chat a tool of its own named `setChatName`: nothing checks for the clash."
+          "upgradePath": "Do not give a chat a tool of its own named `setChatName`: nothing checks for the clash. If the app has one, rename or remove it. Otherwise there is nothing to change. Expect the system prompt to change once, which drops any prompt cache built on the old one.",
+          "detect": "A tool named `setChatName` among the tools the app passes to `defineEventDocAi`."
         },
         {
           "id": "websocket-send-too-large",
@@ -305,7 +320,9 @@
           "impact": "api",
           "packages": ["@qpqjs/webserver", "@qpqjs/dev-server"],
           "description": "`askWebsocketSendMessage` gains the error type `TooLarge`, returned for a message over 128 KB. The dev server now refuses such a message the same way the deployed runtime always has. A websocket send that fails for a reason other than a closed connection is now logged as a warning where it used to be dropped silently.",
-          "upgradePath": "A send that only worked locally now fails locally too: keep websocket messages under 128 KB, and handle `TooLarge` where a message can be large."
+          "upgradePath": "A send over 128 KB always failed when deployed; it now fails on the dev server too, with the error type `TooLarge`. Keep websocket messages under 128 KB: send an id or a link and let the browser fetch the content, or split it. Where a message can be large and the code must carry on, catch the `TooLarge` error type from `askWebsocketSendMessage`.",
+          "detect": "`askWebsocketSendMessage` (and any helper of the app's own that wraps it) sending content with no upper limit on its size: a whole document, a list, a file's content.",
+          "verify": "The type check passes. Then exercise each large send on the dev server: one that is over 128 KB now fails there."
         },
         {
           "id": "service-request-timeout",
@@ -313,7 +330,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`askServiceRequest` takes an optional fourth argument, `{ timeoutMs }`, and fails with its new `Timeout` error type when no response arrives in time. The event doc AI chat's list, create, history and row content requests use 30 seconds; a send has no limit.",
-          "upgradePath": "Handle the `Timeout` error type where a chat request's failure is shown to the user."
+          "upgradePath": "`askServiceRequest` can now fail with the new `Timeout` error type. Where the app shows a failed chat request to the user, or switches on the error type of `askServiceRequest`, handle `Timeout` too. The event doc AI chat's list, create, history and row content requests give up after 30 seconds; a send has no limit. A caller of the app's own may pass `{ timeoutMs }` as the fourth argument.",
+          "detect": "`askServiceRequest`, and any code that switches on its error types."
         },
         {
           "id": "delete-on-remove",
@@ -321,7 +339,9 @@
           "impact": "data",
           "packages": ["@qpqjs/core", "@qpqjs/config-aws", "@qpqjs/deploy-aws"],
           "description": "`defineStorageDrive` and `defineKeyValueStore`: a drive or store that leaves the config is now deleted with everything in it unless something says to keep it. It used to be kept. The new `deleteOnRemove` option decides for one drive or store; without it the deployment's `defineAwsDataStoreRemovalPolicy` decides; with neither it is deleted. Removing, renaming or replacing one, or tearing down its service, all count. The first deploy changes every unmarked bucket and table to delete on removal, adds the function that empties each bucket, and turns each table's deletion protection off. User directories, keys, secrets and graph databases still default to kept.",
-          "upgradePath": "Before deploying this version, set `deleteOnRemove: false` on every drive and store whose data must be kept, or declare `defineAwsDataStoreRemovalPolicy(AwsDataStoreRemovalPolicy.retain)` in the service.",
+          "upgradePath": "Decide, before deploying this version, what happens to each drive and store if it is ever removed, renamed or replaced, or its service torn down. This is the owner's decision: ask, with the list of drives and stores found.\n\n- To keep everything unless told otherwise, declare `defineAwsDataStoreRemovalPolicy(AwsDataStoreRemovalPolicy.retain)` in each service config. This is the choice that matches the old behaviour, and the safe one when unsure.\n- To decide one at a time, pass `deleteOnRemove: false` to every `defineStorageDrive` and `defineKeyValueStore` whose data must be kept, and `deleteOnRemove: true` to those that hold only what can be rebuilt.\n- With neither, a drive or store that leaves the config is deleted with everything in it.\n\nCheck the app's own helpers that wrap `defineStorageDrive` or `defineKeyValueStore`, and the drives and stores that framework features declare for it.\n\nThe first deploy of this version changes every unmarked bucket and table to delete on removal, adds the function that empties each bucket, and turns each table's deletion protection off. A choice only takes effect once it is deployed, so a drive or store deployed as kept must be deployed as deletable before the deploy that removes it. User directories, keys, secrets and graph databases still default to kept.",
+          "detect": "`defineStorageDrive(` and `defineKeyValueStore(` (and the app's own wrappers of them) with no `deleteOnRemove`, in a service with no `defineAwsDataStoreRemovalPolicy`.",
+          "verify": "Every service either declares a removal policy or has `deleteOnRemove` on each of its drives and stores, and the owner has seen the list of what would be deleted. The type check does not catch this.",
           "needsDecision": true
         },
         {
@@ -330,7 +350,9 @@
           "impact": "data",
           "packages": ["@qpqjs/features"],
           "description": "An event doc collection's lists store (`${storeName}Lists`), snapshots store (`${storeName}Snap`) and legacy summary store (the bare `${storeName}`) are now deleted with their rows when they leave the config. They hold only what the events can rebuild. The first deploy switches the three tables to delete on removal and turns their deletion protection off. Renaming a collection's store name, or tearing down its service, deletes them. The events store and the blob drive take the collection's new `deleteOnRemove` option (`defineEventDoc`, `defineTenantedEventDoc` and `defineEventDocSummary` all accept it); without it they follow the rule for every drive and store.",
-          "upgradePath": "Declare a retain policy or set the collection's `deleteOnRemove` for the events store and blob drive, or they too are deleted on removal. Reproject after anything deletes the lists store. The legacy summary store is still what a rebuild from the old summary tables reads, so run that rebuild before anything removes it.",
+          "upgradePath": "For each event doc collection, decide what happens to its events store and blob drive if the collection is ever removed or renamed, or its service torn down: declare `defineAwsDataStoreRemovalPolicy(AwsDataStoreRemovalPolicy.retain)` in the service, or pass `deleteOnRemove: false` to `defineEventDoc`, `defineTenantedEventDoc` or `defineEventDocSummary`. With neither, they are deleted with their contents on removal, and the events are the one thing a collection cannot rebuild. This is the owner's decision.\n\nThe lists store, snapshots store and legacy summary store are deleted on removal whatever is chosen, because the events can rebuild them. After anything deletes a lists store, reproject (`askEventDocReprojectOwnedStores()`, or the `Reproject event docs` button on the admin Config screen).\n\nThe legacy summary store (the bare `<storeName>`) is still what a rebuild from the old summary tables reads, so finish that rebuild (see `event-doc-summaries-in-the-lists-store`) in every environment before anything removes it.",
+          "detect": "`defineEventDoc`, `defineTenantedEventDoc` or `defineEventDocSummary` with no `deleteOnRemove`, in a service with no `defineAwsDataStoreRemovalPolicy`.",
+          "verify": "Every collection's events store and blob drive are covered by a removal policy or a `deleteOnRemove`, and the rebuild from the old summary tables has finished in every environment. The type check does not catch this.",
           "needsDecision": true
         },
         {
@@ -352,7 +374,9 @@
           "impact": "api",
           "packages": ["@qpqjs/core"],
           "description": "`defineQueue`: `maxTries` now defaults to 5 (was 1). A try is used up when a handler fails and also when the provider receives a message but cannot run the consumer (one capped with `maxConcurrentExecutions` that is already busy), so with a single try a message could go to the dead letter queue without its handler ever running. A handler on a queue that does not set `maxTries` may now run up to 5 times for one message, `ttRetryInSeconds` apart. The framework's own migrations, seeds and event doc AI chat queues keep a single try.",
-          "upgradePath": "Make every queue handler safe to repeat, or pass `maxTries: 1` to keep the old behaviour."
+          "upgradePath": "The safe upgrade keeps every queue the app declares behaving as it did, and leaves loosening them for later, one at a time.\n\n1. Find every queue the app declares that does not set `maxTries`: each `defineQueue(name, processors, options)` call, and each helper of the app's own that wraps `defineQueue` (follow every wrapper to its callers).\n2. For each one, pass `maxTries: 1` in the options, `defineQueue(name, processors, { maxTries: 1 })`, unless step 3 shows its handlers are safe to repeat. When a wrapper declares the queue, set it in the wrapper so every caller gets it. Where a comment or a test says the queue relies on a single try, keep it at 1 so the comment stays true.\n3. A queue may take the new default of 5 only when every one of its handlers is safe to run again for the same message, meaning that running it twice leaves the same result as running it once. A handler that sends an email or a message, calls another system, creates or charges for something, appends to a log or a counter, or hands work on to another queue is not safe to repeat unless it first checks whether it already did the work. When you cannot tell, treat it as not safe and use `maxTries: 1`.\n4. Queues the framework declares itself are not the app's to change. Its migration, seed and event doc AI chat queues keep a single try.\n\nWhy a queue would want more than one try: with a single try, a message that arrives while a consumer capped with `maxConcurrentExecutions` is busy goes to the dead letter queue without its handler ever running.\n\nTell the owner which queues were pinned to 1, so they can decide which to make safe to repeat later.",
+          "detect": "`defineQueue(` with no `maxTries` in its options, including inside the app's own helpers that wrap `defineQueue`. The option is optional, so a type check finds none of these: search for them.",
+          "verify": "Every `defineQueue` call the app makes, directly or through a wrapper, either sets `maxTries` or has handlers that were read and found safe to repeat. The type check does not catch this."
         },
         {
           "id": "event-doc-ai-authorise-doc-id",
@@ -360,7 +384,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`askEventDocAiAuthorise(action, docId)` takes the document the chat is opened on as a required second argument, and a collection's `authorise` inline function now receives it as `docId` for a websocket chat (`EventDocAuthoriseInput.docId`). `askEventDocAuthorise` gains an optional fourth argument for it.",
-          "upgradePath": "Pass the document id as the second argument to `askEventDocAiAuthorise`."
+          "upgradePath": "Pass the id of the document the chat is opened on as the second argument to every `askEventDocAiAuthorise` call: `askEventDocAiAuthorise(action, docId)`. A collection's `authorise` function now receives it as `docId` for a websocket chat (`EventDocAuthoriseInput.docId`); use it there if access depends on the document.",
+          "detect": "`askEventDocAiAuthorise(`. The type check finds every call that is missing the argument."
         },
         {
           "id": "websocket-authenticator-session-user",
@@ -401,7 +426,9 @@
           "impact": "data",
           "packages": ["@qpqjs/features"],
           "description": "An event doc collection's summaries now live in a new lists store (`${storeName}Lists`, pk `viewName#type`, sk `id`, the summary nested under `state`), written and read by the same code as every other list view. `defineEventDocSummary` declares it beside the events and snapshots stores. The store under the bare name stays declared and is no longer read or written, so after deploying, every existing document is missing from lists and lookups by id or code until it is reprojected.",
-          "upgradePath": "After deploying, reproject every existing document (`askEventDocReprojectHead`, or the rebuild on the admin config screen). Do not create by code (`askEventDocGetByCodeOrCreate`) until that has run, or it creates a second document with the same code."
+          "upgradePath": "This needs a deploy and then a one-off rebuild in every environment, and the app's documents are not usable in an environment between the two. Nothing in this entry is a code change; the other entries in this release cover the code.\n\n1. Deploy this version to the environment. From that moment every document that already existed is missing from lists and from lookups by id or code. Its events are untouched, so nothing is lost.\n2. Rebuild the rows from the old summary tables, once per environment. The ordinary reproject (the `Reproject event docs` button, or `EventDocReprojectSource.Lists`) is the wrong tool here: it finds documents through the lists store, which is still empty, so it does nothing. Use one of these:\n   - In an app that declares `defineAdminSettings`, open the admin app's Config screen and press `Rebuild from old summary tables`. It asks every service to walk the collections it owns.\n   - Or, from code that runs inside the service that owns the collections (a one-off route or queue handler), call `askEventDocReprojectOwnedStores(EventDocReprojectSource.LegacySummary)` for all of them, or `askEventDocReprojectStart(storeName, EventDocReprojectSource.LegacySummary)` for one collection.\n   Both only queue the work and return straight away. Each collection's reproject queue (`<storeName>Reproj`) then reads the old summary table a page at a time, across every storage scope, and rebuilds one document per message. It is safe to run again: a document already up to date is skipped.\n3. Wait until the rebuild has finished (see how to check, below) before anything calls `askEventDocGetByCodeOrCreate`. A create by code that runs before a document's row is rebuilt does not find the document and creates a second one with the same code. If the app creates by code from a schedule, an import or incoming requests, pause that, or keep the environment out of use, from the deploy until the rebuild is done.\n4. Keep the store under the bare name (`<storeName>`) declared. It is what this rebuild reads, and a later release deletes it when it leaves the config.\n\nA snapshot written before this version is no longer used as a starting point, so each document is folded from the start of its event log the first time it is projected. Expect this first rebuild to be slower than later ones.\n\nOne document can be rebuilt on its own with `askEventDocReprojectHead(docId)`, run inside that document's storage scope.",
+          "detect": "Any event doc collection that already holds documents in a deployed environment: `defineEventDoc`, `defineTenantedEventDoc`, `defineEventDocSummary` or `defineEventDocRoutes` in a service config. Search for `askEventDocGetByCodeOrCreate` as well, to find what has to wait for the rebuild.",
+          "verify": "In each environment, after the rebuild: every `<storeName>Reproj` queue is empty and its dead letter queue holds nothing (a reproject message is tried 3 times and then dead-lettered); each lists store (`<storeName>Lists`) holds a summary row (`pk` of `summary#<type>`) for every row in the old summary store (`<storeName>`); and a list of each collection in the app shows the documents that were there before the deploy. A passing type check says nothing about any of this."
         },
         {
           "id": "event-doc-list-config-list-view",
@@ -409,7 +436,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`EventDocListConfig` gains a required field, `listView` (the list view a list reads, `''` for the summary). `EventDocListState.items` is now `EventDocListRow[]`, a row of whichever view the list reads: a summary list's rows are still summaries.",
-          "upgradePath": "A host that builds the config sets `listView`. A host that needs its rows typed casts them or checks `listView`."
+          "upgradePath": "Wherever the app builds an `EventDocListConfig` itself, add `listView`: `''` for a list of summaries, or the name of the list view the list reads. Wherever the app reads `EventDocListState.items` as summaries, the items are now `EventDocListRow[]`: for a summary list they are still summaries, so cast them, or check the config's `listView` first.",
+          "detect": "`EventDocListConfig` and `EventDocListState`. The type check finds a config with no `listView` and a place that treats `items` as summaries."
         },
         {
           "id": "event-doc-reproject-head-empty-document",
@@ -417,7 +445,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`askEventDocReprojectHead(modelId)` on a document with no events now removes its list view rows, where it did nothing. It also takes an optional second argument, the registered functions name to project with.",
-          "upgradePath": "Nothing to change unless something relies on the rows of an empty document staying in place."
+          "upgradePath": "Nothing to change unless something relies on the list rows of a document with no events staying in place after `askEventDocReprojectHead`: they are now removed.",
+          "detect": "`askEventDocReprojectHead(` called on documents that may have no events."
         },
         {
           "id": "event-doc-reproject-queue",
@@ -425,7 +454,9 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`defineEventDocSummary` now also declares a reproject queue per store (`${storeName}Reproj`), so each event doc collection deploys one more queue. With an `owner`, the queue is declared for the owner's module only.",
-          "upgradePath": "A config that passes an `owner` must name its module first (`defineModule`, usually through `defineApplicationModule`)."
+          "upgradePath": "Each event doc collection deploys one more queue (`<storeName>Reproj`); nothing has to be done for that. A config that passes an `owner` to `defineEventDocSummary` (or to a helper that calls it) must name its module first: put `defineModule`, usually through `defineApplicationModule`, before it in the config.",
+          "detect": "`owner` passed to `defineEventDocSummary`, or to a helper that passes one on to it.",
+          "verify": "The app's configs build (its build or type check runs them), and the deploy adds a `<storeName>Reproj` queue for each collection."
         },
         {
           "id": "event-doc-summary-view-write-removed",
@@ -433,7 +464,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`askEventDocSummaryViewWrite(modelId, view)` is removed.",
-          "upgradePath": "Use `askEventDocListViewWrite(modelId, EVENT_DOC_SUMMARY_VIEW, eventId, view, options?)`."
+          "upgradePath": "Replace `askEventDocSummaryViewWrite(modelId, view)` with `askEventDocListViewWrite(modelId, EVENT_DOC_SUMMARY_VIEW, eventId, view, options?)`. The new third argument, `eventId`, is the id of the last event the view was folded through.",
+          "detect": "`askEventDocSummaryViewWrite`."
         },
         {
           "id": "event-doc-delete-removed",
@@ -441,7 +473,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`askEventDocDelete(id)` is removed.",
-          "upgradePath": "Use `askEventDocListViewsDelete(id)`, which deletes the summary row and every declared list view's row."
+          "upgradePath": "Replace `askEventDocDelete(id)` with `askEventDocListViewsDelete(id)`, which deletes the summary row and every declared list view's row.",
+          "detect": "`askEventDocDelete`."
         },
         {
           "id": "event-doc-summary-refold-removed",
@@ -449,7 +482,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`askEventDocSummaryRefold` is removed. The summary is refolded by the same call as every list view. `askEventDocAppendRefold(modelId, events)` takes a third argument, `trusted` (whether the events passed the append gate).",
-          "upgradePath": "Use `askEventDocListViewRefold(modelId, EVENT_DOC_SUMMARY_VIEW, appendedEvents, trusted)`, and pass `trusted` to `askEventDocAppendRefold`."
+          "upgradePath": "Replace `askEventDocSummaryRefold(...)` with `askEventDocListViewRefold(modelId, EVENT_DOC_SUMMARY_VIEW, appendedEvents, trusted)`. Add the new third argument to every `askEventDocAppendRefold(modelId, events, trusted)` call: `trusted` says whether the events passed the append gate.",
+          "detect": "`askEventDocSummaryRefold` and `askEventDocAppendRefold`."
         },
         {
           "id": "event-doc-summary-base-view-fields",
@@ -457,7 +491,9 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "The summary is now an ordinary view, declared for every doc type at every version, so `EventDocSummaryView` (and `EventDocSummary`) gain the base fields every view carries: `schemaVersion`, `documentVersion`, `status`, and the optional `deletedBy` and `recentClientMessageIds`. Nothing is removed. An unfolded summary now has an empty `id`, `code` and `name` where it had `NO_INIT`.",
-          "upgradePath": "A hand-built summary must set the new fields: spread `createEventDocSummarySeed()`. Replace any check for `NO_INIT` with a check for an empty value."
+          "upgradePath": "Wherever the app builds an `EventDocSummary` or `EventDocSummaryView` by hand (tests, fixtures and seeds are the usual places), spread `createEventDocSummarySeed()` first so the new fields (`schemaVersion`, `documentVersion`, `status`) are set, then set its own fields. Replace every comparison of a summary's `id`, `code` or `name` with `NO_INIT` by a check for an empty string: an unfolded summary now holds `''` there.",
+          "detect": "Object literals typed as `EventDocSummary` or `EventDocSummaryView`, and `NO_INIT` beside a summary.",
+          "verify": "The type check passes, and no comparison of a summary field with `NO_INIT` is left. The type check does not catch a leftover `NO_INIT` comparison."
         },
         {
           "id": "event-doc-summary-reducer-removed",
@@ -465,7 +501,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`applyEventDocSummaryEvent` is removed, along with the summary state updaters `setSummaryCode`, `setSummaryName`, `deleteSummary` and `restoreSummary` (the base reducer every view shares folds those events).",
-          "upgradePath": "Fold a summary with `foldEventDocSummary(events)`, or through a definition's `views.summary.fold` or `foldListView`."
+          "upgradePath": "Replace a reduce over `applyEventDocSummaryEvent` with `foldEventDocSummary(events)`, or fold through a definition's `views.summary.fold` or `foldListView`. Remove every use of `setSummaryCode`, `setSummaryName`, `deleteSummary` and `restoreSummary`: the base reducer every view shares now folds those events, so a reducer of the app's own no longer handles them.",
+          "detect": "`applyEventDocSummaryEvent`, `setSummaryCode`, `setSummaryName`, `deleteSummary`, `restoreSummary`."
         },
         {
           "id": "event-doc-summary-fold-skips-rejected-events",
@@ -473,7 +510,9 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`foldEventDocSummary(events)` now skips the events a view can reject on its own (a repeated `clientMessageId`, an event below the document's schema version, an edit to a published or deleted document), where it applied every event it was given.",
-          "upgradePath": "Nothing to change unless something relied on every event being applied."
+          "upgradePath": "Nothing to change unless something relied on `foldEventDocSummary` applying every event it was given. It now skips a repeated `clientMessageId`, an event below the document's schema version, and an edit to a published or deleted document. Check tests and fixtures that fold hand-made events: one that repeats a `clientMessageId` or edits a deleted document now folds to a different summary.",
+          "detect": "`foldEventDocSummary(`, most of all in tests that build their own events.",
+          "verify": "The app's tests pass. The type check does not catch this."
         },
         {
           "id": "event-doc-store-lists-store-name",
@@ -481,7 +520,8 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "`EventDocStore` gains a required `listsStoreName`.",
-          "upgradePath": "Build stores with `buildEventDocStore`, which derives it."
+          "upgradePath": "Build every `EventDocStore` with `buildEventDocStore`, which works out `listsStoreName`. Where the app builds one by hand (an object literal), switch to `buildEventDocStore` rather than adding the field yourself.",
+          "detect": "Object literals typed as `EventDocStore`. The type check finds each one that is missing `listsStoreName`."
         },
         {
           "id": "event-doc-names-cannot-hold-hash",
@@ -489,7 +529,9 @@
           "impact": "api",
           "packages": ["@qpqjs/features"],
           "description": "A doc type or view name holding `#` now throws when its definition is created.",
-          "upgradePath": "Rename any doc type or view whose name holds `#`."
+          "upgradePath": "Rename any doc type or view whose name holds `#`. A doc type's name is stored with its documents, so renaming one that already has documents needs a plan from the owner, not a find and replace: stop and ask.",
+          "detect": "A `#` inside a doc type name or a view name in the app's event doc definitions.",
+          "verify": "The app starts and its tests pass: a name holding `#` throws when its definition is created. The type check does not catch this."
         },
         {
           "id": "event-doc-old-snapshots-not-used",
