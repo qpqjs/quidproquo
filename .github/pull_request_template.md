@@ -11,4 +11,4 @@
 - [ ] `npm run validate` passes
 - [ ] Tests cover the change
 - [ ] Follows [`docs/code-standards.md`](https://github.com/qpqjs/quidproquo/blob/main/docs/code-standards.md)
-- [ ] A breaking change has a bullet under `## vNext` in `breaking-changes.md`, or there is none
+- [ ] A change someone using the packages would notice has a file in `changes/next/`, or there is none
