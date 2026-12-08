@@ -39,6 +39,7 @@ The name of the directory. This is the name you pass as the `userDirectoryName` 
 | `phoneRequired` | `boolean` | `false` | Makes `phoneNumber` a required (and auto-verified) standard attribute on the pool in addition to `email`. |
 | `selfSignUpEnabled` | `boolean` | `false` | Allows users to sign themselves up (Cognito `selfSignUpEnabled`). When `false`, accounts must be created administratively via [askUserDirectoryCreateUser](../../actions/core/user-directory/ask-user-directory-create-user.md). |
 | `emailTemplates` | `EmailTemplates` | – | Story functions that customise the emails Cognito sends (verification, password reset). See [Email templates](#email-templates). |
+| `emailSender` | `QpqFunctionRuntime` | – | A story function that sends the directory's emails itself, in place of the directory's built-in sender. Cannot be combined with `emailTemplates`. See [Email sender](#email-sender). |
 | `owner` | `CrossModuleOwner<'userDirectoryName'>` | – | Declares that this directory is owned by **another** module/service. Use this to authenticate against / manage a pool deployed elsewhere: the deploy grants this service IAM access to the foreign pool instead of creating a new one. `{ module, application, feature, environment, userDirectoryName }` — all optional; unset parts default to the current service. |
 | `dnsRecord` | `AuthDirectoryDnsRecord` | – | Serves the pool's hosted UI / OAuth endpoints from a custom domain. See [DNS record](#dns-record). |
 | `customAuthRuntime` | `CustomAuthRuntime` | – | Enables Cognito's `CUSTOM_AUTH` flow, wiring story functions to the define/create/verify auth-challenge Lambda triggers. See [Custom auth runtime](#custom-auth-runtime). |
@@ -90,6 +91,39 @@ export interface EmailTemplates {
 
 Each handler is a `QpqFunctionRuntime` — a reference to a story entry point, usually written as a relative path string in the form `'/path/to/file::exportedFunctionName'`. Providing **any** of these installs a Cognito `CUSTOM_MESSAGE` Lambda trigger on the pool.
 
+## Email sender
+
+`emailTemplates` change the wording of an email the directory still sends itself. `emailSender` goes further: the directory hands each code to your function and sends nothing. The function builds the email and sends it however the service sends email, so codes can go out through your own mail provider, in your own layout, from your own address.
+
+```typescript
+import { AskResponse } from '@qpqjs/core';
+import { UserDirectoryEmailKind, UserDirectoryEmailSendEvent } from '@qpqjs/webserver';
+
+export function* sendDirectoryEmail(event: UserDirectoryEmailSendEvent): AskResponse<void> {
+  const subject = event.kind === UserDirectoryEmailKind.ResetPassword ? 'Reset your password' : 'Your code';
+
+  yield* askSendMyEmail(event.email, subject, `Your code is ${event.code}`);
+}
+```
+
+The function returns nothing. If it throws, the send failed, and the request that needed the code (a forgot password request, say) fails with it.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `kind` | `UserDirectoryEmailKind` | Why the code is being sent: `ResetPassword`, `VerifyEmail`, `NewAccount` (an account an administrator created, where the code is its temporary password), `ConfirmSignUp` or `SignInCode`. |
+| `code` | `string` | The code to send, ready to show to the user. |
+| `email` | `string` | The address to send it to. |
+| `username` | `string` | The account's username in the directory. |
+| `userAttributes` | `UserAttributes` | The account's attributes (`email`, `givenName`, `familyName` and so on), for the wording. Attributes with no place in `UserAttributes`, such as custom ones, are left out. |
+
+Things to know:
+
+- **The code is a secret.** The runtime marks it as redacted in the log of the story that runs your function, with [askRedactString](../../actions/core/log/ask-redact-string.md). That covers that one log only. If the function passes the code to another service (a mail service, a queue), mark it there too, and never put it in an error message.
+- **One or the other.** A directory with both `emailSender` and `emailTemplates` fails at deploy time: once the directory stops sending its own emails, the templates would never be used.
+- **Every kind arrives at the same function.** Handle each `UserDirectoryEmailKind` the directory can produce for your setup, and throw for one you do not expect so it is noticed.
+- **On AWS** the code reaches the function's Lambda encrypted. The deploy creates a KMS key for the directory, gives the user pool permission to encrypt with it and the Lambda permission to decrypt, and the runtime decrypts the code before your function runs. Your function never sees the encrypted form.
+- **In the dev server** a forgot password request calls the function with a made up six digit code. Any code is still accepted when the password is reset. The other kinds send nothing locally.
+
 ## DNS record
 
 ```typescript
@@ -131,6 +165,7 @@ The `QpqInfCoreUserDirectoryConstruct` deploys:
   - **Removal policy**: retained by default (with deletion protection); destroyed only when the service sets `defineAwsDataStoreRemovalPolicy(destroy)`.
 - **Lambda triggers** (only when configured):
   - `CUSTOM_MESSAGE` — when any `emailTemplates` handler is set.
+  - `CUSTOM_EMAIL_SENDER`: when `emailSender` is set, along with a KMS key (rotated yearly, removed or kept by the same removal policy as the pool) that the pool encrypts each code with.
   - `DEFINE_AUTH_CHALLENGE`, and optionally `CREATE_AUTH_CHALLENGE` / `VERIFY_AUTH_CHALLENGE_RESPONSE` — when `customAuthRuntime` is set.
 - **An app client** with a generated secret, `ADMIN_USER_PASSWORD_AUTH` enabled, `CUSTOM_AUTH` enabled when `customAuthRuntime` is set, and access/ID token validity set from `accessTokenValidityMinutes` (Cognito's 60-minute default when omitted).
 - **A custom domain + Route 53 alias** — when `dnsRecord` is set (certificate from `us-east-1`).
@@ -161,6 +196,11 @@ export default [
       verifyEmail: '/entry/auth/emails::renderVerifyEmail',
       resetPassword: '/entry/auth/emails::renderResetPassword',
     },
+  }),
+
+  // Codes emailed by the service's own function instead of the directory
+  defineUserDirectory('members', {
+    emailSender: '/entry/auth/emails::sendDirectoryEmail',
   }),
 
   // Required MFA served from a custom domain

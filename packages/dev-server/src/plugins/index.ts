@@ -10,5 +10,6 @@ export * from './schedulePlugin';
 export * from './serviceFunctionPlugin';
 export * from './startDevServerPlugins';
 export * from './types';
+export * from './userDirectoryEmailPlugin';
 export * from './webEntryHostsPlugin';
 export * from './webSocketPlugin';

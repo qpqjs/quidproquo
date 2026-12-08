@@ -221,7 +221,15 @@ export const getUserDirectorySrcEntries = (qpqConfig: QPQConfig): QpqFunctionRun
   const userConfigs = getOwnedUserDirectoryConfigs(qpqConfig);
 
   return userConfigs
-    .reduce((acc, ud) => [...acc, ...Object.values(ud.emailTemplates), ...Object.values(ud.customAuthRuntime || {})], [] as QpqFunctionRuntime[])
+    .reduce(
+      (acc, ud) => [
+        ...acc,
+        ...Object.values(ud.emailTemplates),
+        ...(ud.emailSender ? [ud.emailSender] : []),
+        ...Object.values(ud.customAuthRuntime || {}),
+      ],
+      [] as QpqFunctionRuntime[],
+    )
     .filter((se) => !!se);
 };
 

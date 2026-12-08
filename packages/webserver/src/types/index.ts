@@ -6,4 +6,6 @@ export * from './HTTPEvent';
 export * from './OpenApiDocument';
 export * from './SEOEvent';
 export * from './StorageDriveEvent';
+export * from './UserDirectoryEmailKind';
+export * from './UserDirectoryEmailSendEvent';
 export * from './WebsocketEvent';

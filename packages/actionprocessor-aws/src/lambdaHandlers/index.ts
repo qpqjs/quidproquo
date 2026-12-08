@@ -5,6 +5,7 @@ export * from './getApiGatwayEventWebsocketWithIdentity_websocketEvent';
 export * from './getCloudFrontRequestEvent_originRequest';
 export * from './getCloudFrontRequestEvent_viewerRequest';
 export * from './getCustomMessageTriggerEvent_createAuthChallenge';
+export * from './getCustomMessageTriggerEvent_customEmailSender';
 export * from './getCustomMessageTriggerEvent_customMessage';
 export * from './getCustomMessageTriggerEvent_defineAuthChallenge';
 export * from './getCustomMessageTriggerEvent_verifyAuthChallenge';

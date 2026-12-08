@@ -20,6 +20,12 @@ describe('defineAuthSystem', () => {
     expect(routePaths(serviceSettings!.settingsByService.auth!)).toContain('/login');
   });
 
+  it('passes the email sender on to the user directory', () => {
+    const config = defineAuthSystem('auth', 'users', { emailSender: '/auth/email::send' });
+
+    expect(config[0]).toMatchObject({ name: 'users', emailSender: '/auth/email::send' });
+  });
+
   it('prefixes every route with the supplied base path', () => {
     const config = defineAuthSystem('auth', 'users', { basePath: '/auth' });
     const serviceSettings = config[1] as unknown as { settingsByService: Record<string, QPQConfigSetting[]> };

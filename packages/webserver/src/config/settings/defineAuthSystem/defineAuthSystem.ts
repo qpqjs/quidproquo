@@ -1,14 +1,29 @@
-import { defineGlobal, defineServiceSettings, defineUserDirectory, EmailTemplates, QPQConfig, UserDirectoryMfaSettings } from '@qpqjs/core';
+import {
+  defineGlobal,
+  defineServiceSettings,
+  defineUserDirectory,
+  EmailTemplates,
+  QPQConfig,
+  QpqFunctionRuntime,
+  UserDirectoryMfaSettings,
+} from '@qpqjs/core';
 
 import { AUTH_USER_DIRECTORY_GLOBAL_KEY } from '../../../services/auth/config';
 import { defineAuthServiceRoute } from '../../../services/auth/config/defineAuthServiceRoute';
 
+/**
+ * Optional settings for defineAuthSystem. Most are passed straight through to the
+ * user directory it declares; basePath and allowedOrigins apply to the auth routes.
+ */
 export type AuthSystemOptions = {
   phoneRequired?: boolean;
 
   selfSignUpEnabled?: boolean;
 
   emailTemplates?: EmailTemplates;
+
+  // A function that sends the directory's emails itself (see defineUserDirectory's emailSender).
+  emailSender?: QpqFunctionRuntime;
 
   mfa?: UserDirectoryMfaSettings;
 
@@ -23,11 +38,13 @@ export type AuthSystemOptions = {
   accessTokenValidityMinutes?: number;
 };
 
-// Bundles a complete username/password login flow: a user directory plus the
-// endpoints needed to log in, refresh tokens, respond to challenges, recover a
-// forgotten password, and change a password. The handler stories ship inside
-// @qpqjs/webserver (services/auth) and resolve `directoryName` at runtime
-// from the global emitted below.
+/**
+ * Bundles a complete username/password login flow: a user directory plus the
+ * endpoints needed to log in, refresh tokens, respond to challenges, recover a
+ * forgotten password, and change a password. The handler stories ship inside
+ * @qpqjs/webserver (services/auth) and resolve `directoryName` at runtime
+ * from the global emitted below.
+ */
 export const defineAuthSystem = (service: string, directoryName: string, options?: AuthSystemOptions): QPQConfig => {
   const basePath = options?.basePath ?? '';
 
@@ -42,6 +59,7 @@ export const defineAuthSystem = (service: string, directoryName: string, options
       phoneRequired: options?.phoneRequired,
       selfSignUpEnabled: options?.selfSignUpEnabled,
       emailTemplates: options?.emailTemplates,
+      emailSender: options?.emailSender,
       mfa: options?.mfa,
       accessTokenValidityMinutes: options?.accessTokenValidityMinutes,
       owner: { module: service },

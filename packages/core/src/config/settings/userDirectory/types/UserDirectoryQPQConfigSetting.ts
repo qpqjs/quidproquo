@@ -1,4 +1,4 @@
-import { CrossModuleOwner } from '../../../../types';
+import { CrossModuleOwner, QpqFunctionRuntime } from '../../../../types';
 import { QPQConfigSetting } from '../../../QPQConfig';
 import { CustomAuthRuntime, EmailTemplates } from '../../emailTemplates';
 import { AuthDirectoryDnsRecord } from './AuthDirectoryDnsRecord';
@@ -12,6 +12,8 @@ export type UserDirectoryQPQConfigSetting = {
   selfSignUpEnabled: boolean;
 
   emailTemplates: EmailTemplates;
+
+  emailSender?: QpqFunctionRuntime;
 
   owner?: CrossModuleOwner;
 

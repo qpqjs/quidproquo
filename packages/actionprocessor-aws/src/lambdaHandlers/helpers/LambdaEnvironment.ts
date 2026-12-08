@@ -6,6 +6,8 @@ import { LambdaRuntimeConfig } from '../../runtimeConfig/LambdaRuntimeConfig';
 /** What a lambda learns from its environment. The handler reads it once and passes the values down; processors never touch process.env. */
 export type LambdaEnvironment = {
   userDirectoryName?: string;
+  // The key a user pool encrypts the codes it hands to a custom email sender lambda with.
+  customSenderKeyArn?: string;
   deployEventConfigName?: string;
   queueName?: string;
   storageDriveName?: string;

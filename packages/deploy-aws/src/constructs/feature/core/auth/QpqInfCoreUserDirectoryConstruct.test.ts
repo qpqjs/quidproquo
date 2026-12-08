@@ -1,12 +1,21 @@
 import { defineAwsServiceAccountInfo } from '@qpqjs/config-aws';
 import { defineUserDirectory } from '@qpqjs/core';
-import { buildTestQpqConfig } from '@qpqjs/testing';
+import { buildTestQpqConfig, createScratchBuildRoot, ScratchBuildRoot } from '@qpqjs/testing';
 
 import { App, aws_iam, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
-import { describe, expect, it } from 'vitest';
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { QpqInfCoreUserDirectoryConstruct } from './QpqInfCoreUserDirectoryConstruct';
+
+// The log extension layer is produced by the aws package build; a synth in a unit test only needs a directory to package.
+const extensionLayer = vi.hoisted(() => ({ path: '' }));
+vi.mock('@qpqjs/actionprocessor-aws', async (importOriginal: any) => ({
+  ...((await importOriginal()) as typeof import('@qpqjs/actionprocessor-aws')),
+  getLogExtensionLayerPath: () => extensionLayer.path,
+}));
 
 const env = { account: '123456789012', region: 'ap-southeast-2' };
 
@@ -82,5 +91,79 @@ describe('QpqInfCoreUserDirectoryConstruct user pool client', () => {
     new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
 
     Template.fromStack(stack).hasResourceProperties('AWS::Cognito::UserPoolClient', { PreventUserExistenceErrors: 'ENABLED' });
+  });
+});
+
+describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
+  const SENDER_HANDLER = 'customMessageTriggerEvent_customEmailSender';
+
+  // The sender lambda packages a built handler directory, so a throwaway build root stands in for the real api build.
+  let scratch: ScratchBuildRoot;
+
+  beforeEach(() => {
+    scratch = createScratchBuildRoot([SENDER_HANDLER], 'qpq-ud-');
+    fs.writeFileSync(path.join(scratch.configRoot, 'build', SENDER_HANDLER, 'index.js'), 'exports.handler = async () => {};');
+    extensionLayer.path = scratch.extensionLayerPath;
+  });
+
+  afterEach(() => {
+    scratch.remove();
+  });
+
+  const synth = (userDirectoryConfig: ReturnType<typeof defineUserDirectory>) => {
+    const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig], {
+      configRoot: scratch.configRoot,
+    });
+    const stack = new Stack(new App(), 'inf', { env });
+
+    new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
+
+    return Template.fromStack(stack);
+  };
+
+  it('gives the pool a sender key and hands its emails to the sender lambda', () => {
+    const template = synth(defineUserDirectory('users', { emailSender: '/entry/email::sendEmail' }));
+
+    template.resourceCountIs('AWS::KMS::Key', 1);
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      LambdaConfig: {
+        KMSKeyID: Match.anyValue(),
+        CustomEmailSender: { LambdaArn: Match.anyValue(), LambdaVersion: 'V1_0' },
+      },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      Environment: { Variables: Match.objectLike({ userDirectoryName: 'users', customSenderKeyArn: Match.anyValue() }) },
+    });
+  });
+
+  // Security regression: only the pool service, and only from this account, may be given use of the key.
+  it('lets the pool service use the key from this account only', () => {
+    const template = synth(defineUserDirectory('users', { emailSender: '/entry/email::sendEmail' }));
+
+    template.hasResourceProperties('AWS::KMS::Key', {
+      KeyPolicy: {
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Effect: 'Allow',
+            Principal: { Service: 'cognito-idp.amazonaws.com' },
+            Action: ['kms:CreateGrant', 'kms:Encrypt'],
+            Condition: { StringEquals: { 'aws:SourceAccount': env.account } },
+          }),
+        ]),
+      },
+    });
+  });
+
+  it('makes no key and no sender trigger for a directory without an email sender', () => {
+    const template = synth(defineUserDirectory('users'));
+
+    template.resourceCountIs('AWS::KMS::Key', 0);
+    expect(JSON.stringify(template.toJSON())).not.toContain('CustomEmailSender');
+  });
+
+  it('refuses a directory that sets both an email sender and email templates', () => {
+    const both = defineUserDirectory('users', { emailSender: '/entry/email::sendEmail', emailTemplates: { resetPassword: '/entry/email::reset' } });
+
+    expect(() => synth(both)).toThrow(/both emailSender and emailTemplates/);
   });
 });

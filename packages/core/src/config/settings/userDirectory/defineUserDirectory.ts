@@ -18,6 +18,8 @@ export const defineUserDirectory = (name: string, options?: QPQConfigAdvancedUse
     resetPasswordAdmin: options?.emailTemplates?.resetPasswordAdmin,
   },
 
+  emailSender: options?.emailSender,
+
   dnsRecord: options?.dnsRecord,
   customAuthRuntime: options?.customAuthRuntime,
 
