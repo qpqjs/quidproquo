@@ -32,8 +32,10 @@ export const cliCommands: CliCommand[] = [
     usageArgs: '[svc] [stack]',
     summary: 'Deploy services (interactive; platform from the deployment in deploy.config.json).',
     usageExtra: [
-      'Pass positional args to skip prompts, e.g. qpq go all all — svc is',
+      'Pass positional args to skip prompts, e.g. qpq go all all. svc is',
       "'all' | comma-list | account | domain | bootstrap; stack is all|inf|api|web|views.",
+      "A full 'all all' deploy first deploys the domain and bootstrap stacks, then every",
+      "service. The account stack is only deployed with 'account'.",
       "A full 'all all' (or 'all api') deploy also publishes federated backends.",
     ],
     run: (a) => require('../commands/go').goCommand(a),

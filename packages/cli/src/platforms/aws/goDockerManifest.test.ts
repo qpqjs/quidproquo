@@ -21,7 +21,13 @@ const manifest: GoDockerBuildManifest = {
   cdkVersion: '2.1132.1',
   deploymentName: 'development',
   builtFor: 'all',
-  stacks: { inf: 'qpqjs-dev-shell-inf', api: 'qpqjs-dev-shell-api', web: 'qpqjs-dev-shell-web' },
+  stacks: {
+    inf: 'qpqjs-dev-shell-inf',
+    api: 'qpqjs-dev-shell-api',
+    web: 'qpqjs-dev-shell-web',
+    domain: 'qpqjs-dev-domain',
+    bootstrap: 'qpqjs-dev-bs',
+  },
   views: { dir: 'dist/apps/qpqjs/services/shell/views', destinations: ['s3://views-bucket/shell', 's3://website-bucket'] },
   remote: {
     dir: 'dist/apps/qpqjs/services/shell/service-remote-published',

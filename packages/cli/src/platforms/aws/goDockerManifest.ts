@@ -10,8 +10,15 @@ import path from 'path';
 import { StackType } from '../../lib/deployPrompts';
 import { getRoot } from '../../lib/discovery';
 
-/** The CloudFormation stack names of one service's assembly. */
-export type GoDockerStackNames = { inf: string; api: string; web: string };
+/**
+ * The CloudFormation stack names of one service's assembly: the service's own three, and the app's
+ * domain and bootstrap stacks, which every assembly holds a copy of, so a full deploy can run them
+ * from a saved build too.
+ */
+export type GoDockerStackNames = { inf: string; api: string; web: string; domain: string; bootstrap: string };
+
+/** The stacks an assembly can deploy: a service's own, or one of the two app-wide ones. */
+export type GoDockerStackType = keyof GoDockerStackNames;
 
 /** A built views bundle and the S3 locations it syncs to. */
 export type GoDockerViewsEntry = { dir: string; destinations: string[] };

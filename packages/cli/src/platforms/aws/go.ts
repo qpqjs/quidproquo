@@ -1,4 +1,5 @@
-// AWS sequential deploy (`qpq go`). Per service it: synths the QPQ config,
+// AWS sequential deploy (`qpq go`). A full deploy (`all all`) first deploys the
+// app's domain and bootstrap stacks. Then per service it: synths the QPQ config,
 // rspack-bundles the backend (programmatic, no per-service rspack.config.ts),
 // deploys the inf/api/web CDK stacks (cdk runs the generic workspace app via
 // --app), bundles views (rspack, production) and syncs them to S3. Finally, any
@@ -23,7 +24,7 @@ import { logTimeEnd, logTimeStart } from '../../lib/timing';
 import { bundleViews } from '../../lib/views';
 import { isAwsCredentialsValid } from './awsCredentials';
 import { awsPublish } from './publish';
-import { deployAccountStack, deployBootstrapStack, deployDomainStack, deployServiceStack } from './stacks';
+import { deployAccountStack, deployBootstrapStack, deployDomainAndBootstrapStacks, deployDomainStack, deployServiceStack } from './stacks';
 import { syncViewsToS3 } from './viewsSync';
 
 const out = createOutput('aws:go');
@@ -121,6 +122,14 @@ export const awsGo = async (appName: string, plan: DeployPlan): Promise<void> =>
   // so bundles would ship stale code unless every lib is tsc'd first.
   out.log('Building workspace packages');
   assertNoFailures('Workspace build', await runHookForAppPackages('build', appName, getDefaultHookJobs()));
+
+  // A full deploy brings the app-wide stacks up to date before any service, since the service
+  // stacks look up what they create (the network, certificates, api domains). After the
+  // workspace build, because the configs these stacks are made from import workspace packages.
+  if (plan.withDomainAndBootstrap) {
+    out.log('\n\nDeploying the domain and bootstrap stacks\n');
+    await deployDomainAndBootstrapStacks(appName);
+  }
 
   // Views uploads resolve bucket names from the shell service's config.
   if (allStacks || stacks === 'views') {

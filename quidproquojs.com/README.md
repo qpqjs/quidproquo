@@ -104,7 +104,9 @@ Every app-facing command (`prep`, `synth`, `go`, `go:docker`, `go:dev`, `go:dev:
 npm run deploy         # docker deploy (qpq go:docker)
 npx qpq setup          # new account/environment: checked steps (creds, IAM, zones, bucket names,
                        # cdk bootstrap, account/domain/bootstrap stacks incl. the GitHub OIDC
-                       # provider + deploy role), run in order; then deploy services with go:docker
+                       # provider + deploy role), run in order; then deploy services with go:docker.
+                       # After that a full deploy (all all) keeps the domain and bootstrap stacks
+                       # up to date itself; only the account stack is deployed by hand (qpq go account)
 npx qpq synth          # writes dist/apps/<app>/infrastructure/<svc>-config.json for cdk
 npx qpq go             # interactive aws deploy: pick app, services, stacks (inf/api/web/views)
                        # bundles (rspack production), cdk deploy, and s3 sync per phase

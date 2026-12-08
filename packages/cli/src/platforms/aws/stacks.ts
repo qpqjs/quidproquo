@@ -72,5 +72,17 @@ export const deployBootstrapStack = async (appName: string): Promise<void> => {
   const environment = process.env[QpqDeployEnvVar.environment];
   const feature = process.env[QpqDeployEnvVar.featureName];
   const stackName = awsNamingUtils.getAppStackName(appPrefix, environment ?? '', 'bs', feature);
+  out.log('Deploy Bootstrap: ', stackName);
   await deployStack(stackName, getDeployEnv(appName));
+};
+
+/**
+ * The two app-wide stacks every service builds on, in the order `qpq setup` runs them: the domain
+ * stack (certificates and api domains), then the bootstrap stack (network, firewall and other
+ * shared resources). A full deploy runs this ahead of the services. The account stack is left out
+ * on purpose: it is one per account, not per app, and is only deployed by asking for it.
+ */
+export const deployDomainAndBootstrapStacks = async (appName: string): Promise<void> => {
+  await deployDomainStack(appName);
+  await deployBootstrapStack(appName);
 };

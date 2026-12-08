@@ -30,14 +30,16 @@ Running `qpq` with no command opens an interactive menu. Every command also take
 
 | Command | Does |
 | --- | --- |
-| `qpq setup` | Prepares a cloud environment for its first deploy: checks every step (credentials, IAM, hosted zones, bucket names, CDK bootstrap, then the account, domain and bootstrap stacks with the GitHub OIDC provider and deploy role they create), shows what is already in place, and runs the ones you tick in order. Services are deployed afterwards with `qpq go` or `qpq go:docker`. `--check` only reports, `--yes` runs everything, `--only <ids>` a subset |
-| `qpq go [svc] [stack]` | Deploys services. Interactive unless you pass the positional args |
+| `qpq setup` | Prepares a cloud environment for its first deploy: checks every step (credentials, IAM, hosted zones, bucket names, CDK bootstrap, then the account, domain and bootstrap stacks with the GitHub OIDC provider and deploy role they create), shows what is already in place, and runs the ones you tick in order. Everything after that first time is `qpq go` or `qpq go:docker`. `--check` only reports, `--yes` runs everything, `--only <ids>` a subset |
+| `qpq go [svc] [stack]` | Deploys services, and on a full `all all` deploy the domain and bootstrap stacks before them. Interactive unless you pass the positional args |
 | `qpq go:docker` | The same, but deploys in parallel via docker. `--build-only` and `--from-build` split it across machines (see below) |
 | `qpq synth [service]` | Synthesises the configs to `dist/apps/<app>/infrastructure` without deploying |
 | `qpq teardown` | Destroys the web, api, and inf stacks for selected services |
 | `qpq clear-resources` | Empties selected buckets and tables. Data only, stacks are untouched |
 
 For `go`, `svc` is `all`, a comma-separated list, or one of `account`, `domain`, `bootstrap`. `stack` is `all`, `inf`, `api`, `web`, or `views`. A full `all all` or `all api` deploy also publishes federated backends.
+
+A full deploy (`all all`, or `[ all ]` then `all` at the prompts) deploys the app's domain stack, then its bootstrap stack, then every service, so a change to `bootstrap.qpq.ts` goes out with the next deploy and there is nothing to remember to run by hand. Naming the services, or picking one stack, deploys only what you picked. The account stack is never part of it: it is one per cloud account, not per app, and is only deployed with `qpq go account` (or by `qpq setup`).
 
 **Splitting a docker deploy across machines**
 
@@ -46,7 +48,7 @@ For `go`, `svc` is `all`, a comma-separated list, or one of `account`, `domain`,
 | Command | Does |
 | --- | --- |
 | `qpq go:docker <svc> <stack> --build-only` | Builds the app's workspace packages (other apps' are skipped unless this app depends on them), bundles the api, views and federated remote, synthesises the CDK assembly and writes a manifest. No docker needed. AWS credentials are, since `cdk synth` looks up hosted zones and VPCs |
-| `qpq go:docker <svc> <stack> --from-build` | Deploys the chosen stack from that saved build without rebuilding. After `api` it also publishes the federated remote. Needs docker and the same `--deployment`; the workspace does not need to be built |
+| `qpq go:docker <svc> <stack> --from-build` | Deploys the chosen stack from that saved build without rebuilding. After `api` it also publishes the federated remote. `all all` deploys the domain and bootstrap stacks first, from the same saved build. Needs docker and the same `--deployment`; the workspace does not need to be built |
 
 The build prints the directories that make up each service's saved build: `dist/qpq/go-docker/<app>/<svc>` (the assembly and the manifest), plus `dist/apps/<app>/services/<svc>/views` and `dist/apps/<app>/services/<svc>/service-remote-published` when the service has them. Upload those as the job's artifact. A build made with `all` can deploy any stack. One made with a single stack can only deploy that stack, so a build for `inf` cannot deploy `api` and skip the publish.
 
