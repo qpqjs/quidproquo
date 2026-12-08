@@ -3,6 +3,7 @@ import { join } from 'path';
 import { describe, expect, it } from 'vitest';
 
 import { Change } from './Change';
+import { ChangeDeploy } from './ChangeDeploy';
 import { ChangeImpact } from './ChangeImpact';
 import { ChangesFile } from './ChangesFile';
 import { ChangesInput } from './ChangesInput';
@@ -57,6 +58,7 @@ describe('validateChanges', () => {
         change({
           id: 'keep-or-delete',
           impact: ChangeImpact.Data,
+          deploy: ChangeDeploy.WithAnyLaterRelease,
           needsDecision: true,
           detect: 'defineStorageDrive',
           verify: 'every drive sets deleteOnRemove',
@@ -104,6 +106,7 @@ describe('validateChanges', () => {
     expect(validateChanges(input({ releases: [] }, [bare(ChangeImpact.Data)]))).toEqual([
       'next/impact-data.json: a change with the impact data must say how to find the code it affects (detect)',
       'next/impact-data.json: a change with the impact data must say how to know the upgrade is done (verify)',
+      'next/impact-data.json: a change with the impact data must say when the app has to be deployed (deploy)',
     ]);
   });
 
@@ -113,6 +116,51 @@ describe('validateChanges', () => {
     };
 
     expect(validateChanges(input(changes))).toEqual([]);
+  });
+
+  it('lets only a data change say when the app has to be deployed', () => {
+    const problems = validateChanges(input({ releases: [] }, [nextFile(change({ deploy: ChangeDeploy.BeforeNextRelease }))]));
+
+    expect(problems).toEqual([
+      'next/queue-max-tries-default.json: queue-max-tries-default sets deploy, which only a change with the impact data may',
+    ]);
+  });
+
+  it('lets a change require an earlier data change to be deployed first', () => {
+    const changes: ChangesFile = {
+      releases: [
+        {
+          version: '0.12.0',
+          date: '2026-11-30',
+          changes: [change({ id: 'stores-moved', impact: ChangeImpact.Data, deploy: ChangeDeploy.WithAnyLaterRelease })],
+        },
+      ],
+    };
+    const next = [nextFile(change({ id: 'old-store-removed', requiresDeployed: ['stores-moved'] }))];
+
+    expect(validateChanges(input(changes, next))).toEqual([]);
+  });
+
+  it('reports a change that requires itself, a change that is not there, or one that is not a data change', () => {
+    const changes: ChangesFile = { releases: [{ version: '0.12.0', date: '2026-11-30', changes: [change({ id: 'an-api-change' })] }] };
+    const next = [nextFile(change({ id: 'old-store-removed', requiresDeployed: ['old-store-removed', 'never-written', 'an-api-change'] }))];
+
+    expect(validateChanges(input(changes, next))).toEqual([
+      'next/old-store-removed.json: old-store-removed cannot require itself to be deployed first',
+      'next/old-store-removed.json: old-store-removed requires never-written to be deployed first, but there is no change with that id',
+      'next/old-store-removed.json: old-store-removed requires an-api-change to be deployed first, but an-api-change is not a data change',
+    ]);
+  });
+
+  it('reports a released change that requires one that is not released yet', () => {
+    const changes: ChangesFile = {
+      releases: [{ version: '0.12.0', date: '2026-11-30', changes: [change({ id: 'old-store-removed', requiresDeployed: ['stores-moved'] })] }],
+    };
+    const next = [nextFile(change({ id: 'stores-moved', impact: ChangeImpact.Data, deploy: ChangeDeploy.WithAnyLaterRelease }))];
+
+    expect(validateChanges(input(changes, next))).toEqual([
+      'changes.json 0.12.0: old-store-removed is released and requires stores-moved to be deployed first, but stores-moved is not released',
+    ]);
   });
 
   it('reports an impact outside the three values, naming them', () => {

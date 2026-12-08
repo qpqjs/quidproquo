@@ -7,6 +7,6 @@ export enum ChangeImpact {
   None = 'none',
   /** Code that calls the packages has to change. Stored data is fine. */
   Api = 'api',
-  /** Stored data or deployed resources change, so the app has to be deployed before it upgrades any further. */
+  /** Stored data or deployed resources change, so the app has to be deployed. The change's `deploy` says how soon. */
   Data = 'data',
 }

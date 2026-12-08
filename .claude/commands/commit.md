@@ -72,7 +72,7 @@ Every file carries an `impact`. It decides the release's version bump, so a wron
   - An exported symbol was removed or renamed.
   - A `define*` config helper's shape changed in a way that existing config files won't compile against.
   - Runtime behavior of a public API changed in a way a caller depends on (e.g. default value flipped, silent failure became a throw).
-- `data`: stored data or deployed resources change in a way an app has to plan for, so the app must be deployed on this version before it upgrades any further. Major (a minor while the version is still 0.x, which has no higher number to use). This is: existing stored data becomes unreadable, is dropped, or has to be converted or rebuilt; a deployed resource is replaced, renamed or deleted; or something has to be deployed or run before the next version can be.
+- `data`: stored data or deployed resources change in a way an app has to plan for, so the app has to be deployed. The change's `deploy` says whether that deploy has to happen before the app upgrades any further. Major (a minor while the version is still 0.x, which has no higher number to use). This is: existing stored data becomes unreadable, is dropped, or has to be converted or rebuilt; a deployed resource is replaced, renamed or deleted; or something has to be deployed or run before the next version can be.
 
 When a change is both, it is `data`. When you cannot tell `none` from `api`, it is `api`.
 
@@ -120,7 +120,18 @@ The fields:
   "A passing type check is enough." Otherwise say what the type check misses and what to do about it: a search that must come back empty, a test to
   run, something to try in the running app, something to look at after the deploy (a queue that is empty, a count that matches).
 - `needsDecision`: `true` when the upgrade cannot go on until the app's owner chooses something (which data to keep, whether users have been told,
+- `deploy`: **required for `data`**, and only allowed there. It says whether an app can keep upgrading before it deploys this change. See "When a data change needs its deploy" below.
+- `requiresDeployed`: the ids of earlier `data` changes that must be deployed, with their after-deploy steps finished, before this change's release is installed. See the same section.
   whether a pipeline is ready). The upgrade path must then say what the choice is, what each option leads to, and which is the safe one when unsure.
+
+### When a data change needs its deploy
+
+Every `data` change needs a deploy sooner or later. What `deploy` records is whether an app that is several releases behind may take this change, carry on to later releases, and deploy once at the end. Getting it wrong one way makes every upgrade stop for deploys it does not need; getting it wrong the other way lets an app skip a deploy that later releases depend on.
+
+- `with-any-later-release`: nothing in a later release relies on this change being deployed on its own. That is true when everything the upgrade needs is still there in later releases: the old store or resource is still declared, the rebuild or conversion still ships, the option that keeps an older deployment working is still accepted. An app can then deploy any later release in its place and do the after-deploy steps then. Say so in the upgrade path, and say what has to still be there for that to hold.
+- `before-next-release`: the app has to be deployed on this very release, in every environment, with the after-deploy steps finished, before it installs anything newer. Use it when this release is the only one that can do the work (it converts data in a way the next release assumes is done, or it is the only release that reads both the old and the new shape). When unsure, use this one: it is the safe side.
+
+**When a change removes something an earlier change's upgrade relies on**, that is the moment the order starts to matter, and this change has to say so with `requiresDeployed`. Before removing a store, a drive, a rebuild, a fallback or a legacy option, search the released list for the changes that lean on it (`grep -n '<name>' changes/changes.json`), and list the `id` of each `data` change that does. The change you are writing is then a `data` change itself, and its upgrade path says what has to be finished before its release is installed. Never edit the earlier change's `deploy` to do this: an app may already be past it.
 
 ### Writing the upgrade path
 
@@ -171,7 +182,7 @@ Then check it, and fix anything the check reports before committing:
 npm run check:changes
 ```
 
-If this run is not allowed to run that command, do not stop: read the file back against `changes/change.schema.json` yourself (every required field; an `upgradePath`, a `detect` and a `verify` on `api` and `data`; the file named after its `id`; real package names) and say in the report that the check did not run. CI and `npm test` run the same check.
+If this run is not allowed to run that command, do not stop: read the file back against `changes/change.schema.json` yourself (every required field; an `upgradePath`, a `detect` and a `verify` on `api` and `data`; a `deploy` on `data` and nowhere else; the file named after its `id`; real package names) and say in the report that the check did not run. CI and `npm test` run the same check.
 
 ## Documentation updates
 

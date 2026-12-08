@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { ChangeDeploy } from './ChangeDeploy';
 import { ChangeImpact } from './ChangeImpact';
 import { buildReleaseNotes } from './buildReleaseNotes';
 
@@ -71,6 +72,37 @@ describe('buildReleaseNotes', () => {
   it('says so when a release changes nothing for an app', () => {
     expect(buildReleaseNotes({ version: '0.12.1', date: '2026-12-09', changes: [] })).toBe(
       ['Nothing in this release changes what the packages do for an app.', LINK].join('\n\n'),
+    );
+  });
+
+  it('says when a data change can be deployed with a later version, and what must be deployed first', () => {
+    const notes = buildReleaseNotes({
+      version: '1.0.0',
+      date: '2027-01-01',
+      changes: [
+        {
+          id: 'old-store-removed',
+          title: 'The old store is removed',
+          impact: ChangeImpact.Data,
+          packages: ['@qpqjs/core'],
+          description: 'The old store is no longer declared.',
+          upgradePath: 'Finish the rebuild first.',
+          deploy: ChangeDeploy.WithAnyLaterRelease,
+          requiresDeployed: ['stores-moved'],
+        },
+      ],
+    });
+
+    expect(notes).toBe(
+      [
+        '## Breaking changes',
+        '### The old store is removed',
+        'The old store is no longer declared.',
+        '**To upgrade:** Finish the rebuild first.',
+        '**Before installing this version, deploy and finish:** `stores-moved`.',
+        '**This needs a deploy. It can go out with this version or any later one.**',
+        LINK,
+      ].join('\n\n'),
     );
   });
 });
