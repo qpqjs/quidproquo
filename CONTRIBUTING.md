@@ -31,7 +31,7 @@ Target one package with `-w`, for example `npm run test -w @qpqjs/core`. Tests a
 1. Fork the repo and make a branch from `main`.
 2. Read [`docs/code-standards.md`](https://github.com/qpqjs/quidproquo/blob/main/docs/code-standards.md). It holds the conventions for stories, action processors, comments, file layout and tests. Reviews cite its rule ids.
 3. Make the change, with tests beside the code they cover. [`TESTING.md`](https://github.com/qpqjs/quidproquo/blob/main/TESTING.md) explains the test helpers.
-4. If the change breaks existing behaviour or an existing API, add a bullet under `## vNext` in [`breaking-changes.md`](https://github.com/qpqjs/quidproquo/blob/main/breaking-changes.md) saying what changed and what someone upgrading has to do.
+4. If someone using the packages would notice the change (a new feature, a fix, or anything that breaks existing behaviour or an existing API), add a file for it in [`changes/next/`](https://github.com/qpqjs/quidproquo/tree/main/changes) saying what changed and what someone upgrading has to do. [`changes/README.md`](https://github.com/qpqjs/quidproquo/blob/main/changes/README.md) explains the fields, and `npm run check:changes` checks the file.
 5. Run the full check before you push:
 
    ```bash
@@ -45,7 +45,7 @@ Target one package with `-w`, for example `npm run test -w @qpqjs/core`. Tests a
 - Keep it to one change. Two unrelated fixes are easier to review as two pull requests.
 - Say what the change does and why, and link the issue it closes.
 - Keep the framework general. quidproquo is used by many applications, so a feature is described and named for what it does, not for the application that first needed it.
-- Leave version numbers and `CHANGELOG.md` alone. The release workflow writes both.
+- Leave version numbers and `changes/changes.json` alone. The release workflow writes both.
 
 A maintainer will review it. Small, focused pull requests with passing checks get looked at fastest.
 
