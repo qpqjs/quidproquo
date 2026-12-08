@@ -2,6 +2,8 @@ import { getWebEntryUrl } from '@qpqjs/web';
 
 const getDocsUrl = (): string => getWebEntryUrl('docs');
 
+const getChangelogUrl = (): string => `${getDocsUrl()}/changelog`;
+
 export function NavBar() {
   return (
     <header className="nav">
@@ -26,6 +28,7 @@ export function NavBar() {
           <a href="#infra">Deploys</a>
           <a href="#actions">Actions</a>
           <a href={getDocsUrl()}>Docs</a>
+          <a href={getChangelogUrl()}>Changelog</a>
         </nav>
 
         <div className="nav__actions">

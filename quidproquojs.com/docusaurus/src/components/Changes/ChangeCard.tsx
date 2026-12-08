@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react';
+
+import { ChangeImpact } from './ChangeImpact';
+import { Change } from './ChangesFile';
+import { MarkdownText } from './MarkdownText';
+import styles from './styles.module.css';
+
+const IMPACT_LABEL: Record<ChangeImpact, string> = {
+  [ChangeImpact.None]: '',
+  [ChangeImpact.Api]: 'Breaking: code',
+  [ChangeImpact.Data]: 'Breaking: data',
+};
+
+/** One change: what it is, which packages it touches and, when it asks something of an app, how to upgrade. */
+export const ChangeCard = ({ change }: { change: Change }): ReactNode => (
+  <article className={change.impact === ChangeImpact.None ? styles.change : `${styles.change} ${styles.changeBreaking}`} id={change.id}>
+    <header className={styles.changeHeader}>
+      <div className={styles.changeTitleRow}>
+        <h3 className={styles.changeTitle}>
+          <MarkdownTitle title={change.title} />
+        </h3>
+        {change.impact !== ChangeImpact.None && <span className={`${styles.badge} ${styles.badgeBreakingSolid}`}>{IMPACT_LABEL[change.impact]}</span>}
+      </div>
+      <div className={styles.badges}>
+        {change.needsDecision && <span className={`${styles.badge} ${styles.badgeDecision}`}>Needs a decision</span>}
+        {change.packages.map((name) => (
+          <span key={name} className={styles.badge}>
+            {name}
+          </span>
+        ))}
+      </div>
+    </header>
+
+    <MarkdownText text={change.description} />
+
+    {change.upgradePath && (
+      <section className={styles.upgrade}>
+        <h4 className={styles.upgradeHeading}>How to upgrade</h4>
+        <MarkdownText text={change.upgradePath} />
+        {change.impact === ChangeImpact.Data && (
+          <p className={styles.deploy}>Deploy this version to every environment before upgrading any further.</p>
+        )}
+        {change.detect && (
+          <p>
+            <strong>Affected if you have:</strong> <InlineMarkdown text={change.detect} />
+          </p>
+        )}
+        {change.verify && (
+          <p>
+            <strong>Done when:</strong> <InlineMarkdown text={change.verify} />
+          </p>
+        )}
+      </section>
+    )}
+  </article>
+);
+
+const INLINE_CODE = /(`[^`]+`)/g;
+
+const InlineMarkdown = ({ text }: { text: string }): ReactNode =>
+  text
+    .split(INLINE_CODE)
+    .map((part, index) => (part.startsWith('`') && part.endsWith('`') && part.length > 2 ? <code key={index}>{part.slice(1, -1)}</code> : part));
+
+const MarkdownTitle = ({ title }: { title: string }): ReactNode => <InlineMarkdown text={title} />;
