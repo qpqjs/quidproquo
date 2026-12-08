@@ -43,6 +43,10 @@ The text fields are markdown.
 
 A change is compared with the last released version, never with the last commit. Something added since the last release and then reshaped is still just a new feature (`none`). Something broken and then put back exactly as it was has no file at all.
 
+## Upgrading an app
+
+An app made with `create-qpq-app` has a Claude Code skill, `/upgradeqpq`, that reads `changes.json` and takes the app forward one release at a time: install the release, apply its changes, run the app's checks, commit, and stop where a deploy or a decision is needed. `/upgradeqpq plan` lists what an upgrade would involve without changing anything. The skill is `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` in this repo; copy it into an older app at the same `.claude/skills/upgradeqpq/` path.
+
 ## Checking
 
 `npm run check:changes` checks every file against its schema, that each `next/` file is named after its id, that no id is used twice, that the packages named by an unreleased change exist, and that the released versions are in order. The same check runs in CI and in `npm test`.

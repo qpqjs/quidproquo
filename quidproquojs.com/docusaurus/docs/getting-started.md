@@ -140,6 +140,25 @@ npx create-qpq-app <app-name> [options]
 Prefer plain JavaScript? `--language javascript` generates the same app with
 type annotations stripped and JSX preserved — it runs on the same toolchain.
 
+## Upgrading quidproquo
+
+A new app pins its quidproquo packages with `~`, so a plain install only picks
+up patches. A quidproquo minor can break the API, so moving to one is a
+deliberate step.
+
+The app comes with a Claude Code skill for that, at
+`.claude/skills/upgradeqpq/SKILL.md`. It takes the app forward one release at a
+time: it installs the release, applies that release's changes to your code, runs
+your checks and commits. It stops where you need to deploy or make a decision.
+
+```bash
+/upgradeqpq          # upgrade to the newest release
+/upgradeqpq 1.4.0    # upgrade as far as a given version
+/upgradeqpq plan     # list what an upgrade would involve, change nothing
+```
+
+The [changelog](/changelog) lists the same changes if you'd rather do it by hand.
+
 ## Next steps
 
 - [Core Concepts](./core-concepts.md) — stories, actions and processors in depth
