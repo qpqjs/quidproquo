@@ -1,9 +1,0 @@
-{
-  "id": "event-doc-ai-chat-file-handlers",
-  "title": "`defineEventDocAi` registers two more websocket handlers",
-  "impact": "api",
-  "packages": ["@qpqjs/features"],
-  "description": "`defineEventDocAi` registers two more websocket handlers, `ChatFileUpload` and `ChatFileDownload`.",
-  "upgradePath": "An app that swaps the chat handlers for its own must handle `ChatFileUpload` and `ChatFileDownload` too. An app that uses the handlers `defineEventDocAi` registers has nothing to do.",
-  "detect": "Chat websocket handlers written by the app in place of the ones `defineEventDocAi` registers."
-}

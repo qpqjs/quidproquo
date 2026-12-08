@@ -1,7 +1,0 @@
-{
-  "id": "web-react-on-init-instance-name",
-  "title": "A runtime's `onInit` is told its instance name",
-  "impact": "none",
-  "packages": ["@qpqjs/web-react"],
-  "description": "A runtime definition's `onInit` can take the name of the instance it is starting, so one definition used for several instances can load the right data for each. An `onInit` that takes no argument is unchanged."
-}

@@ -1,9 +1,0 @@
-{
-  "id": "event-doc-ai-chat-row-content-path",
-  "title": "Oversized event doc AI chat row content is saved at a new path",
-  "impact": "data",
-  "packages": ["@qpqjs/features"],
-  "description": "The content of an event doc AI chat row that is too big for the row (over 64 KB) is now saved on the chat blobs drive at `${docId}/${chatId}/row-content/${rowId}.json`. It used to be saved at `${docId}/${chatId}/${rowId}.json`. Nothing is moved and the old path is not read, so such a row in a chat made on 0.11.0 or 0.12.0 shows the notice that its content could not be loaded. The chat still opens and can be carried on.",
-  "upgradePath": "Nothing to change unless the app builds that path itself: use `eventDocAiChatRowContentPath`, which returns the new path. Expect the \"content could not be loaded\" notice on oversized rows in chats made on 0.11.0 or 0.12.0.",
-  "detect": "A hand-built path into the chat blobs drive ending in `${rowId}.json`."
-}

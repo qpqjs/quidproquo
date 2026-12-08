@@ -1,8 +1,0 @@
-{
-  "id": "email-receiving-at-the-site-root",
-  "title": "Email can be received at the site root",
-  "impact": "none",
-  "packages": ["@qpqjs/webserver", "@qpqjs/deploy-aws", "@qpqjs/dev-server"],
-  "description": "`defineEmailReceivingDomain` takes `receiveAtRoot`, which routes mail for the site root itself (`someone@example.com`) to the mail provider, and `defineEmailReceiver` takes `rootAddresses`, the names it takes there (`['support', 'help']`). The root is matched address by address: a root address no receiver names is refused. A receiver now marks each message's content as sensitive in its own log, and the dev server delivers a local send to a receiver's address.",
-  "upgradePath": "Nothing to change. Turning `receiveAtRoot` on for an app that is already deployed changes its bootstrap stack, which has to be deployed again."
-}

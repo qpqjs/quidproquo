@@ -1,8 +1,0 @@
-{
-  "id": "event-doc-ai-files-described-not-sent",
-  "title": "A file attached to an event doc AI chat message is no longer sent to the model",
-  "impact": "none",
-  "packages": ["@qpqjs/features"],
-  "description": "A file attached to an event doc AI chat message is no longer sent to the model. The model gets an `<attachments>` block ahead of the message's words, listing each file's id, name, type, pages and size, and none of its contents, and reads what it needs with the chat's file tools. A PDF's or text file's text is read out when the message is sent and saved beside the file as `pages.json`. Every chat's system prompt gains a paragraph on files, after the one on naming the chat.",
-  "upgradePath": "Nothing to change. The system prompt changes once, so the prompt cache is rebuilt on the first turn after upgrading."
-}

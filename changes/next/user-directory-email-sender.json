@@ -1,8 +1,0 @@
-{
-  "id": "user-directory-email-sender",
-  "title": "A user directory can send its own emails through a function",
-  "impact": "none",
-  "packages": ["@qpqjs/core", "@qpqjs/webserver", "@qpqjs/actionprocessor-aws", "@qpqjs/deploy-aws", "@qpqjs/dev-server"],
-  "description": "`defineUserDirectory` and `defineAuthSystem` take a new `emailSender` option: a story function that is handed each code the directory would have emailed (password reset, email verification, new account, sign up confirmation, sign in code) and sends the email itself. The directory sends nothing, so codes can go out through the app's own mail provider, in its own layout, from its own address. The code is marked as redacted in the function's log. It cannot be combined with `emailTemplates`.",
-  "upgradePath": "Nothing to change. To use it, set `emailSender` to a function that takes a `UserDirectoryEmailSendEvent`."
-}

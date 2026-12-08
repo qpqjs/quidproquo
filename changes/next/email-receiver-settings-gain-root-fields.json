@@ -1,9 +1,0 @@
-{
-  "id": "email-receiver-settings-gain-root-fields",
-  "title": "The email receiver settings gain two required fields",
-  "impact": "api",
-  "packages": ["@qpqjs/webserver"],
-  "description": "`EmailReceiverQPQWebServerConfigSetting` gains the required `rootAddresses: string[]` and `EmailReceivingDomainQPQWebServerConfigSetting` the required `receiveAtRoot: boolean`. `defineEmailReceiver` and `defineEmailReceivingDomain` fill them in.",
-  "upgradePath": "Only code that builds one of these settings by hand needs a change: add `rootAddresses: []` or `receiveAtRoot: false`.",
-  "detect": "`EmailReceiverQPQWebServerConfigSetting` or `EmailReceivingDomainQPQWebServerConfigSetting` built as an object literal."
-}

@@ -1,8 +1,0 @@
-{
-  "id": "upgrade-skill-in-new-apps",
-  "title": "New apps come with a Claude skill that upgrades quidproquo one release at a time",
-  "impact": "none",
-  "packages": ["create-qpq-app"],
-  "description": "An app made with `create-qpq-app` now has a Claude Code skill, `/upgradeqpq`, at `.claude/skills/upgradeqpq/SKILL.md`. It reads the published list of changes for every release and takes the app from the release it is on to a newer one, one release at a time: install the release, apply its recorded changes to the app's code, run the app's checks, commit, and stop where a deploy or a decision is needed. `/upgradeqpq plan` lists what an upgrade would involve without changing anything.\n\nA new app also pins its quidproquo packages with `~` (patches only) where it used to pin the exact version, because a quidproquo minor can break the API.",
-  "upgradePath": "Nothing to change. To add the skill to an app that already exists, copy `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` from the quidproquo repo to the same `.claude/skills/upgradeqpq/` path in the app. If the app's `package.json` uses `^` for `quidproquo` or `@qpqjs/*`, change it to `~`."
-}

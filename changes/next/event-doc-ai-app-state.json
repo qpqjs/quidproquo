@@ -1,7 +1,0 @@
-{
-  "id": "event-doc-ai-app-state",
-  "title": "An app can keep its own state beside the event doc AI chat",
-  "impact": "none",
-  "packages": ["@qpqjs/features"],
-  "description": "`EventDocAiState` takes an optional `appState`, so an app that builds on the chat can keep state of its own in the same runtime. `createInitialEventDocAiState(initialAppState)` seeds it, `createEventDocAiAppReducer(appReducer, initialAppState)` reduces the chat's effects as the chat does and offers any other effect to the app's reducer, and `askEventDocAiAppStateRead` reads it from a story. The chat never reads `appState`."
-}

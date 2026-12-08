@@ -1,7 +1,0 @@
-{
-  "id": "bedrock-document-name-cleaned",
-  "title": "A file's name is cleaned before Bedrock sees it",
-  "impact": "none",
-  "packages": ["@qpqjs/actionprocessor-aws"],
-  "description": "Fix: Bedrock fails a whole request over a document name holding anything but letters, digits, spaces, hyphens and brackets, or a run of spaces, so a file named `A & B.pdf` made the prompt fail. Each run of refused characters is now one space."
-}

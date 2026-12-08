@@ -1,9 +1,0 @@
-{
-  "id": "event-doc-ai-file-tools",
-  "title": "Every event doc AI chat gets five tools for reading its files",
-  "impact": "api",
-  "packages": ["@qpqjs/features"],
-  "description": "Every event doc AI chat is given five more tools, `grep`, `readPages`, `viewImage`, `viewPages` and `readWholeFile`, which read the files attached to the chat. `defineEventDocAi` declares an inline function for each (`${storeName}AiChatFileGrep`, `${storeName}AiChatFileReadPages`, `${storeName}AiChatFileViewImage`, `${storeName}AiChatFileViewPages`, `${storeName}AiChatFileReadWholeFile`). A chat with a tool of its own under one of those names now clashes, and nothing checks for it. The tools are not offered through `defineMcpEventDocAiToolset`.",
-  "upgradePath": "Rename any tool of your own called `grep`, `readPages`, `viewImage`, `viewPages` or `readWholeFile` on a chat built with `defineEventDocAi`.",
-  "detect": "A tool named `grep`, `readPages`, `viewImage`, `viewPages` or `readWholeFile` in the tools given to `defineEventDocAi`."
-}

@@ -1,6 +1,230 @@
 {
   "releases": [
     {
+      "version": "0.13.0",
+      "date": "2026-12-08",
+      "changes": [
+        {
+          "id": "event-doc-ai-attachments-are-chat-files",
+          "title": "A file attached to an event doc AI chat message is one of the chat's own files",
+          "impact": "data",
+          "packages": ["@qpqjs/features"],
+          "description": "A file attached to an event doc AI chat message is now one of the chat's own files, not one of the document's assets. `EventDocAiAttachment` is `{ fileId, filename, mediaType, size, pageCount? }` (`assetId` is gone), and the `ChatSend` request's `attachments` is `EventDocAiChatFileRef[]`, each `{ fileId }`. A file is added with the new `ChatFileUpload` request (`askEventDocAiChatFileUploadRequest`), which accepts PDFs, text files and images up to 30 MB, and a send refuses an id that was not uploaded into that chat. An asset id is no longer accepted.\n\nAn attachment sent before this version is not carried over: its saved file row has no `fileId` or `size`, nothing converts or skips it, and the next turn in a chat that holds one fails while listing the chat's files for the model.",
+          "upgradePath": "Upload each file into the chat with `askEventDocAiChatFileUploadRequest` (or stage it with `askEventDocAiStageFile`) and send `{ fileId }` references in `attachments`. Replace every read of `assetId` on an `EventDocAiAttachment` with `fileId`. A chat that already holds an attachment from an earlier version cannot take another turn: tell users to start a new chat.",
+          "detect": "`EventDocAiAttachment`, `assetId` beside a chat attachment, or `attachments` passed to a `ChatSend` request.",
+          "verify": "The type check passes, and a message with a file sends in a new chat."
+        },
+        {
+          "id": "event-doc-ai-chat-row-content-path",
+          "title": "Oversized event doc AI chat row content is saved at a new path",
+          "impact": "data",
+          "packages": ["@qpqjs/features"],
+          "description": "The content of an event doc AI chat row that is too big for the row (over 64 KB) is now saved on the chat blobs drive at `${docId}/${chatId}/row-content/${rowId}.json`. It used to be saved at `${docId}/${chatId}/${rowId}.json`. Nothing is moved and the old path is not read, so such a row in a chat made on 0.11.0 or 0.12.0 shows the notice that its content could not be loaded. The chat still opens and can be carried on.",
+          "upgradePath": "Nothing to change unless the app builds that path itself: use `eventDocAiChatRowContentPath`, which returns the new path. Expect the \"content could not be loaded\" notice on oversized rows in chats made on 0.11.0 or 0.12.0.",
+          "detect": "A hand-built path into the chat blobs drive ending in `${rowId}.json`."
+        },
+        {
+          "id": "cli-full-deploy-includes-domain-and-bootstrap",
+          "title": "A full deploy now includes the domain and bootstrap stacks",
+          "impact": "api",
+          "packages": ["@qpqjs/cli"],
+          "description": "A full deploy, `qpq go all all` or `qpq go:docker all all` (and `[ all ]` then `all` at the prompts), now deploys the app's domain stack and then its bootstrap stack before the services. It used to deploy the services only, and those two stacks went out only when asked for by name. Naming the services or picking one stack still deploys only that. The account stack is unchanged: it is only deployed with `qpq go account`.",
+          "upgradePath": "A pipeline that runs `all all` will apply any change waiting in `bootstrap.qpq.ts` on its next run, so check nothing there is half finished before upgrading. The identity it deploys as must be able to deploy those two stacks (the role `defineAwsGithubDeployRole` creates can). A `go:docker` build saved by an older version cannot be deployed with `all all --from-build`: build it again.",
+          "detect": "A pipeline or script that runs `qpq go all all` or `qpq go:docker all all`.",
+          "needsDecision": true
+        },
+        {
+          "id": "dev-server-forgot-password-unknown-directory-fails",
+          "title": "A forgot password request for an unknown user directory fails on the dev server",
+          "impact": "api",
+          "packages": ["@qpqjs/dev-server"],
+          "description": "On the dev server, a forgot password request for a user directory the service does not define now fails. It used to answer as though an email had been sent.",
+          "upgradePath": "Only a local setup that asks for a code from a directory missing from its config is affected: add the directory to the service's config."
+        },
+        {
+          "id": "email-receiver-settings-gain-root-fields",
+          "title": "The email receiver settings gain two required fields",
+          "impact": "api",
+          "packages": ["@qpqjs/webserver"],
+          "description": "`EmailReceiverQPQWebServerConfigSetting` gains the required `rootAddresses: string[]` and `EmailReceivingDomainQPQWebServerConfigSetting` the required `receiveAtRoot: boolean`. `defineEmailReceiver` and `defineEmailReceivingDomain` fill them in.",
+          "upgradePath": "Only code that builds one of these settings by hand needs a change: add `rootAddresses: []` or `receiveAtRoot: false`.",
+          "detect": "`EmailReceiverQPQWebServerConfigSetting` or `EmailReceivingDomainQPQWebServerConfigSetting` built as an object literal."
+        },
+        {
+          "id": "event-doc-ai-attachments-validate-removed",
+          "title": "`askEventDocAiAttachmentsValidate` is removed and two helpers take new arguments",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocAiAttachmentsValidate` is removed. `askEventDocAiProcessSend` takes its attachments as `EventDocAiChatFileRef[]` (it took `EventDocAiAttachment[]`), and `chatMessagesToAiMessages(messages, docStorageDrive, docId, scope?)` is now `chatMessagesToAiMessages(messages)`.",
+          "upgradePath": "Remove calls to `askEventDocAiAttachmentsValidate`: a send now refuses a file id that was not uploaded into the chat. Pass `{ fileId }` references to `askEventDocAiProcessSend`, and call `chatMessagesToAiMessages` with the messages alone.",
+          "detect": "`askEventDocAiAttachmentsValidate`, `askEventDocAiProcessSend` or `chatMessagesToAiMessages`."
+        },
+        {
+          "id": "event-doc-ai-chat-file-handlers",
+          "title": "`defineEventDocAi` registers two more websocket handlers",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`defineEventDocAi` registers two more websocket handlers, `ChatFileUpload` and `ChatFileDownload`.",
+          "upgradePath": "An app that swaps the chat handlers for its own must handle `ChatFileUpload` and `ChatFileDownload` too. An app that uses the handlers `defineEventDocAi` registers has nothing to do.",
+          "detect": "Chat websocket handlers written by the app in place of the ones `defineEventDocAi` registers."
+        },
+        {
+          "id": "event-doc-ai-chat-upload-content-security-policy",
+          "title": "The page must be allowed to upload to the chat blobs drive",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "The browser now uploads a chat's files straight to the chat blobs drive, so the page's content security policy must let it upload there as well as fetch from it.",
+          "upgradePath": "If the app sets a content security policy on the page, let it upload to the chat blobs drive as well as fetch from it.",
+          "detect": "A content security policy on the page that hosts an event doc AI chat."
+        },
+        {
+          "id": "event-doc-ai-file-tools",
+          "title": "Every event doc AI chat gets five tools for reading its files",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "Every event doc AI chat is given five more tools, `grep`, `readPages`, `viewImage`, `viewPages` and `readWholeFile`, which read the files attached to the chat. `defineEventDocAi` declares an inline function for each (`${storeName}AiChatFileGrep`, `${storeName}AiChatFileReadPages`, `${storeName}AiChatFileViewImage`, `${storeName}AiChatFileViewPages`, `${storeName}AiChatFileReadWholeFile`). A chat with a tool of its own under one of those names now clashes, and nothing checks for it. The tools are not offered through `defineMcpEventDocAiToolset`.",
+          "upgradePath": "Rename any tool of your own called `grep`, `readPages`, `viewImage`, `viewPages` or `readWholeFile` on a chat built with `defineEventDocAi`.",
+          "detect": "A tool named `grep`, `readPages`, `viewImage`, `viewPages` or `readWholeFile` in the tools given to `defineEventDocAi`."
+        },
+        {
+          "id": "event-doc-ai-send-message-uses-staged-files",
+          "title": "`askEventDocAiSendMessage` sends the files staged in state",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocAiSendMessage(message, attachments?)` is now `askEventDocAiSendMessage(message)`. The files it sends are the ones staged with the new `askEventDocAiStageFile` (or `askEventDocAiStageFiles` for several), which uploads a picked file into the chat. `EventDocAiState` gains the required `stagedFiles`, and `SetActiveChat` empties it when the chat changes.",
+          "upgradePath": "Drop the second argument from every `askEventDocAiSendMessage` call and stage the files first with `askEventDocAiStageFile` or `askEventDocAiStageFiles`. Build the state with `createInitialEventDocAiState` so `stagedFiles` is set; a hand-built `EventDocAiState` needs `stagedFiles: []`.",
+          "detect": "`askEventDocAiSendMessage` called with two arguments, or an `EventDocAiState` object literal."
+        },
+        {
+          "id": "web-react-callbacks-not-called-during-render",
+          "title": "The function `useEffectCallback` and `useFastCallback` return must not be called during render",
+          "impact": "api",
+          "packages": ["@qpqjs/web-react"],
+          "description": "The function `useEffectCallback` and `useFastCallback` return must no longer be called while a component renders. It now switches to the newest callback when the render commits (it is built on the new `useEventHandler`), so a call made during render runs the callback from the last committed render. Calls from event handlers, effects, timers and subscriptions are unchanged. `useQpqAreaBinding` gains `getSnapshot` for reading during render.",
+          "upgradePath": "Find every place the function returned by `useEffectCallback` or `useFastCallback` is called in a component body and call the plain function there instead. Where `getCurrentState` from `useQpqAreaBinding` is read during render, pass `getSnapshot` to `useSyncExternalStore` and keep `getCurrentState` for stories, events and effects.",
+          "detect": "`useEffectCallback`, `useFastCallback`, or `getCurrentState` from `useQpqAreaBinding`.",
+          "verify": "No function returned by those hooks is called in a component body. The type check does not catch this."
+        },
+        {
+          "id": "ai-tool-typed-responses",
+          "title": "An AI tool can answer with a typed response, including files for the model to look at",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-aws"],
+          "description": "An AI tool's executor can answer with a typed response: `buildAiToolTextResponse(text)`, `buildAiToolObjectResponse(object)` or `buildAiToolMediaResponse(files, text?)`, which shows the model files kept on a drive (an image to look at, say). An executor that returns a bare value works as it always did."
+        },
+        {
+          "id": "bedrock-document-name-cleaned",
+          "title": "A file's name is cleaned before Bedrock sees it",
+          "impact": "none",
+          "packages": ["@qpqjs/actionprocessor-aws"],
+          "description": "Fix: Bedrock fails a whole request over a document name holding anything but letters, digits, spaces, hyphens and brackets, or a run of spaces, so a file named `A & B.pdf` made the prompt fail. Each run of refused characters is now one space."
+        },
+        {
+          "id": "dependency-upgrades-multer-ws-minimatch",
+          "title": "Dependency upgrades: multer 2, ws and minimatch",
+          "impact": "none",
+          "packages": ["@qpqjs/dev-server", "@qpqjs/eslint-config"],
+          "description": "The dev server moves to `multer` 2.5.0 and `ws` 8.23.1, and the lint config to `minimatch` 11. Each upgrade sits on new tests of how the packages use the dependency."
+        },
+        {
+          "id": "email-receiving-at-the-site-root",
+          "title": "Email can be received at the site root",
+          "impact": "none",
+          "packages": ["@qpqjs/webserver", "@qpqjs/deploy-aws", "@qpqjs/dev-server"],
+          "description": "`defineEmailReceivingDomain` takes `receiveAtRoot`, which routes mail for the site root itself (`someone@example.com`) to the mail provider, and `defineEmailReceiver` takes `rootAddresses`, the names it takes there (`['support', 'help']`). The root is matched address by address: a root address no receiver names is refused. A receiver now marks each message's content as sensitive in its own log, and the dev server delivers a local send to a receiver's address.",
+          "upgradePath": "Nothing to change. Turning `receiveAtRoot` on for an app that is already deployed changes its bootstrap stack, which has to be deployed again."
+        },
+        {
+          "id": "event-doc-ai-app-state",
+          "title": "An app can keep its own state beside the event doc AI chat",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "`EventDocAiState` takes an optional `appState`, so an app that builds on the chat can keep state of its own in the same runtime. `createInitialEventDocAiState(initialAppState)` seeds it, `createEventDocAiAppReducer(appReducer, initialAppState)` reduces the chat's effects as the chat does and offers any other effect to the app's reducer, and `askEventDocAiAppStateRead` reads it from a story. The chat never reads `appState`."
+        },
+        {
+          "id": "event-doc-ai-chat-file-add-from-server",
+          "title": "A file can be added to an event doc AI chat from the server",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocAiChatFileAdd` adds a file to a chat from the server, for a tool that fetches one on the assistant's behalf. The file becomes one of the chat's own files, as if the user had uploaded it."
+        },
+        {
+          "id": "event-doc-ai-chat-list-reads-every-page",
+          "title": "The event doc AI chat list reads every page",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "Fix: the list of a document's chats stopped at the first page of results, so a document with many chats was missing some. It now reads every page."
+        },
+        {
+          "id": "event-doc-ai-continue-function-renamed",
+          "title": "The event doc AI continuation function has a shorter name",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "The continuation service function `defineEventDocAi` declares is now named `${storeName}AiContinue`. It was `${storeName}AiChatContinue`. The shorter name leaves more room under the platform's limit on a deployed function's name (64 characters on AWS Lambda), which a long application, service or store name could go over.",
+          "upgradePath": "Nothing to change. On the next deploy the old function is removed and the new one created; a chat turn that hands itself on while that deploy is in progress can fail once and is sent again by the user."
+        },
+        {
+          "id": "event-doc-ai-files-described-not-sent",
+          "title": "A file attached to an event doc AI chat message is no longer sent to the model",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "A file attached to an event doc AI chat message is no longer sent to the model. The model gets an `<attachments>` block ahead of the message's words, listing each file's id, name, type, pages and size, and none of its contents, and reads what it needs with the chat's file tools. A PDF's or text file's text is read out when the message is sent and saved beside the file as `pages.json`. Every chat's system prompt gains a paragraph on files, after the one on naming the chat.",
+          "upgradePath": "Nothing to change. The system prompt changes once, so the prompt cache is rebuilt on the first turn after upgrading."
+        },
+        {
+          "id": "file-copy-pdf-pages",
+          "title": "`askFileCopyPdfPages` copies pages out of a PDF",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-node"],
+          "description": "The new `askFileCopyPdfPages` copies a run of pages out of a PDF on a storage drive into a new PDF on the same drive, with their layout, pictures and text. The PDF they come from is not changed."
+        },
+        {
+          "id": "file-extract-text",
+          "title": "`askFileExtractText` reads a file's text page by page",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-node"],
+          "description": "The new `askFileExtractText` reads the text out of a file on a storage drive and returns it page by page. A PDF answers its own pages, each with its lines and where they sit on the page; a text file is cut into pages of 200 lines. It runs the same on AWS and the dev server."
+        },
+        {
+          "id": "stored-mailboxes",
+          "title": "Stored mailboxes at the site root",
+          "impact": "none",
+          "packages": ["@qpqjs/features", "@qpqjs/web-admin"],
+          "description": "The new `defineMailboxes` declares stored mailboxes: each one receives mail at the addresses it names on the site root and keeps every message, to be read later through routes behind a login. Nothing is forwarded and no handler is written. A mailbox keeps only mail sent to one of its own addresses. The admin console can read them."
+        },
+        {
+          "id": "upgrade-skill-in-new-apps",
+          "title": "New apps come with a Claude skill that upgrades quidproquo one release at a time",
+          "impact": "none",
+          "packages": ["create-qpq-app"],
+          "description": "An app made with `create-qpq-app` now has a Claude Code skill, `/upgradeqpq`, at `.claude/skills/upgradeqpq/SKILL.md`. It reads the published list of changes for every release and takes the app from the release it is on to a newer one, one release at a time: install the release, apply its recorded changes to the app's code, run the app's checks, commit, and stop where a deploy or a decision is needed. `/upgradeqpq plan` lists what an upgrade would involve without changing anything.\n\nA new app also pins its quidproquo packages with `~` (patches only) where it used to pin the exact version, because a quidproquo minor can break the API.",
+          "upgradePath": "Nothing to change. To add the skill to an app that already exists, copy `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` from the quidproquo repo to the same `.claude/skills/upgradeqpq/` path in the app. If the app's `package.json` uses `^` for `quidproquo` or `@qpqjs/*`, change it to `~`."
+        },
+        {
+          "id": "user-directory-email-sender",
+          "title": "A user directory can send its own emails through a function",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/webserver", "@qpqjs/actionprocessor-aws", "@qpqjs/deploy-aws", "@qpqjs/dev-server"],
+          "description": "`defineUserDirectory` and `defineAuthSystem` take a new `emailSender` option: a story function that is handed each code the directory would have emailed (password reset, email verification, new account, sign up confirmation, sign in code) and sends the email itself. The directory sends nothing, so codes can go out through the app's own mail provider, in its own layout, from its own address. The code is marked as redacted in the function's log. It cannot be combined with `emailTemplates`.",
+          "upgradePath": "Nothing to change. To use it, set `emailSender` to a function that takes a `UserDirectoryEmailSendEvent`."
+        },
+        {
+          "id": "web-react-on-init-instance-name",
+          "title": "A runtime's `onInit` is told its instance name",
+          "impact": "none",
+          "packages": ["@qpqjs/web-react"],
+          "description": "A runtime definition's `onInit` can take the name of the instance it is starting, so one definition used for several instances can load the right data for each. An `onInit` that takes no argument is unchanged."
+        },
+        {
+          "id": "web-react-use-event-handler-and-smart-memo",
+          "title": "`useEventHandler` and `smartMemo` in web-react",
+          "impact": "none",
+          "packages": ["@qpqjs/web-react"],
+          "description": "`useEventHandler` returns one stable function that always runs the newest callback, for event handlers, effects, timers and subscriptions. `smartMemo` is `React.memo` plus stable wrappers for a component's event handler props (by default every function prop named `on` followed by a capital letter), so a parent that passes a new handler on every render no longer defeats the memo. `useQpqAreaBinding` gains `getSnapshot` for reading state during render."
+        }
+      ]
+    },
+    {
       "version": "0.12.0",
       "date": "2026-11-30",
       "changes": [

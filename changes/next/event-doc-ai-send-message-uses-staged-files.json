@@ -1,9 +1,0 @@
-{
-  "id": "event-doc-ai-send-message-uses-staged-files",
-  "title": "`askEventDocAiSendMessage` sends the files staged in state",
-  "impact": "api",
-  "packages": ["@qpqjs/features"],
-  "description": "`askEventDocAiSendMessage(message, attachments?)` is now `askEventDocAiSendMessage(message)`. The files it sends are the ones staged with the new `askEventDocAiStageFile` (or `askEventDocAiStageFiles` for several), which uploads a picked file into the chat. `EventDocAiState` gains the required `stagedFiles`, and `SetActiveChat` empties it when the chat changes.",
-  "upgradePath": "Drop the second argument from every `askEventDocAiSendMessage` call and stage the files first with `askEventDocAiStageFile` or `askEventDocAiStageFiles`. Build the state with `createInitialEventDocAiState` so `stagedFiles` is set; a hand-built `EventDocAiState` needs `stagedFiles: []`.",
-  "detect": "`askEventDocAiSendMessage` called with two arguments, or an `EventDocAiState` object literal."
-}

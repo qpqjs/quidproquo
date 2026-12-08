@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/webserver",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Routes, apis and web services on top of quidproquo core.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -53,11 +53,11 @@
   },
   "homepage": "https://quidproquojs.com",
   "dependencies": {
-    "@qpqjs/core": "0.12.0"
+    "@qpqjs/core": "0.13.0"
   },
   "devDependencies": {
-    "@qpqjs/testing": "0.12.0",
-    "@qpqjs/tsconfig": "0.12.0",
+    "@qpqjs/testing": "0.13.0",
+    "@qpqjs/tsconfig": "0.13.0",
     "typescript": "^5.8.2"
   },
   "engines": {

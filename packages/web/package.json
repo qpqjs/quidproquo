@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/web",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Browser-side helpers for talking to a quidproquo backend.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -51,13 +51,13 @@
   },
   "homepage": "https://quidproquojs.com",
   "devDependencies": {
-    "@qpqjs/testing": "0.12.0",
-    "@qpqjs/tsconfig": "0.12.0",
+    "@qpqjs/testing": "0.13.0",
+    "@qpqjs/tsconfig": "0.13.0",
     "typescript": "^5.8.2"
   },
   "dependencies": {
-    "@qpqjs/core": "0.12.0",
-    "@qpqjs/webserver": "0.12.0"
+    "@qpqjs/core": "0.13.0",
+    "@qpqjs/webserver": "0.13.0"
   },
   "engines": {
     "node": ">=24"

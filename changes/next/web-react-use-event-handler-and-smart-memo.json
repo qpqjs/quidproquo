@@ -1,7 +1,0 @@
-{
-  "id": "web-react-use-event-handler-and-smart-memo",
-  "title": "`useEventHandler` and `smartMemo` in web-react",
-  "impact": "none",
-  "packages": ["@qpqjs/web-react"],
-  "description": "`useEventHandler` returns one stable function that always runs the newest callback, for event handlers, effects, timers and subscriptions. `smartMemo` is `React.memo` plus stable wrappers for a component's event handler props (by default every function prop named `on` followed by a capital letter), so a parent that passes a new handler on every render no longer defeats the memo. `useQpqAreaBinding` gains `getSnapshot` for reading state during render."
-}

@@ -1,9 +1,0 @@
-{
-  "id": "event-doc-ai-attachments-validate-removed",
-  "title": "`askEventDocAiAttachmentsValidate` is removed and two helpers take new arguments",
-  "impact": "api",
-  "packages": ["@qpqjs/features"],
-  "description": "`askEventDocAiAttachmentsValidate` is removed. `askEventDocAiProcessSend` takes its attachments as `EventDocAiChatFileRef[]` (it took `EventDocAiAttachment[]`), and `chatMessagesToAiMessages(messages, docStorageDrive, docId, scope?)` is now `chatMessagesToAiMessages(messages)`.",
-  "upgradePath": "Remove calls to `askEventDocAiAttachmentsValidate`: a send now refuses a file id that was not uploaded into the chat. Pass `{ fileId }` references to `askEventDocAiProcessSend`, and call `chatMessagesToAiMessages` with the messages alone.",
-  "detect": "`askEventDocAiAttachmentsValidate`, `askEventDocAiProcessSend` or `chatMessagesToAiMessages`."
-}

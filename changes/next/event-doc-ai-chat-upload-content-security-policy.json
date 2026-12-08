@@ -1,9 +1,0 @@
-{
-  "id": "event-doc-ai-chat-upload-content-security-policy",
-  "title": "The page must be allowed to upload to the chat blobs drive",
-  "impact": "api",
-  "packages": ["@qpqjs/features"],
-  "description": "The browser now uploads a chat's files straight to the chat blobs drive, so the page's content security policy must let it upload there as well as fetch from it.",
-  "upgradePath": "If the app sets a content security policy on the page, let it upload to the chat blobs drive as well as fetch from it.",
-  "detect": "A content security policy on the page that hosts an event doc AI chat."
-}

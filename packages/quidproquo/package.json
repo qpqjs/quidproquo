@@ -1,6 +1,6 @@
 {
   "name": "quidproquo",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Build web applications out of pure functions.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -55,11 +55,11 @@
   "homepage": "https://quidproquojs.com",
   "devDependencies": {
     "typescript": "^5.8.2",
-    "@qpqjs/tsconfig": "0.12.0"
+    "@qpqjs/tsconfig": "0.13.0"
   },
   "dependencies": {
-    "@qpqjs/core": "0.12.0",
-    "@qpqjs/webserver": "0.12.0"
+    "@qpqjs/core": "0.13.0",
+    "@qpqjs/webserver": "0.13.0"
   },
   "engines": {
     "node": ">=24"

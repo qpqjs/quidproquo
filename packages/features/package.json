@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/features",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Ready-made features for quidproquo apps: admin, tenants, event docs and more.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -52,13 +52,13 @@
   },
   "homepage": "https://quidproquojs.com",
   "dependencies": {
-    "@qpqjs/core": "0.12.0",
-    "@qpqjs/webserver": "0.12.0",
+    "@qpqjs/core": "0.13.0",
+    "@qpqjs/webserver": "0.13.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@qpqjs/testing": "0.12.0",
-    "@qpqjs/tsconfig": "0.12.0",
+    "@qpqjs/testing": "0.13.0",
+    "@qpqjs/tsconfig": "0.13.0",
     "typescript": "^5.8.2"
   },
   "engines": {
