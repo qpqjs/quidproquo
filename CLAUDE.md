@@ -36,7 +36,9 @@ npm run format
 
 ### Publishing
 
-Releases normally go through the `release` GitHub Actions workflow (`.github/workflows/release.yml`), run by hand on main with a patch/minor/major choice: `gh workflow run release.yml -f level=minor`. On 0.x, anything breaking is a minor bump, and a patch is refused while `breaking-changes.md` has bullets under `## vNext`. `npm run go` is the local fallback (patch only).
+Releases normally go through the `release` GitHub Actions workflow (`.github/workflows/release.yml`), run by hand on main with a patch/minor/major choice: `gh workflow run release.yml -f level=minor`. A patch is for a release where nothing breaks, a minor for one where code written against the last release has to change, and a major for one where stored data or deployed resources change (on 0.x that also goes out as a minor). The unreleased changes in `changes/next` decide the smallest level allowed, and the workflow refuses anything lower. `npm run go` is the local fallback (patch only).
+
+Every change someone using the packages would notice is recorded as a file in `changes/next/` (`changes/README.md` explains the fields, `/commit` writes them, `npm run check:changes` checks them). The release moves them into `changes/changes.json` under the new version and builds the GitHub release notes from them. `breaking-changes.md` and `CHANGELOG.md` are the record for releases up to 0.12.0 and are no longer written to.
 
 ```bash
 # Version bump, build, and publish all packages (local fallback)

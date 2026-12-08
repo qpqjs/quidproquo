@@ -5,7 +5,7 @@ What changed in each release of the quidproquo packages, and what an app on the 
 ## Files
 
 - `changes.json`: every released version, newest first, each with its changes. This file only grows.
-- `next/<id>.json`: one file for each change that is not released yet. Together they are what the next release will carry. At release they are moved into `changes.json` under the new version.
+- `next/<id>.json`: one file for each change that is not released yet. Together they are what the next release will carry. At release they are moved into `changes.json` under the new version. Their impacts decide the smallest version bump the release may be: a patch when all are `none`, a minor when any is `api`, a major when any is `data` (a minor while the version is 0.x).
 - `change.schema.json`: the shape of one change.
 - `changes.schema.json`: the shape of `changes.json`.
 
