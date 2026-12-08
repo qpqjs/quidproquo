@@ -1,0 +1,7 @@
+{
+  "id": "event-doc-ai-chat-file-add-from-server",
+  "title": "A file can be added to an event doc AI chat from the server",
+  "impact": "none",
+  "packages": ["@qpqjs/features"],
+  "description": "`askEventDocAiChatFileAdd` adds a file to a chat from the server, for a tool that fetches one on the assistant's behalf. The file becomes one of the chat's own files, as if the user had uploaded it."
+}

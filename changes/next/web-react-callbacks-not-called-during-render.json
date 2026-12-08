@@ -1,0 +1,10 @@
+{
+  "id": "web-react-callbacks-not-called-during-render",
+  "title": "The function `useEffectCallback` and `useFastCallback` return must not be called during render",
+  "impact": "api",
+  "packages": ["@qpqjs/web-react"],
+  "description": "The function `useEffectCallback` and `useFastCallback` return must no longer be called while a component renders. It now switches to the newest callback when the render commits (it is built on the new `useEventHandler`), so a call made during render runs the callback from the last committed render. Calls from event handlers, effects, timers and subscriptions are unchanged. `useQpqAreaBinding` gains `getSnapshot` for reading during render.",
+  "upgradePath": "Find every place the function returned by `useEffectCallback` or `useFastCallback` is called in a component body and call the plain function there instead. Where `getCurrentState` from `useQpqAreaBinding` is read during render, pass `getSnapshot` to `useSyncExternalStore` and keep `getCurrentState` for stories, events and effects.",
+  "detect": "`useEffectCallback`, `useFastCallback`, or `getCurrentState` from `useQpqAreaBinding`.",
+  "verify": "No function returned by those hooks is called in a component body. The type check does not catch this."
+}

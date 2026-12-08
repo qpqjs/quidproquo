@@ -1,0 +1,315 @@
+{
+  "releases": [
+    {
+      "version": "0.12.0",
+      "date": "2026-11-30",
+      "changes": [
+        {
+          "id": "dns-resources-named-after-their-root",
+          "title": "Every root domain's resources are named after the root",
+          "impact": "data",
+          "packages": ["@qpqjs/webserver", "@qpqjs/deploy-aws"],
+          "description": "`defineDns`: every root domain's resources are now named after the root, so the root list can be reordered and its first root removed without a resource moving to another CloudFormation logical id. The first root's resources used to be deployed under unsuffixed ids. Without the new `legacyUnsuffixedRootDomain` option, an app first deployed before this version fails its deploy and rolls back, trying to create api domains, records and email identities that already exist. `domainScopedId` no longer returns the bare id for the primary root.",
+          "upgradePath": "An app first deployed before this version must set `legacyUnsuffixedRootDomain` to the root that was first in its list, in every `defineDns` it declares (the bootstrap config and each service), before deploying this version: `defineDns(roots, { legacyUnsuffixedRootDomain: 'example.com' })`. An app deployed for the first time on this version must not set it. The option will be removed in version 1.",
+          "needsDecision": true
+        },
+        {
+          "id": "email-sender-construct-id",
+          "title": "The email sender construct's id no longer contains the primary root",
+          "impact": "data",
+          "packages": ["@qpqjs/deploy-aws"],
+          "description": "The email sender construct's id no longer contains the primary root. It is `EmailSender`, or `EmailSender<root>` for an app with `legacyUnsuffixedRootDomain`.",
+          "upgradePath": "An app with `legacyUnsuffixedRootDomain` has to keep that option for as long as it declares an email sender, even after the root itself has left the list."
+        }
+      ]
+    },
+    {
+      "version": "0.11.0",
+      "date": "2026-11-25",
+      "changes": [
+        {
+          "id": "event-doc-ai-chat-messages-as-rows",
+          "title": "Event doc AI chats are stored as rows, and every existing chat is lost",
+          "impact": "data",
+          "packages": ["@qpqjs/features"],
+          "description": "An event doc AI chat is no longer saved as one file. Its messages are rows in a new store (`${storeName}AiChatRows`, one row per piece of a message), with the content of any row over 64 KB kept on a new drive (`${storeName}aichatblobs`), one file per row. Every existing chat is lost: nothing is migrated, and the chat list moves to a new store (`${storeName}AiChatList`) that starts empty. The old chat list store and chat drive (`${storeName}AiChats`) stay declared, unused and marked `deleteOnRemove`, and a later release stops declaring them, which deletes them and the old chat files.",
+          "upgradePath": "Tell users their existing chats will be gone. Deploy this release to every environment before upgrading to the release that stops declaring the old store and drive."
+        },
+        {
+          "id": "event-doc-ai-chat-history-in-pages",
+          "title": "The `ChatHistory` request answers one page of rows",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "The `ChatHistory` websocket request answers `{ rows, hasMore }`, one page of `EventDocAiChatRow`s (up to 50 rows and about 100 KB), and takes an optional `before` row id. It used to answer every message. `askEventDocAiChatHistoryRequest` returns that page; `askEventDocAiSelectChat` loads every page. A finished reply is no longer dispatched as `AppendChatMessage`: the new `FinalizeStream` effect turns the reply the browser streamed into a finalized message. A stream part over 100 KB is not forwarded while the reply streams; the chat is reloaded when the send ends. There is a new `ChatRowContent` request and handler (`onChatRowContent`) for the link to the content of one row held on the drive.",
+          "upgradePath": "Read chat history through `askEventDocAiSelectChat`, or page through `askEventDocAiChatHistoryRequest` yourself. The browser and the service must run the same version: reload open tabs after deploying."
+        },
+        {
+          "id": "event-doc-ai-state-chat-rows",
+          "title": "`EventDocAiState` gains `chatRows` and `isHistoryStale`",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`EventDocAiState` gains the required `chatRows` and `isHistoryStale`; `chatMessages` is unchanged and is always the rows grouped into messages. `AppendStreamChunk` and `ClearStream` payloads take an optional `chatId`, and a part of a reply for a chat that is not open is dropped.",
+          "upgradePath": "Build the state with `createInitialEventDocAiState`."
+        },
+        {
+          "id": "event-doc-ai-chat-history-helpers-removed",
+          "title": "The event doc AI chat history file helpers are removed",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocAiChatHistoryLoad`, `askEventDocAiChatHistorySave`, `eventDocAiChatHistoryPath`, `EventDocAiChatHistoryFile`, `eventDocAiChatDriveName` and `EVENT_DOC_AI_CHAT_DRIVE_GLOBAL` are removed.",
+          "upgradePath": "Use `askEventDocAiChatMessagesLoad(docId, chatId)` and `askEventDocAiChatMessagesAppend(docId, chatId, messages)`. Append takes only the new messages, not the whole chat."
+        },
+        {
+          "id": "event-doc-ai-chat-blobs-content-security-policy",
+          "title": "The page must be allowed to fetch from the chat blobs drive",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "Row content too big for a row is downloaded by the browser from the chat blobs drive.",
+          "upgradePath": "Let the page's content security policy fetch from the chat blobs drive."
+        },
+        {
+          "id": "event-doc-ai-chats-name-themselves",
+          "title": "An event doc AI chat names itself",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`defineEventDocAi` gives every chat a `setChatName` tool (declared with its own inline function, `${storeName}AiSetChatName`) and adds a short paragraph to the end of the system prompt telling the model to name the chat on the first message and rename it when the subject clearly changes. The system prompt therefore changes once, which drops any prompt cache built on the old one, and a turn that renames the chat takes one more model step. The tool call shows in the chat like any other.",
+          "upgradePath": "Do not give a chat a tool of its own named `setChatName`: nothing checks for the clash."
+        },
+        {
+          "id": "websocket-send-too-large",
+          "title": "A websocket message over 128 KB fails with `TooLarge`",
+          "impact": "api",
+          "packages": ["@qpqjs/webserver", "@qpqjs/dev-server"],
+          "description": "`askWebsocketSendMessage` gains the error type `TooLarge`, returned for a message over 128 KB. The dev server now refuses such a message the same way the deployed runtime always has. A websocket send that fails for a reason other than a closed connection is now logged as a warning where it used to be dropped silently.",
+          "upgradePath": "A send that only worked locally now fails locally too: keep websocket messages under 128 KB, and handle `TooLarge` where a message can be large."
+        },
+        {
+          "id": "service-request-timeout",
+          "title": "`askServiceRequest` can time out",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askServiceRequest` takes an optional fourth argument, `{ timeoutMs }`, and fails with its new `Timeout` error type when no response arrives in time. The event doc AI chat's list, create, history and row content requests use 30 seconds; a send has no limit.",
+          "upgradePath": "Handle the `Timeout` error type where a chat request's failure is shown to the user."
+        },
+        {
+          "id": "delete-on-remove",
+          "title": "A drive or store that leaves the config is deleted with everything in it",
+          "impact": "data",
+          "packages": ["@qpqjs/core", "@qpqjs/config-aws", "@qpqjs/deploy-aws"],
+          "description": "`defineStorageDrive` and `defineKeyValueStore`: a drive or store that leaves the config is now deleted with everything in it unless something says to keep it. It used to be kept. The new `deleteOnRemove` option decides for one drive or store; without it the deployment's `defineAwsDataStoreRemovalPolicy` decides; with neither it is deleted. Removing, renaming or replacing one, or tearing down its service, all count. The first deploy changes every unmarked bucket and table to delete on removal, adds the function that empties each bucket, and turns each table's deletion protection off. User directories, keys, secrets and graph databases still default to kept.",
+          "upgradePath": "Before deploying this version, set `deleteOnRemove: false` on every drive and store whose data must be kept, or declare `defineAwsDataStoreRemovalPolicy(AwsDataStoreRemovalPolicy.retain)` in the service.",
+          "needsDecision": true
+        },
+        {
+          "id": "event-doc-stores-deleted-on-removal",
+          "title": "An event doc collection's rebuildable stores are deleted when they leave the config",
+          "impact": "data",
+          "packages": ["@qpqjs/features"],
+          "description": "An event doc collection's lists store (`${storeName}Lists`), snapshots store (`${storeName}Snap`) and legacy summary store (the bare `${storeName}`) are now deleted with their rows when they leave the config. They hold only what the events can rebuild. The first deploy switches the three tables to delete on removal and turns their deletion protection off. Renaming a collection's store name, or tearing down its service, deletes them. The events store and the blob drive take the collection's new `deleteOnRemove` option (`defineEventDoc`, `defineTenantedEventDoc` and `defineEventDocSummary` all accept it); without it they follow the rule for every drive and store.",
+          "upgradePath": "Declare a retain policy or set the collection's `deleteOnRemove` for the events store and blob drive, or they too are deleted on removal. Reproject after anything deletes the lists store. The legacy summary store is still what a rebuild from the old summary tables reads, so run that rebuild before anything removes it.",
+          "needsDecision": true
+        },
+        {
+          "id": "ai-stream-reasoning-blocks",
+          "title": "Each reasoning block stays its own part in AI streams",
+          "impact": "none",
+          "packages": ["@qpqjs/actionprocessor-aws"],
+          "description": "Fix: when the model streamed more than one reasoning block, they were merged into one part, which lost a block's signature and made the next turn fail. Each block is now its own part."
+        }
+      ]
+    },
+    {
+      "version": "0.10.0",
+      "date": "2026-11-23",
+      "changes": [
+        {
+          "id": "queue-max-tries-default",
+          "title": "Queues try a message five times by default",
+          "impact": "api",
+          "packages": ["@qpqjs/core"],
+          "description": "`defineQueue`: `maxTries` now defaults to 5 (was 1). A try is used up when a handler fails and also when the provider receives a message but cannot run the consumer (one capped with `maxConcurrentExecutions` that is already busy), so with a single try a message could go to the dead letter queue without its handler ever running. A handler on a queue that does not set `maxTries` may now run up to 5 times for one message, `ttRetryInSeconds` apart. The framework's own migrations, seeds and event doc AI chat queues keep a single try.",
+          "upgradePath": "Make every queue handler safe to repeat, or pass `maxTries: 1` to keep the old behaviour."
+        },
+        {
+          "id": "event-doc-ai-authorise-doc-id",
+          "title": "A chat's authoriser is told which document it is on",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocAiAuthorise(action, docId)` takes the document the chat is opened on as a required second argument, and a collection's `authorise` inline function now receives it as `docId` for a websocket chat (`EventDocAuthoriseInput.docId`). `askEventDocAuthorise` gains an optional fourth argument for it.",
+          "upgradePath": "Pass the document id as the second argument to `askEventDocAiAuthorise`."
+        },
+        {
+          "id": "websocket-authenticator-session-user",
+          "title": "A websocket authenticator can name a session user",
+          "impact": "none",
+          "packages": ["@qpqjs/features", "@qpqjs/actionprocessor-node"],
+          "description": "A websocket authenticator can name the session's user, and the node processor answers the session user action on server runtimes only."
+        }
+      ]
+    },
+    {
+      "version": "0.9.1",
+      "date": "2026-11-17",
+      "changes": [
+        {
+          "id": "crypto-sign-base64-messages",
+          "title": "Crypto sign and verify take a base64 message",
+          "impact": "none",
+          "packages": ["@qpqjs/core"],
+          "description": "Crypto sign and verify take a base64 message encoding, so binary data can be signed and verified."
+        },
+        {
+          "id": "eslint-constant-file-names",
+          "title": "Constant files may keep the exact SCREAMING name",
+          "impact": "none",
+          "packages": ["@qpqjs/eslint-config"],
+          "description": "The lint rule that matches a file's name to its export accepts a constant's file named exactly after the constant (`MAX_ITEMS.ts`)."
+        }
+      ]
+    },
+    {
+      "version": "0.9.0",
+      "date": "2026-11-16",
+      "changes": [
+        {
+          "id": "event-doc-summaries-in-the-lists-store",
+          "title": "Event doc summaries move to the shared lists store",
+          "impact": "data",
+          "packages": ["@qpqjs/features"],
+          "description": "An event doc collection's summaries now live in a new lists store (`${storeName}Lists`, pk `viewName#type`, sk `id`, the summary nested under `state`), written and read by the same code as every other list view. `defineEventDocSummary` declares it beside the events and snapshots stores. The store under the bare name stays declared and is no longer read or written, so after deploying, every existing document is missing from lists and lookups by id or code until it is reprojected.",
+          "upgradePath": "After deploying, reproject every existing document (`askEventDocReprojectHead`, or the rebuild on the admin config screen). Do not create by code (`askEventDocGetByCodeOrCreate`) until that has run, or it creates a second document with the same code."
+        },
+        {
+          "id": "event-doc-list-config-list-view",
+          "title": "`EventDocListConfig` requires `listView`",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`EventDocListConfig` gains a required field, `listView` (the list view a list reads, `''` for the summary). `EventDocListState.items` is now `EventDocListRow[]`, a row of whichever view the list reads: a summary list's rows are still summaries.",
+          "upgradePath": "A host that builds the config sets `listView`. A host that needs its rows typed casts them or checks `listView`."
+        },
+        {
+          "id": "event-doc-reproject-head-empty-document",
+          "title": "`askEventDocReprojectHead` on a document with no events removes its list view rows",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocReprojectHead(modelId)` on a document with no events now removes its list view rows, where it did nothing. It also takes an optional second argument, the registered functions name to project with.",
+          "upgradePath": "Nothing to change unless something relies on the rows of an empty document staying in place."
+        },
+        {
+          "id": "event-doc-reproject-queue",
+          "title": "Each event doc collection deploys a reproject queue",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`defineEventDocSummary` now also declares a reproject queue per store (`${storeName}Reproj`), so each event doc collection deploys one more queue. With an `owner`, the queue is declared for the owner's module only.",
+          "upgradePath": "A config that passes an `owner` must name its module first (`defineModule`, usually through `defineApplicationModule`)."
+        },
+        {
+          "id": "event-doc-summary-view-write-removed",
+          "title": "`askEventDocSummaryViewWrite` is removed",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocSummaryViewWrite(modelId, view)` is removed.",
+          "upgradePath": "Use `askEventDocListViewWrite(modelId, EVENT_DOC_SUMMARY_VIEW, eventId, view, options?)`."
+        },
+        {
+          "id": "event-doc-delete-removed",
+          "title": "`askEventDocDelete` is removed",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocDelete(id)` is removed.",
+          "upgradePath": "Use `askEventDocListViewsDelete(id)`, which deletes the summary row and every declared list view's row."
+        },
+        {
+          "id": "event-doc-summary-refold-removed",
+          "title": "`askEventDocSummaryRefold` is removed",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`askEventDocSummaryRefold` is removed. The summary is refolded by the same call as every list view. `askEventDocAppendRefold(modelId, events)` takes a third argument, `trusted` (whether the events passed the append gate).",
+          "upgradePath": "Use `askEventDocListViewRefold(modelId, EVENT_DOC_SUMMARY_VIEW, appendedEvents, trusted)`, and pass `trusted` to `askEventDocAppendRefold`."
+        },
+        {
+          "id": "event-doc-summary-base-view-fields",
+          "title": "The summary view gains the base fields every view carries",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "The summary is now an ordinary view, declared for every doc type at every version, so `EventDocSummaryView` (and `EventDocSummary`) gain the base fields every view carries: `schemaVersion`, `documentVersion`, `status`, and the optional `deletedBy` and `recentClientMessageIds`. Nothing is removed. An unfolded summary now has an empty `id`, `code` and `name` where it had `NO_INIT`.",
+          "upgradePath": "A hand-built summary must set the new fields: spread `createEventDocSummarySeed()`. Replace any check for `NO_INIT` with a check for an empty value."
+        },
+        {
+          "id": "event-doc-summary-reducer-removed",
+          "title": "`applyEventDocSummaryEvent` and the summary state updaters are removed",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`applyEventDocSummaryEvent` is removed, along with the summary state updaters `setSummaryCode`, `setSummaryName`, `deleteSummary` and `restoreSummary` (the base reducer every view shares folds those events).",
+          "upgradePath": "Fold a summary with `foldEventDocSummary(events)`, or through a definition's `views.summary.fold` or `foldListView`."
+        },
+        {
+          "id": "event-doc-summary-fold-skips-rejected-events",
+          "title": "`foldEventDocSummary` skips the events a view can reject",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`foldEventDocSummary(events)` now skips the events a view can reject on its own (a repeated `clientMessageId`, an event below the document's schema version, an edit to a published or deleted document), where it applied every event it was given.",
+          "upgradePath": "Nothing to change unless something relied on every event being applied."
+        },
+        {
+          "id": "event-doc-store-lists-store-name",
+          "title": "`EventDocStore` requires `listsStoreName`",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "`EventDocStore` gains a required `listsStoreName`.",
+          "upgradePath": "Build stores with `buildEventDocStore`, which derives it."
+        },
+        {
+          "id": "event-doc-names-cannot-hold-hash",
+          "title": "A doc type or view name holding `#` throws",
+          "impact": "api",
+          "packages": ["@qpqjs/features"],
+          "description": "A doc type or view name holding `#` now throws when its definition is created.",
+          "upgradePath": "Rename any doc type or view whose name holds `#`."
+        },
+        {
+          "id": "event-doc-old-snapshots-not-used",
+          "title": "Snapshots written before 0.9.0 are no longer used as a seed",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "A snapshot written before this release holds a summary with no `schemaVersion` and is no longer used as a seed, so each document is folded from the start of its log the first time it is projected."
+        },
+        {
+          "id": "event-doc-append-updates-summary",
+          "title": "Every append brings the summary row up to date",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "Every append now brings the summary row up to date before it returns, not only an append of a lifecycle event, so each append adds one read and one write of the lists store."
+        },
+        {
+          "id": "event-doc-lists-read-any-view",
+          "title": "Event doc lists can read any list view",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "An event doc list can read any list view, not only the summary."
+        },
+        {
+          "id": "event-doc-reproject-from-admin",
+          "title": "Reproject event doc list views from the admin config screen",
+          "impact": "none",
+          "packages": ["@qpqjs/features", "@qpqjs/web-admin"],
+          "description": "Event doc list views can be reprojected from the admin config screen, including a rebuild from the legacy summary tables."
+        },
+        {
+          "id": "event-doc-lists-index-newest-first",
+          "title": "The event doc lists index is named `newestFirst`",
+          "impact": "none",
+          "packages": ["@qpqjs/features"],
+          "description": "The event doc lists index is named `newestFirst`."
+        },
+        {
+          "id": "web-admin-maintenance-list-pages",
+          "title": "The admin maintenance list reads every page",
+          "impact": "none",
+          "packages": ["@qpqjs/web-admin"],
+          "description": "Fix: the maintenance list in the admin console reads every page of the list route."
+        }
+      ]
+    }
+  ]
+}

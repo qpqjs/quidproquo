@@ -1,0 +1,7 @@
+{
+  "id": "ai-tool-typed-responses",
+  "title": "An AI tool can answer with a typed response, including files for the model to look at",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-aws"],
+  "description": "An AI tool's executor can answer with a typed response: `buildAiToolTextResponse(text)`, `buildAiToolObjectResponse(object)` or `buildAiToolMediaResponse(files, text?)`, which shows the model files kept on a drive (an image to look at, say). An executor that returns a bare value works as it always did."
+}

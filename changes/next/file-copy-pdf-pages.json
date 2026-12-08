@@ -1,0 +1,7 @@
+{
+  "id": "file-copy-pdf-pages",
+  "title": "`askFileCopyPdfPages` copies pages out of a PDF",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-node"],
+  "description": "The new `askFileCopyPdfPages` copies a run of pages out of a PDF on a storage drive into a new PDF on the same drive, with their layout, pictures and text. The PDF they come from is not changed."
+}

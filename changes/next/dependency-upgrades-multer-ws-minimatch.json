@@ -1,0 +1,7 @@
+{
+  "id": "dependency-upgrades-multer-ws-minimatch",
+  "title": "Dependency upgrades: multer 2, ws and minimatch",
+  "impact": "none",
+  "packages": ["@qpqjs/dev-server", "@qpqjs/eslint-config"],
+  "description": "The dev server moves to `multer` 2.5.0 and `ws` 8.23.1, and the lint config to `minimatch` 11. Each upgrade sits on new tests of how the packages use the dependency."
+}
