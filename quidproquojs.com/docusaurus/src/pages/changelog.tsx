@@ -21,8 +21,8 @@ export default function Changelog(): ReactNode {
         <h1>Changelog</h1>
         <p className={styles.intro}>
           What changed in each release and how to upgrade to it, newest first.{current ? ` The current version is ${current.version}.` : ''} To
-          upgrade across several releases, work through them one at a time, oldest first. The same list is available as <a href={CHANGES_URL}>JSON</a>
-          .
+          upgrade across several releases, work through them one at a time, oldest first. An app made with <code>create-qpq-app</code> has a Claude
+          Code skill, <code>/upgradeqpq</code>, that does this for you. The same list is available as <a href={CHANGES_URL}>JSON</a>.
         </p>
 
         {releases.map((release) => (

@@ -17,7 +17,7 @@ describe('pinRegistryVersions', () => {
     fs.rmSync(targetDirectory, { recursive: true, force: true });
   });
 
-  it('pins the framework file: refs to its own version and leaves everything else alone', async () => {
+  it('pins the framework file: refs to patches of its own version and leaves everything else alone', async () => {
     fs.writeFileSync(
       path.join(targetDirectory, 'package.json'),
       JSON.stringify({
@@ -49,12 +49,12 @@ describe('pinRegistryVersions', () => {
 
     const packageJson = JSON.parse(fs.readFileSync(path.join(targetDirectory, 'package.json'), 'utf8'));
     expect(packageJson.dependencies).toEqual({
-      '@qpqjs/core': '0.2.0',
-      quidproquo: '0.2.0',
+      '@qpqjs/core': '~0.2.0',
+      quidproquo: '~0.2.0',
       '@qpqjs/web-react': '0.0.1',
       '@other/lib': 'file:../other',
       react: '^19.0.0',
     });
-    expect(packageJson.devDependencies).toEqual({ '@qpqjs/cli': '0.2.0' });
+    expect(packageJson.devDependencies).toEqual({ '@qpqjs/cli': '~0.2.0' });
   });
 });
