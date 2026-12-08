@@ -1,6 +1,7 @@
 import Ajv, { ErrorObject, ValidateFunction } from 'ajv';
 
 import { Change } from './Change';
+import { ChangeImpact } from './ChangeImpact';
 import { ChangesFile } from './ChangesFile';
 import { ChangesInput, ChangesTextFile } from './ChangesInput';
 import { compareVersions } from './compareVersions';
@@ -69,6 +70,19 @@ const nextFileProblems = (source: string, fileName: string, change: Change, pack
     .filter((name) => !packageNames.includes(name))
     .forEach((name) => problems.push(`${source}: ${name} is not a package this repo publishes`));
 
+  // A change an app has to act on is followed step by step, often in a codebase its reader did not write, so
+  // it must also say where to look and how to tell the work is done. Released changes are not held to this:
+  // some were written before the rule.
+  if (change.impact !== ChangeImpact.None) {
+    if (!change.detect) {
+      problems.push(`${source}: a change with the impact ${change.impact} must say how to find the code it affects (detect)`);
+    }
+
+    if (!change.verify) {
+      problems.push(`${source}: a change with the impact ${change.impact} must say how to know the upgrade is done (verify)`);
+    }
+  }
+
   return problems;
 };
 
@@ -84,8 +98,9 @@ const duplicateIdProblems = (idSources: [id: string, source: string][]): string[
 /**
  * Checks the released changes file and every unreleased change file, and returns one line per problem
  * (none when everything is valid). Each file is checked against its schema; on top of that the released
- * versions must be real days, in order, newest first; each unreleased file must be named after its id and
- * name packages that exist; and no id may be used twice anywhere.
+ * versions must be real days, in order, newest first; each unreleased file must be named after its id, name
+ * packages that exist and, when an app has to act on it, say how to find the affected code and how to know the
+ * upgrade is done; and no id may be used twice anywhere.
  */
 export const validateChanges = (input: ChangesInput): string[] => {
   const ajv = new Ajv({ allErrors: true });

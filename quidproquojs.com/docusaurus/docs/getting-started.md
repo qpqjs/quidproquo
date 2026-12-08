@@ -149,7 +149,8 @@ deliberate step.
 The app comes with a Claude Code skill for that, at
 `.claude/skills/upgradeqpq/SKILL.md`. It takes the app forward one release at a
 time: it installs the release, applies that release's changes to your code, runs
-your checks and commits. It stops where you need to deploy or make a decision.
+your checks and commits. It stops where you need to deploy or make a decision,
+and asks when a change doesn't say enough about how your app uses the thing.
 
 ```bash
 /upgradeqpq          # upgrade to the newest release

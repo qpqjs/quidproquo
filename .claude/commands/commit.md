@@ -86,22 +86,82 @@ The file is `changes/next/<id>.json`:
   "title": "Queues try a message five times by default",
   "impact": "api",
   "packages": ["@qpqjs/core"],
-  "description": "`defineQueue`: `maxTries` now defaults to 5 (was 1). A handler on a queue that does not set it may now run up to 5 times for one message.",
-  "upgradePath": "Make every queue handler safe to repeat, or pass `maxTries: 1` to keep the old behaviour.",
-  "detect": "`defineQueue` called without `maxTries`."
+  "description": "`defineQueue`: `maxTries` now defaults to 5 (was 1). A handler on a queue that does not set it may now run up to 5 times for one message, `ttRetryInSeconds` apart. The framework's own migration, seed and chat queues keep a single try.",
+  "upgradePath": "The safe upgrade keeps every queue behaving as it did.\n\n1. Find every `defineQueue(name, processors, options)` call that does not set `maxTries`, and each helper of the app's own that wraps `defineQueue`.\n2. Pass `maxTries: 1` in the options, unless step 3 shows its handlers are safe to repeat.\n3. A queue may take the new default only when running a handler twice for one message leaves the same result as running it once. A handler that sends a message, calls another system or creates something is not safe to repeat unless it first checks whether it already did the work. When you cannot tell, use `maxTries: 1`.\n\nTell the owner which queues were pinned to 1.",
+  "detect": "`defineQueue(` with no `maxTries` in its options, including inside the app's own helpers that wrap it. The option is optional, so the type check finds none of these.",
+  "verify": "Every `defineQueue` call the app makes either sets `maxTries` or has handlers that were read and found safe to repeat. The type check does not catch this."
 }
 ```
 
-- `id`: kebab-case, named for the thing that changed (`event-doc-ai-chat-file-handlers`), not for the commit. It is also the file name. Check it is not already used: `grep -rn '"id": "<id>"' changes/`.
-- `title`: one line a person scanning a list of changes can understand.
-- `packages`: the published packages whose public surface or behaviour changed, by their package name (`@qpqjs/core`), not every package the commit touched.
-- `description`: what changed, for a **consumer** of the packages. State the old and new shape concretely (`foo(a, b)` is now `foo({ a, b })`). **Do not** mention internal mechanics (which helper the replacement delegates to under the hood, refactor reasons) unless a caller needs that detail.
-- `upgradePath`: what an app on the last release has to do, written as steps someone could follow in a codebase they did not write. Name the exact calls, options and types to change and what to change them to. Say plainly when part of it is not a code change: a decision only the owner can make, something to deploy first, something to tell users. Required for `api` and `data`. For `none`, leave it out unless there is something worth knowing (a prompt cache that resets, a stack that needs one more deploy).
-- `detect` (optional): how to tell whether an app is affected, usually the names to search its code for. Add it whenever a search would find the affected places.
-- `verify` (optional): how to know the upgrade is done, when a passing type check is not enough. Say so when the type check will not catch it.
-- `needsDecision` (optional): `true` when only the app's owner can choose what to do (which data to keep, whether a pipeline is ready).
+**Who reads it.** These files are followed step by step when an app is upgraded, usually by an AI agent, in a codebase it did not write, several
+releases after the change was made, with none of what you know now: not the diff, not the reason, not this conversation. It reads the one entry and
+acts on it. Whatever the entry leaves out, the reader has to guess, and a wrong guess in an upgrade loses data or ships a bug. **So write everything
+down. Long is fine. Leaving something out is the only mistake.** A `none` change with nothing to do can stay short; an `api` or `data` change gets as
+many sentences and numbered steps as it takes.
 
-Stay terse: no prose paragraphs where a sentence does. Text fields are markdown, so put code in backticks. The repo is public and the packages are general: never name an application or company that uses them.
+The fields:
+
+- `id`: kebab-case, named for the thing that changed (`event-doc-ai-chat-file-handlers`), not for the commit. It is also the file name. Check it is
+  not already used: `grep -rn '"id": "<id>"' changes/`.
+- `title`: one line a person scanning a list of changes can understand.
+- `packages`: the published packages whose public surface or behaviour changed, by their package name (`@qpqjs/core`), not every package the commit
+  touched.
+- `description`: what changed, for a **consumer** of the packages. State the old and the new shape concretely (`foo(a, b)` is now `foo({ a, b })`),
+  every removed or renamed name, and every default that moved, with both values. Say what happens to an app that does nothing (fails to compile, fails
+  its deploy, loses data, silently behaves differently). Leave out internal mechanics (which helper it delegates to, why it was refactored) unless a
+  caller needs them to do the upgrade.
+- `upgradePath`: what an app on the last release has to do. Required for `api` and `data`. For `none`, leave it out unless there is something worth
+  knowing (a prompt cache that resets, a stack that needs one more deploy). See "Writing the upgrade path" below.
+- `detect`: how to find every place in an app that is affected. **Required for `api` and `data`.** Give the exact names to search for (every removed
+  or renamed symbol, the function whose option changed), and say what else to follow (the app's own helpers that wrap the call, tests and fixtures).
+  Say whether the type check finds them all. When no search finds it (it depends on what is deployed, or on data), say what does tell: "any app that
+  already has documents in a deployed environment".
+- `verify`: how to know the upgrade is done and right. **Required for `api` and `data`.** If a passing type check really is enough, say exactly that:
+  "A passing type check is enough." Otherwise say what the type check misses and what to do about it: a search that must come back empty, a test to
+  run, something to try in the running app, something to look at after the deploy (a queue that is empty, a count that matches).
+- `needsDecision`: `true` when the upgrade cannot go on until the app's owner chooses something (which data to keep, whether users have been told,
+  whether a pipeline is ready). The upgrade path must then say what the choice is, what each option leads to, and which is the safe one when unsure.
+
+### Writing the upgrade path
+
+Write it for every way an app could be using the thing, not only the common one. Before writing, work out who is affected:
+
+- Search this repo for every caller of what changed, and think about where an app would call it from that the framework itself does not (a route,
+  another queue, a test, a script, a wrapper of the app's own). If the new way only works in some of those places (it needs a global, a scope, a
+  module, a permission), say where it works, where it does not, and what to do there instead.
+- If an app could have reached the same data or behaviour without the public function (built the path, the key or the store name itself), cover that
+  too.
+- If there is something the old way could do that the new way cannot, say so in plain words, say what the closest thing is, and tell the reader to
+  stop and ask the owner when that is not good enough. Never leave a gap for the reader to find.
+
+Then write it so it can be followed:
+
+- **Numbered steps, in the order to do them**, when there is more than one. One action per step.
+- **Exact names and shapes.** The old call and the new call, with their arguments: `askFoo(id, view)` becomes `askFoo(id, FOO_VIEW, eventId, view)`.
+  For a new argument or option, say what to pass and how to work it out from what the app already has. Never write "use the new API" or "update
+  accordingly".
+- **Every value an app could need**: defaults (old and new), limits, sizes, timeouts, names of the resources that are created, renamed or deleted
+  (`<storeName>Lists`).
+- **A safe default.** When there is a quick, safe way to keep the old behaviour and a better way that takes real work, say both, and say which to pick
+  when unsure. An upgrade should be able to finish without a redesign.
+- **What is not a code change.** Say it in its own step, in order: something to deploy first, something to run after the deploy (who runs it, from
+  where, with what, and that it is safe to run twice or not), something to wait for (and how to tell it has finished), something to tell users,
+  something to pause in the meantime.
+- **What breaks if a step is skipped or done in the wrong order**, and whether that can be undone.
+- **For `data`:** what happens to existing data (kept, unreadable, lost, rebuilt and from what), what state the app is in between the deploy and any
+  step that follows it, and what must be finished in every environment before the next release.
+- **Scope.** If only some apps are affected, say which, and say that the rest have nothing to do.
+- Refer to another change by its `id` in backticks when the two belong together.
+
+Every statement must be true of the release the change ships in, and checked against the code, not remembered: open the function and read its
+signature, its defaults and its error types before you name them. If you cannot confirm something, leave it out or say it is not known. A confident
+wrong step is worse than a missing one.
+
+Before you finish, read the entry back as someone who has never seen this repo and has only the app's code in front of them. Could they find every
+affected place, make every edit, and tell when they are done, without asking anyone? If not, add what is missing.
+
+Text fields are markdown: put code in backticks, and use `\n\n` between paragraphs and `\n` between list items inside the JSON string. The repo is
+public and the packages are general: never name an application or company that uses them.
 
 Write the file the way the repo's formatter would, so nothing needs reformatting: two space indent, the fields in the order above, the `packages` array on one line, and a newline at the end of the file.
 
@@ -111,7 +171,7 @@ Then check it, and fix anything the check reports before committing:
 npm run check:changes
 ```
 
-If this run is not allowed to run that command, do not stop: read the file back against `changes/change.schema.json` yourself (every required field, an `upgradePath` on `api` and `data`, the file named after its `id`, real package names) and say in the report that the check did not run. CI and `npm test` run the same check.
+If this run is not allowed to run that command, do not stop: read the file back against `changes/change.schema.json` yourself (every required field; an `upgradePath`, a `detect` and a `verify` on `api` and `data`; the file named after its `id`; real package names) and say in the report that the check did not run. CI and `npm test` run the same check.
 
 ## Documentation updates
 
