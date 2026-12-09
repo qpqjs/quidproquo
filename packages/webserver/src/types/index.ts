@@ -3,6 +3,7 @@ export * from './EmailReceivedEvent';
 export * from './EmailSendEvent';
 export * from './ExecuteServiceFunctionEvent';
 export * from './HTTPEvent';
+export * from './HttpEventQuery';
 export * from './OpenApiDocument';
 export * from './SEOEvent';
 export * from './StorageDriveEvent';

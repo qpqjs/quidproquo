@@ -253,6 +253,16 @@ export class WebQpqWebserverWebEntryConstruct extends QpqConstructBlock {
         const wildcardPath = seo.path.replaceAll(/{(.+?)}/g, '*');
         distribution.addBehavior(wildcardPath, distributionOrigin, {
           cachePolicy: seoCachePolicy,
+          // Without an origin request policy CloudFront strips the query string before the
+          // origin-request function runs, so the seo story would never see it. This managed
+          // policy forwards every query string and header except Host (forwarding Host
+          // breaks the S3 origin), and being managed it counts nothing against the
+          // account's origin-request-policy limit.
+          //
+          // Only a route with no cache policy gets it. A cache policy keeps query strings out
+          // of its cache key, so a cached route that read the query would have one caller's
+          // page served to every other query on the same path.
+          originRequestPolicy: seo.cacheSettingsName ? undefined : aws_cloudfront.OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
           viewerProtocolPolicy: aws_cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
           compress: props.webEntryConfig.compressFiles,
           edgeLambdas: [
