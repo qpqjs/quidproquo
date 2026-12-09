@@ -23,7 +23,15 @@ const getProcessKeyValueStoreGet = (qpqConfig: QPQConfig): ProcessorFor<typeof a
       const storeConfig = resolveKvsStoreConfigOrThrow(qpqConfig, keyValueStoreName);
       const scoped = getScopedKvsTranslatorOrThrow(qpqConfig, keyValueStoreName, options?.scope);
 
-      const result = await getItem(dynamoTableName, region, storeConfig.partitionKey.key, scoped.key(key));
+      const result = await getItem(
+        dynamoTableName,
+        region,
+        storeConfig.partitionKey.key,
+        scoped.key(key),
+        undefined,
+        undefined,
+        options?.consistentRead,
+      );
 
       return actionResult(scoped.strip(result));
     } catch (error: unknown) {

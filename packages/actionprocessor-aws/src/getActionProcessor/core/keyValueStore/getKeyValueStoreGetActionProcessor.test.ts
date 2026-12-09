@@ -29,7 +29,16 @@ describe('getKeyValueStoreGetActionProcessor', () => {
     const result = await invokeProcessor(processor!, { keyValueStoreName: 'users', key: '1' });
 
     expect(result).toEqual([{ id: '1' }]);
-    expect(getItem).toHaveBeenCalledWith('users-test-app-test-module-development-qpqkvs', 'eu-west-1', 'pk', '1');
+    expect(getItem).toHaveBeenCalledWith('users-test-app-test-module-development-qpqkvs', 'eu-west-1', 'pk', '1', undefined, undefined, undefined);
+  });
+
+  it('passes consistentRead through to dynamo when asked', async () => {
+    vi.mocked(getItem).mockResolvedValue({ id: '1' } as any);
+    const processor = await resolveProcessor();
+
+    await invokeProcessor(processor!, { keyValueStoreName: 'users', key: '1', options: { consistentRead: true } });
+
+    expect(vi.mocked(getItem).mock.calls[0][6]).toBe(true);
   });
 
   // Security regression: the scope gate runs before Dynamo is asked: a scoped store refuses a call without a scope,

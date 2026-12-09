@@ -67,7 +67,7 @@ export function* askRunScopedKeyValueStoreTest(): AskResponse<void> {
   const record: SmokeProbeRecord = { probeId, category, value: 1 };
   yield* askKeyValueStoreUpsert<SmokeProbeRecord>(SMOKE_SCOPED_PROBE_STORE, record, { scope: scopeA });
 
-  const written = yield* askKeyValueStoreGet<SmokeProbeRecord>(SMOKE_SCOPED_PROBE_STORE, probeId, { scope: scopeA });
+  const written = yield* askKeyValueStoreGet<SmokeProbeRecord>(SMOKE_SCOPED_PROBE_STORE, probeId, { scope: scopeA, consistentRead: true });
   yield* askSmokeAssert(written?.probeId === probeId && written.value === 1, 'scoped get did not return the record with its raw key');
 
   const byKey = yield* askKeyValueStoreQuery<SmokeProbeRecord>(SMOKE_SCOPED_PROBE_STORE, kvsEqual('probeId', probeId), { scope: scopeA });
@@ -158,6 +158,6 @@ export function* askRunScopedKeyValueStoreTest(): AskResponse<void> {
   yield* askKeyValueStoreDelete(SMOKE_SCOPED_PROBE_STORE, otherProbeId, undefined, { scope: scopeB });
   yield* askKeyValueStoreDelete(SMOKE_SCOPED_PROBE_STORE, pagedProbeId, undefined, { scope: scopeB });
 
-  const deleted = yield* askKeyValueStoreGet<SmokeProbeRecord>(SMOKE_SCOPED_PROBE_STORE, probeId, { scope: scopeA });
+  const deleted = yield* askKeyValueStoreGet<SmokeProbeRecord>(SMOKE_SCOPED_PROBE_STORE, probeId, { scope: scopeA, consistentRead: true });
   yield* askSmokeAssert(!deleted, 'scoped record still present after delete');
 }
