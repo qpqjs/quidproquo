@@ -13,6 +13,7 @@ export async function getItem(
   key: KvsCoreDataType,
   sortKeyName?: string,
   sortKey?: KvsCoreDataType,
+  consistentRead?: boolean,
 ): Promise<Nullable<Record<string, unknown>>> {
   const dynamoDBClient = createAwsClient(DynamoDBClient, { region });
 
@@ -20,6 +21,8 @@ export async function getItem(
     new GetItemCommand({
       TableName: tableName,
       Key: buildDynamoKey(keyName, key, sortKeyName, sortKey),
+      // Only set when asked: a strongly consistent read costs twice the read capacity.
+      ConsistentRead: consistentRead,
     }),
   );
 

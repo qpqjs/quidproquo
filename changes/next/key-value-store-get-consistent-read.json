@@ -1,0 +1,7 @@
+{
+  "id": "key-value-store-get-consistent-read",
+  "title": "askKeyValueStoreGet can do a strongly consistent read",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-aws"],
+  "description": "`askKeyValueStoreGet` takes a new optional `consistentRead` in its options (`KeyValueStoreGetOptions`). When true, the AWS processor asks DynamoDB for a strongly consistent read, so a get made just after a write or delete sees it. It defaults to off, which is the same eventually consistent read as before, and costs twice the read capacity when on. An app that does nothing behaves as it did."
+}

@@ -6,6 +6,11 @@ import { KeyValueStoreActionType } from './KeyValueStoreActionType';
 export type KeyValueStoreGetOptions = {
   // Composed into the partition key value by the processor; requires a string-typed partition key.
   scope?: string;
+  /**
+   * Default reads are eventually consistent: a get made just after a write or delete can still see the old item.
+   * Set this to read back your own writes. It costs twice the read capacity, so keep it for reads that decide something.
+   */
+  consistentRead?: boolean;
 };
 
 export const askKeyValueStoreGetBase = createActionRequester<unknown>()({

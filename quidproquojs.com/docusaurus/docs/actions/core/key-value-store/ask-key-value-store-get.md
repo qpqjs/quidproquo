@@ -46,6 +46,7 @@ function* askKeyValueStoreGet<Value>(
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
 | `scope` | `string` | – | Optional storage scope. The processor composes it into the partition key value, so scoped and unscoped records live under separate keys in the same store (used by tenant/scoped features). Requires the store's partition key to be string-typed. |
+| `consistentRead` | `boolean` | `false` | Strongly consistent read. The default read is eventually consistent, so a get made just after a write or delete can still see the old item. Set this to read back your own writes. It costs roughly double the read capacity, so keep it for reads that decide something. |
 
 ## Returns
 
