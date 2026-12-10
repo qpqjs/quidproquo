@@ -1,5 +1,6 @@
 import { QpqPlatformDriver } from '../types';
 import { awsClearResources } from './clearResources';
+import { awsDeployIdentity } from './deployIdentity';
 import { awsGo } from './go';
 import { awsGoDocker } from './goDocker';
 import { awsPrepareDeployment } from './prepareDeployment';
@@ -15,6 +16,7 @@ export const awsPlatformDriver: QpqPlatformDriver = {
   teardown: awsTeardown,
   clearResources: awsClearResources,
   setupSteps: awsSetupSteps,
+  deployIdentity: awsDeployIdentity,
 
   publish: awsPublish,
   publishBuild: awsPublishBuild,

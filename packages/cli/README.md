@@ -31,6 +31,7 @@ Running `qpq` with no command opens an interactive menu. Every command also take
 | Command | Does |
 | --- | --- |
 | `qpq setup` | Prepares a cloud environment for its first deploy: checks every step (credentials, IAM, hosted zones, bucket names, CDK bootstrap, then the account, domain and bootstrap stacks with the GitHub OIDC provider and deploy role they create), shows what is already in place, and runs the ones you tick in order. Everything after that first time is `qpq go` or `qpq go:docker`. `--check` only reports, `--yes` runs everything, `--only <ids>` a subset |
+| `qpq deploy:identity` | Prints what a pipeline needs to sign in to a deployment, worked out from its entry in `deploy.config.json`: on AWS the `account-id`, the `region` and the `deploy-role-arn` of the GitHub Actions deploy role. Reads nothing from the cloud and needs no credentials. `--github-output` also writes them as outputs of the GitHub Actions step running it, so the pipeline keeps no copy of its own |
 | `qpq go [svc] [stack]` | Deploys services, and on a full `all all` deploy the domain and bootstrap stacks before them. Interactive unless you pass the positional args |
 | `qpq go:docker` | The same, but deploys in parallel via docker. `--build-only` and `--from-build` split it across machines (see below) |
 | `qpq synth [service]` | Synthesises the configs to `dist/apps/<app>/infrastructure` without deploying |

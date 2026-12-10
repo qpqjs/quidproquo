@@ -1,6 +1,7 @@
 import { QpqAppDeployment } from '@qpqjs/core';
 
 import { ClearResourcesPlan } from '../lib/clearResourcesPlan';
+import { DeployIdentity } from '../lib/DeployIdentity';
 import { DeployPlan, TeardownPlan } from '../lib/deployPrompts';
 import { GoDockerMode } from '../lib/goDockerMode';
 import { SetupStep } from '../lib/setupStep';
@@ -41,6 +42,10 @@ export type QpqPlatformDriver = {
   // The ordered checklist that takes an empty cloud environment to a deployed
   // one (`qpq setup`), optional; drivers with nothing to set up omit it.
   setupSteps?: (appName: string, deploymentName: string) => Promise<SetupStep[]>;
+
+  // What a pipeline needs to sign in to the deployment (`qpq deploy:identity`), derived from
+  // its deploy.config.json entry alone, optional; drivers with nothing to sign in to omit it.
+  deployIdentity?: (appName: string, deploymentName: string) => Promise<DeployIdentity>;
 
   // Federated remote publishing (`qpq publish[:build|:upload|:deploy]`).
   publish: (appName: string, serviceNames: string[]) => Promise<void>;
