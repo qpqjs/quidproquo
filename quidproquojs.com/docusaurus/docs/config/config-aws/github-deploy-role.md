@@ -63,6 +63,24 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 ```
 
+### Without the variables
+
+The role ARN and the region both follow from the deployment's entry in `deploy.config.json`, so the workflow can ask the CLI for them and keep no copy. `qpq deploy:identity --github-output` writes `account-id`, `region` and `deploy-role-arn` as outputs of the step that runs it. It reads nothing from AWS and needs no credentials, so it can run straight after the install:
+
+```yaml
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm ci
+      - id: identity
+        run: npx --no-install qpq deploy:identity --app my-app --deployment development --github-output
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ steps.identity.outputs.deploy-role-arn }}
+          aws-region: ${{ steps.identity.outputs.region }}
+```
+
+The job still declares the GitHub Environment, because the role's trust policy checks it. The ARN is where the role will be once the bootstrap stack has created it; the command does not check that it exists.
+
 ## Related
 
 - [defineBootstrapWaf](./bootstrap-waf.md) — another bootstrap-stack setting.

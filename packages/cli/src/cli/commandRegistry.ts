@@ -47,6 +47,12 @@ export const cliCommands: CliCommand[] = [
     run: (a) => require('../commands/setup').setupCommand(a),
   },
   {
+    name: 'deploy:identity',
+    summary: 'Print what a pipeline needs to sign in to a deployment (on AWS: account, region, deploy role ARN)',
+    usageExtra: ['Worked out from deploy.config.json; --github-output also writes them as GitHub Actions step outputs.'],
+    run: (a) => require('../commands/deployIdentity').deployIdentityCommand(a),
+  },
+  {
     name: 'go:docker',
     usageArgs: '[svc] [stack]',
     summary: 'Same as go (incl. positional args), but deploys in parallel via docker',
@@ -160,6 +166,10 @@ export const cliCommands: CliCommand[] = [
 // Width of the "name [args]" column in the usage text.
 const usageColumnWidth = 17;
 
+/**
+ * Builds the help text for `qpq`: a header, the usage lines, then one line per command
+ * (name and arguments in a fixed-width column, followed by its summary and any extra lines).
+ */
 export const buildUsage = (): string => {
   const commandLines = cliCommands.flatMap((command) => {
     const nameAndArgs = command.usageArgs ? `${command.name} ${command.usageArgs}` : command.name;
