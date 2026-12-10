@@ -6,10 +6,11 @@ name: ci-deploy-site
 # a future release step) is the same deploy.
 #
 # The environment name is used three ways, and they have to agree:
-#   - the GitHub Environment, which supplies DEPLOY_ROLE_ARN + AWS_REGION and
-#     is where required reviewers gate production behind a manual approval
+#   - the GitHub Environment, which the AWS role's trust policy checks and
+#     where required reviewers gate production behind a manual approval
 #   - the deployment in apps/qpqjs/deploy.config.json, which owns the AWS
-#     account, region and root domains
+#     account, region and root domains. `qpq deploy:identity` works the role
+#     to sign in as out of it, so the GitHub Environment holds no copy
 #   - the `environment:` claim in the OIDC token the deployed smoke sends,
 #     which the smoke route checks against the service's own environment
 #
@@ -139,12 +140,17 @@ jobs:
         if: ${{ inputs.from_npm }}
         run: npx --yes "tsx@$(node -p 'require("./package.json").devDependencies.tsx')" ./scripts/sitePinQpq.ts
 
+      # The role to sign in as and its region, worked out from the
+      # deployment's entry in apps/qpqjs/deploy.config.json and the role naming
+      # rule. Reads nothing from AWS, so it runs before the sign-in.
+      - id: identity
+        run: npx --no-install qpq deploy:identity --github-output --app qpqjs --deployment ${{ inputs.environment }}
+        working-directory: quidproquojs.com
+
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          # Set per GitHub Environment (Settings -> Environments -> <env> ->
-          # Variables), so each account/region supplies its own role + region.
-          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: ${{ steps.identity.outputs.deploy-role-arn }}
+          aws-region: ${{ steps.identity.outputs.region }}
 
       # The build half of go:docker. It builds the site's packages too,
       # docusaurus included, which the web stack packages as an asset.
@@ -182,8 +188,8 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    # The GitHub Environment supplies the per-account role ARN + region, and is
-    # where required reviewers go to gate production behind a manual approval.
+    # The AWS role only trusts a job running under this GitHub Environment, and
+    # it is where required reviewers go to gate production behind a manual approval.
     environment: ${{ inputs.environment }}
     # Serialize deploys per environment so rapid pushes queue instead of racing.
     # Never cancel a running deploy: a half-applied CloudFormation stack is
@@ -227,10 +233,14 @@ jobs:
         if: ${{ inputs.from_npm }}
         run: npx --yes "tsx@$(node -p 'require("./package.json").devDependencies.tsx')" ./scripts/sitePinQpq.ts
 
+      - id: identity
+        run: npx --no-install qpq deploy:identity --github-output --app qpqjs --deployment ${{ inputs.environment }}
+        working-directory: quidproquojs.com
+
       - uses: aws-actions/configure-aws-credentials@v6
         with:
-          role-to-assume: ${{ vars.DEPLOY_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
+          role-to-assume: ${{ steps.identity.outputs.deploy-role-arn }}
+          aws-region: ${{ steps.identity.outputs.region }}
 
       # Fully non-interactive deploy of the saved build: the app's domain and
       # bootstrap stacks first (a full `all all` deploy includes them, so a
