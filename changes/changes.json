@@ -1,6 +1,42 @@
 {
   "releases": [
     {
+      "version": "0.13.1",
+      "date": "2026-12-10",
+      "changes": [
+        {
+          "id": "deploy-identity-command",
+          "title": "qpq deploy:identity prints what a pipeline needs to sign in to a deployment",
+          "impact": "none",
+          "packages": ["@qpqjs/cli"],
+          "description": "New command `qpq deploy:identity --app <name> --deployment <name>`. For an AWS deployment it prints `account-id`, `region` and `deploy-role-arn` (the ARN of the role `defineAwsGithubDeployRole` creates), worked out from the deployment's entry in `deploy.config.json` and the role naming rule. It reads nothing from AWS and needs no credentials. With `--github-output` it also appends them to the file named by `GITHUB_OUTPUT`, which makes them outputs of the GitHub Actions step running it, so a workflow can pass them to the AWS sign-in step and no longer needs `DEPLOY_ROLE_ARN` and `AWS_REGION` set on each GitHub Environment. Nothing changes for a workflow that keeps the variables."
+        },
+        {
+          "id": "key-value-store-get-consistent-read",
+          "title": "askKeyValueStoreGet can do a strongly consistent read",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/actionprocessor-aws"],
+          "description": "`askKeyValueStoreGet` takes a new optional `consistentRead` in its options (`KeyValueStoreGetOptions`). When true, the AWS processor asks DynamoDB for a strongly consistent read, so a get made just after a write or delete sees it. It defaults to off, which is the same eventually consistent read as before, and costs twice the read capacity when on. An app that does nothing behaves as it did."
+        },
+        {
+          "id": "upgrade-skill-deploys-only-where-needed",
+          "title": "The upgrade skill stops for a deploy only where the order matters",
+          "impact": "none",
+          "packages": ["create-qpq-app"],
+          "description": "A `data` change now says when its deploy is due, in a new `deploy` field: `before-next-release` (the app has to be deployed on that release before it upgrades any further) or `with-any-later-release` (the deploy can go out with any later release). A change can also name, in `requiresDeployed`, earlier `data` changes that have to be deployed and finished before its release is installed.\n\nThe `/upgradeqpq` skill a new app is given follows them. It used to stop for a deploy on both sides of every release that held a `data` change. It now stops only after a `before-next-release` change, or before a release that requires an earlier change in the same walk to be deployed first, and otherwise carries on and reports one deploy at the end, with every after-deploy step listed in order. Every `data` change released so far is `with-any-later-release`, so an app several releases behind can take them all and deploy once.",
+          "upgradePath": "An app made by an earlier version keeps the skill it was given, which still stops at every `data` change. To get this one, copy `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` from the quidproquo repo over the app's `.claude/skills/upgradeqpq/SKILL.md`."
+        },
+        {
+          "id": "upgrade-skill-stops-on-a-thin-entry",
+          "title": "The upgrade skill stops and asks when a change does not say enough",
+          "impact": "none",
+          "packages": ["create-qpq-app"],
+          "description": "The `/upgradeqpq` skill a new app is given now stops on a change and asks when its upgrade path does not cover how the app uses the thing, where it used to carry on as best it could. It also follows an affected call through the app's own helpers that wrap it, searches again for the affected names after a change with no `verify`, and keeps every step that is not a code change (something to run after a deploy, to wait for, to tell users) to repeat word for word: in its final report and, for a `data` change, wherever it stops for a deploy.",
+          "upgradePath": "An app made by an earlier version keeps the skill it was given. To get this one, copy `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` from the quidproquo repo over the app's `.claude/skills/upgradeqpq/SKILL.md`."
+        }
+      ]
+    },
+    {
       "version": "0.13.0",
       "date": "2026-12-08",
       "changes": [

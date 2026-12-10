@@ -1,7 +1,0 @@
-{
-  "id": "deploy-identity-command",
-  "title": "qpq deploy:identity prints what a pipeline needs to sign in to a deployment",
-  "impact": "none",
-  "packages": ["@qpqjs/cli"],
-  "description": "New command `qpq deploy:identity --app <name> --deployment <name>`. For an AWS deployment it prints `account-id`, `region` and `deploy-role-arn` (the ARN of the role `defineAwsGithubDeployRole` creates), worked out from the deployment's entry in `deploy.config.json` and the role naming rule. It reads nothing from AWS and needs no credentials. With `--github-output` it also appends them to the file named by `GITHUB_OUTPUT`, which makes them outputs of the GitHub Actions step running it, so a workflow can pass them to the AWS sign-in step and no longer needs `DEPLOY_ROLE_ARN` and `AWS_REGION` set on each GitHub Environment. Nothing changes for a workflow that keeps the variables."
-}

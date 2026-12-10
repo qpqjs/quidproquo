@@ -1,8 +1,0 @@
-{
-  "id": "upgrade-skill-deploys-only-where-needed",
-  "title": "The upgrade skill stops for a deploy only where the order matters",
-  "impact": "none",
-  "packages": ["create-qpq-app"],
-  "description": "A `data` change now says when its deploy is due, in a new `deploy` field: `before-next-release` (the app has to be deployed on that release before it upgrades any further) or `with-any-later-release` (the deploy can go out with any later release). A change can also name, in `requiresDeployed`, earlier `data` changes that have to be deployed and finished before its release is installed.\n\nThe `/upgradeqpq` skill a new app is given follows them. It used to stop for a deploy on both sides of every release that held a `data` change. It now stops only after a `before-next-release` change, or before a release that requires an earlier change in the same walk to be deployed first, and otherwise carries on and reports one deploy at the end, with every after-deploy step listed in order. Every `data` change released so far is `with-any-later-release`, so an app several releases behind can take them all and deploy once.",
-  "upgradePath": "An app made by an earlier version keeps the skill it was given, which still stops at every `data` change. To get this one, copy `quidproquojs.com/.claude/skills/upgradeqpq/SKILL.md` from the quidproquo repo over the app's `.claude/skills/upgradeqpq/SKILL.md`."
-}

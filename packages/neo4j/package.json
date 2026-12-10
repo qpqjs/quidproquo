@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/neo4j",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Neo4j as the graph database behind quidproquo graph actions.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -51,13 +51,13 @@
   },
   "homepage": "https://quidproquojs.com",
   "devDependencies": {
-    "@qpqjs/testing": "0.13.0",
-    "@qpqjs/tsconfig": "0.13.0",
+    "@qpqjs/testing": "0.13.1",
+    "@qpqjs/tsconfig": "0.13.1",
     "@types/node": "^22.13.0",
     "typescript": "^5.8.2"
   },
   "dependencies": {
-    "@qpqjs/core": "0.13.0"
+    "@qpqjs/core": "0.13.1"
   },
   "engines": {
     "node": ">=24"
