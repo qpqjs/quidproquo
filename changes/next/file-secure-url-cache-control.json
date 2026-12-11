@@ -1,0 +1,7 @@
+{
+  "id": "file-secure-url-cache-control",
+  "title": "Temporary file links and event doc asset download links can set Cache-Control",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/features", "@qpqjs/actionprocessor-aws", "@qpqjs/actionprocessor-node"],
+  "description": "`askFileGenerateTemporarySecureUrl` takes a new optional `cacheControl` in its options (`{ downloadFilename?, cacheControl? }`). The link then answers with that `Cache-Control` header, such as `'no-store'`, in place of the one the file was stored with. Without it nothing changes. The AWS processor presigns the S3 link with `ResponseCacheControl`, and the Node processor and dev server send the header when the link is opened.\n\nThe event doc backend's `askGenerateAssetDownloadUrl(docId, assetId)` takes a new optional third argument `options?: EventDocAssetDownloadUrlOptions` (`{ cacheControl?: string }`), which is passed on to the link. `EventDocAssetDownloadUrlOptions` is exported from `@qpqjs/features`. Existing callers keep working."
+}
