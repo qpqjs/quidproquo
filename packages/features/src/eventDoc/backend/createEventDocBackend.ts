@@ -79,8 +79,8 @@ export function createEventDocBackend<TState>(functions: EventDocFunctions): Eve
     *askGenerateAssetUploadUrl(docId, contentType, contentDisposition) {
       return yield* askProvideStore(askEventDocGenerateAssetUploadUrl(docId, contentType, contentDisposition));
     },
-    *askGenerateAssetDownloadUrl(docId, assetId) {
-      return yield* askProvideStore(askEventDocGenerateAssetDownloadUrl(docId, assetId));
+    *askGenerateAssetDownloadUrl(docId, assetId, options) {
+      return yield* askProvideStore(askEventDocGenerateAssetDownloadUrl(docId, assetId, options));
     },
     *askCopyAssetFrom(sourceStoreName, sourceDocId, sourceAsset, targetDocId, targetFilename) {
       return yield* askProvideStore(askEventDocCopyAsset(sourceStoreName, sourceDocId, sourceAsset, targetDocId, targetFilename));

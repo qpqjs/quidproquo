@@ -19,7 +19,7 @@ import { resolveStorageDriveBucketName } from './utils';
 const maxExpirationMs = 7 * 24 * 60 * 60 * 1000;
 
 const getProcessFileGenerateTemporarySecureUrl = (qpqConfig: QPQConfig): ProcessorFor<typeof askFileGenerateTemporarySecureUrl> => {
-  return async ({ drive, filepath, expirationMs, scope, downloadFilename }) => {
+  return async ({ drive, filepath, expirationMs, scope, downloadFilename, cacheControl }) => {
     if (expirationMs > maxExpirationMs) {
       return actionResultError(
         askFileGenerateTemporarySecureUrl.errorType.ExpirationTooLong,
@@ -35,6 +35,7 @@ const getProcessFileGenerateTemporarySecureUrl = (qpqConfig: QPQConfig): Process
         qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig),
         expirationMs,
         downloadFilename ? buildFileDownloadContentDisposition(downloadFilename) : undefined,
+        cacheControl,
       );
 
       return actionResult(url);

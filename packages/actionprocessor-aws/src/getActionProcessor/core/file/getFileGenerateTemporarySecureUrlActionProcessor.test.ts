@@ -12,7 +12,7 @@ vi.mock('../../../logic/s3/generatePresignedUrl', () => ({ generatePresignedUrl:
 
 const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
-const invoke = async (payload: { drive: string; filepath: string; expirationMs: number }) => {
+const invoke = async (payload: { drive: string; filepath: string; expirationMs: number; cacheControl?: string }) => {
   const processor = (
     await getFileGenerateTemporarySecureUrlActionProcessor(
       buildTestQpqConfig([defineAwsServiceAccountInfo('123456789012', 'us-test-1')]),
@@ -33,7 +33,15 @@ describe('getProcessFileGenerateTemporarySecureUrl', () => {
     const [result] = await invoke({ drive: 'assets', filepath: 'a.txt', expirationMs: 1000 });
 
     expect(result).toBe('https://signed');
-    expect(generatePresignedUrl).toHaveBeenCalledWith('bucket-x', 'a.txt', 'us-test-1', 1000, undefined);
+    expect(generatePresignedUrl).toHaveBeenCalledWith('bucket-x', 'a.txt', 'us-test-1', 1000, undefined, undefined);
+  });
+
+  it('presigns the link to answer with the requested Cache-Control', async () => {
+    vi.mocked(generatePresignedUrl).mockResolvedValue('https://signed');
+
+    await invoke({ drive: 'assets', filepath: 'a.txt', expirationMs: 1000, cacheControl: 'no-store' });
+
+    expect(generatePresignedUrl).toHaveBeenCalledWith('bucket-x', 'a.txt', 'us-test-1', 1000, undefined, 'no-store');
   });
 
   it('rejects an expiration over the 7 day maximum', async () => {
