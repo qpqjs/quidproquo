@@ -14,5 +14,6 @@ export const askFileGenerateTemporarySecureUrl = createActionRequester<string>()
     expirationMs,
     scope,
     downloadFilename: options?.downloadFilename,
+    cacheControl: options?.cacheControl,
   }),
 });

@@ -29,6 +29,12 @@ describe('askFileGenerateTemporarySecureUrl', () => {
     expect(action.payload.downloadFilename).toBe('report.pdf');
   });
 
+  it('carries the Cache-Control header the link answers with', () => {
+    const { action } = captureRequester(askFileGenerateTemporarySecureUrl('drive', 'path/file.txt', 60000, undefined, { cacheControl: 'no-store' }));
+
+    expect(action.payload.cacheControl).toBe('no-store');
+  });
+
   it('forwards the scope onto the payload', () => {
     const { action } = captureRequester(askFileGenerateTemporarySecureUrl('drive', 'path/file.txt', 60000, 'scope-a'));
 

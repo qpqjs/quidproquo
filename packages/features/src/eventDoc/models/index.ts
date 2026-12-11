@@ -3,6 +3,7 @@ export * from './DateISOSchema';
 export * from './EventDocAppendBase';
 export * from './EventDocAppendLap';
 export * from './EventDocAssetDownloadUrl';
+export * from './EventDocAssetDownloadUrlOptions';
 export * from './EventDocAssetRef';
 export * from './EventDocAssetUploadUrl';
 export * from './EventDocDocument';

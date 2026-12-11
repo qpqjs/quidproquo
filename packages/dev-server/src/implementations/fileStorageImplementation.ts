@@ -114,6 +114,10 @@ export const fileStorageImplementation = async (devServerConfig: ResolvedDevServ
           res.setHeader('Content-Type', contentType);
         }
         res.setHeader('Content-Disposition', contentDisposition);
+        // A link made with a Cache-Control answers with it, as a presigned S3 link does.
+        if (tokenData.cacheControl) {
+          res.setHeader('Cache-Control', tokenData.cacheControl);
+        }
 
         // Stream the file
         const fileBuffer = await fs.readFile(tokenData.fullFilepath);

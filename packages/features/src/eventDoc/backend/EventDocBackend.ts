@@ -5,6 +5,7 @@ import { askEventDocList } from '../data/askEventDocList';
 import { EventDocServerEventAppendOptions } from '../logic/askEventDocAppendServerEvent';
 import {
   EventDocAssetDownloadUrl,
+  EventDocAssetDownloadUrlOptions,
   EventDocAssetRef,
   EventDocAssetUploadUrl,
   EventDocDocumentStateAtEvent,
@@ -40,7 +41,7 @@ export type EventDocBackend<TState = unknown> = {
     options?: EventDocServerEventAppendOptions,
   ) => AskResponse<EventDocEvent>;
   askGenerateAssetUploadUrl: (docId: string, contentType: string, contentDisposition?: string) => AskResponse<EventDocAssetUploadUrl>;
-  askGenerateAssetDownloadUrl: (docId: string, assetId: string) => AskResponse<EventDocAssetDownloadUrl>;
+  askGenerateAssetDownloadUrl: (docId: string, assetId: string, options?: EventDocAssetDownloadUrlOptions) => AskResponse<EventDocAssetDownloadUrl>;
   // Copies another collection's asset onto one of THIS collection's documents (server-side, same scope).
   askCopyAssetFrom: (
     sourceStoreName: string,
