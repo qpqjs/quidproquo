@@ -5,6 +5,7 @@ export * from './useEffectCallback';
 export * from './useEventHandler';
 export * from './useEventHandlers';
 export * from './useFastCallback';
+export * from './useLocationHistoryChanged';
 export * from './useMetadata';
 export * from './useOnKeyDownEffect';
 export * from './useQpq';
