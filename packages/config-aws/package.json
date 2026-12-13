@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/config-aws",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "description": "AWS-specific config settings and accessors for quidproquo apps.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -52,13 +52,13 @@
   },
   "homepage": "https://quidproquojs.com",
   "devDependencies": {
-    "@qpqjs/testing": "0.13.1",
-    "@qpqjs/tsconfig": "0.13.1",
+    "@qpqjs/testing": "0.13.2",
+    "@qpqjs/tsconfig": "0.13.2",
     "typescript": "^5.8.2"
   },
   "dependencies": {
-    "@qpqjs/core": "0.13.1",
-    "@qpqjs/webserver": "0.13.1"
+    "@qpqjs/core": "0.13.2",
+    "@qpqjs/webserver": "0.13.2"
   },
   "engines": {
     "node": ">=24"
