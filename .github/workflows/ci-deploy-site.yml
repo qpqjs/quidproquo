@@ -116,13 +116,16 @@ jobs:
         if: ${{ !inputs.from_npm }}
         working-directory: quidproquojs.com
 
-      # Registry propagation after a publish can lag by minutes. The script
-      # polls until npm's latest matches every package.json here, and the step
-      # timeout is what fails the run if it never does (a checkout whose
-      # versions were never published, say a branch with a local bump).
+      # Registry propagation after a publish usually lags by minutes, but has
+      # taken nearly an hour: the 0.14.1 release timed out at 30 minutes with
+      # 22 of 23 packages showing, and the last appeared 55 minutes after it
+      # was published. The script polls until npm's latest matches every
+      # package.json here, and the step timeout is what fails the run if it
+      # never does (a checkout whose versions were never published, say a
+      # branch with a local bump).
       - name: wait for npm
         if: ${{ inputs.from_npm }}
-        timeout-minutes: 30
+        timeout-minutes: 120
         env:
           POLL_MS: '30000'
         run: npx --yes "tsx@$(node -p 'require("./package.json").devDependencies.tsx')" ./scripts/watchNpmVersions.ts
