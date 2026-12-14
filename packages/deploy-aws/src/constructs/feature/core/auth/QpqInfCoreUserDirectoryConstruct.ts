@@ -172,6 +172,12 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
             signInAliases: { email: true, phone: true },
             signInCaseSensitive: false,
             keepOriginal: { email: true },
+            // A phone sign-in alias makes CDK add an SMS role and SMS configuration, and Cognito
+            // refuses a pool with SMS configured whose MFA is on without SMS as a second factor
+            // ("Can't turn off SMS_MFA when SMS configuration is set"). Nothing sends SMS yet, so
+            // the role is only made when the directory needs phone numbers verified. Switching phone
+            // sign-in on later adds the SMS configuration, and with it SMS as an MFA factor.
+            enableSmsRole: props.userDirectoryConfig.phoneRequired,
           }),
     });
 
