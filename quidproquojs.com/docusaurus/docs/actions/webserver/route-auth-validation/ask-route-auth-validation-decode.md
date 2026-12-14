@@ -59,6 +59,7 @@ type RouteAuthDecodeResult =
 interface DecodedAccessToken {
   userId: string;
   username: string;
+  displayName: string;  // the name to show a person: their email, else the username
   exp: number;          // expiry, Unix timestamp in seconds
   roles?: string[];
   userDirectory: string;

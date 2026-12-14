@@ -1,4 +1,4 @@
-import { DecodedAccessToken, Nullable } from '@qpqjs/core';
+import { ACCESS_TOKEN_DISPLAY_NAME_CLAIM, DecodedAccessToken, Nullable } from '@qpqjs/core';
 
 import { verifyDevJwt } from './verifyDevJwt';
 
@@ -6,6 +6,7 @@ type DevJwtClaims = {
   sub?: string;
   userId?: string;
   username?: string;
+  [ACCESS_TOKEN_DISPLAY_NAME_CLAIM]?: string;
   id?: string;
   exp?: number;
   iat?: number;
@@ -41,6 +42,7 @@ export const decodeAccessTokenForDev = (
   return {
     userId,
     username,
+    displayName: decoded[ACCESS_TOKEN_DISPLAY_NAME_CLAIM] || username,
     exp,
     wasValid: !isExpired,
     userDirectory: userDirectoryName,

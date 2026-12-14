@@ -52,8 +52,18 @@ describe('decodeValidJwt', () => {
     expect(await decodeValidJwt(userPoolId, region, false, signToken(claims))).toEqual({
       userId: 'user-sub-1',
       username: 'alice',
+      displayName: 'alice',
       exp: claims.exp,
       wasValid: true,
+    });
+  });
+
+  it('takes the display name from the display name claim when the token carries one', async () => {
+    const claims = { ...validAccessTokenClaims(), username: 'user-sub-1', display_name: 'alice@example.com' };
+
+    expect(await decodeValidJwt(userPoolId, region, false, signToken(claims))).toMatchObject({
+      username: 'user-sub-1',
+      displayName: 'alice@example.com',
     });
   });
 

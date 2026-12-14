@@ -6,6 +6,10 @@ import { QpqFunctionRuntime } from './QpqFunctionRuntime';
 export type DecodedAccessToken = {
   userId: string;
   username: string;
+  // The name to show for the user: their email when the token carries one (the display_name claim),
+  // otherwise their username. A directory that signs in by email or phone gives every user a
+  // generated username, so show this, never the username.
+  displayName: string;
   // Unix timestamp (number of seconds since January 1, 1970 UTC).
   exp: number;
   roles?: string[];

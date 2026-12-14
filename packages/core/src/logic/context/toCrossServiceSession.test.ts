@@ -31,7 +31,7 @@ describe('toCrossServiceSession', () => {
   });
 
   it('strips the raw access token while keeping the decoded one', () => {
-    const decodedAccessToken = { userId: 'u1', username: 'u1', userDirectory: 'users', exp: 1, wasValid: true };
+    const decodedAccessToken = { userId: 'u1', username: 'u1', displayName: 'u1', userDirectory: 'users', exp: 1, wasValid: true };
     const session: StorySession = { depth: 1, context: {}, accessToken: 'eyJraWQ.raw.bearer', decodedAccessToken };
 
     const result = toCrossServiceSession(session);

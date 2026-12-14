@@ -1,4 +1,5 @@
 import {
+  ACCESS_TOKEN_DISPLAY_NAME_CLAIM,
   AuthenticateUserChallenge,
   AuthenticateUserResponse,
   AuthenticationInfo,
@@ -78,6 +79,8 @@ export const createDevJwt = (
     sub: createDevUserId(userDirectory, resolvedUsername),
     username: resolvedUsername,
     email: resolvedUsername,
+    // Like the pre token generation trigger on AWS: the email as the display name.
+    [ACCESS_TOKEN_DISPLAY_NAME_CLAIM]: resolvedUsername,
     iat,
     exp: iat + expiresInSeconds,
   });

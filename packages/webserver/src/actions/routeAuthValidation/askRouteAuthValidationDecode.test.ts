@@ -25,7 +25,7 @@ describe('askRouteAuthValidationDecode', () => {
   it('returns the valid decode result the runtime resolves', () => {
     const decodeResult: RouteAuthDecodeResult = {
       outcome: RouteAuthDecodeOutcome.valid,
-      decodedAccessToken: { userId: 'u1', username: 'user', exp: 0, userDirectory: 'users', wasValid: true },
+      decodedAccessToken: { userId: 'u1', username: 'user', displayName: 'user', exp: 0, userDirectory: 'users', wasValid: true },
     };
     const { returned } = captureRequester(askRouteAuthValidationDecode(event, routeAuthSettings, false), decodeResult);
 

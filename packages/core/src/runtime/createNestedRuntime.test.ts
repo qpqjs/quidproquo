@@ -18,7 +18,7 @@ import { createNestedRuntime } from './createNestedRuntime';
 
 const PROBE = 'Test/Probe';
 
-const decodedAccessToken: DecodedAccessToken = { userId: 'user-1', username: 'user', exp: 0, userDirectory: 'dir', wasValid: true };
+const decodedAccessToken: DecodedAccessToken = { userId: 'user-1', username: 'user', displayName: 'user', exp: 0, userDirectory: 'dir', wasValid: true };
 
 type ProbeCapture = { session?: StorySession; streamRegistry?: StreamRegistry };
 

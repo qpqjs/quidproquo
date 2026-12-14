@@ -27,6 +27,36 @@ const qpqConfig = buildTestQpqConfig(
   { moduleName: 'ca' },
 );
 
+const SENDER_HANDLER = 'customMessageTriggerEvent_customEmailSender';
+const PRE_TOKEN_GENERATION_HANDLER = 'customMessageTriggerEvent_preTokenGeneration';
+
+// Trigger lambdas package a built handler directory, so a throwaway build root stands in for the real api build.
+let scratch: ScratchBuildRoot;
+
+beforeEach(() => {
+  scratch = createScratchBuildRoot([SENDER_HANDLER, PRE_TOKEN_GENERATION_HANDLER], 'qpq-ud-');
+  [SENDER_HANDLER, PRE_TOKEN_GENERATION_HANDLER].forEach((handler) =>
+    fs.writeFileSync(path.join(scratch.configRoot, 'build', handler, 'index.js'), 'exports.handler = async () => {};'),
+  );
+  extensionLayer.path = scratch.extensionLayerPath;
+});
+
+afterEach(() => {
+  scratch.remove();
+});
+
+// A directory owned by the service under test, synthed into its own stack.
+const synthOwnDirectory = (userDirectoryConfig: ReturnType<typeof defineUserDirectory>) => {
+  const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig], {
+    configRoot: scratch.configRoot,
+  });
+  const stack = new Stack(new App(), 'inf', { env });
+
+  new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
+
+  return Template.fromStack(stack);
+};
+
 const buildRole = () => {
   const stack = new Stack(new App(), 'test-svc', { env });
   const role = new aws_iam.Role(stack, 'role', { assumedBy: new aws_iam.ServicePrincipal('lambda.amazonaws.com') });
@@ -84,35 +114,38 @@ describe('QpqInfCoreUserDirectoryConstruct.authorizeReadActionsForRole', () => {
 // UserNotFound for unknown emails and lets anyone enumerate accounts.
 describe('QpqInfCoreUserDirectoryConstruct user pool client', () => {
   it('prevents user existence errors on the app client', () => {
-    const userDirectoryConfig = defineUserDirectory('users', { legacyPreferredUsernameEmail: false });
-    const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig]);
-    const stack = new Stack(new App(), 'inf', { env });
-
-    new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
-
-    Template.fromStack(stack).hasResourceProperties('AWS::Cognito::UserPoolClient', { PreventUserExistenceErrors: 'ENABLED' });
+    synthOwnDirectory(defineUserDirectory('users', { legacyPreferredUsernameEmail: false })).hasResourceProperties('AWS::Cognito::UserPoolClient', { PreventUserExistenceErrors: 'ENABLED' });
   });
 });
 
 // A directory off the legacy email setup signs in by email and keeps the old email until a new one is verified.
 // A legacy one must keep the pool exactly as first deployed, or Cognito replaces the pool and its users.
 describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => {
-  const synthPool = (legacyPreferredUsernameEmail: boolean) => {
-    const userDirectoryConfig = defineUserDirectory('users', { legacyPreferredUsernameEmail });
-    const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig]);
-    const stack = new Stack(new App(), 'inf', { env });
+  const synthPool = (legacyPreferredUsernameEmail: boolean) => synthOwnDirectory(defineUserDirectory('users', { legacyPreferredUsernameEmail }));
 
-    new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
-
-    return Template.fromStack(stack);
-  };
-
-  it('signs in by email, ignoring case, and keeps the original email until the new one is verified when false', () => {
+  it('signs in by email or phone, ignoring case, and keeps the original email until the new one is verified when false', () => {
     synthPool(false).hasResourceProperties('AWS::Cognito::UserPool', {
-      UsernameAttributes: ['email'],
+      UsernameAttributes: ['email', 'phone_number'],
       UsernameConfiguration: { CaseSensitive: false },
       UserAttributeUpdateSettings: { AttributesRequireVerificationBeforeUpdate: ['email'] },
     });
+  });
+
+  it('puts the pool on the Essentials plan with a version 2 pre token generation trigger when false', () => {
+    const template = synthPool(false);
+
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      UserPoolTier: 'ESSENTIALS',
+      LambdaConfig: { PreTokenGenerationConfig: { LambdaVersion: 'V2_0', LambdaArn: Match.anyValue() } },
+    });
+    template.hasResourceProperties('AWS::Lambda::Function', { Handler: Match.stringLikeRegexp(PRE_TOKEN_GENERATION_HANDLER) });
+  });
+
+  it('leaves the plan and the pre token generation trigger off the pool when true', () => {
+    const template = synthPool(true);
+
+    template.hasResourceProperties('AWS::Cognito::UserPool', { UserPoolTier: Match.absent(), LambdaConfig: Match.absent() });
+    expect(JSON.stringify(template.toJSON())).not.toContain(PRE_TOKEN_GENERATION_HANDLER);
   });
 
   it('leaves the sign-in and email update settings off the pool when true', () => {
@@ -126,31 +159,7 @@ describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => 
 });
 
 describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
-  const SENDER_HANDLER = 'customMessageTriggerEvent_customEmailSender';
-
-  // The sender lambda packages a built handler directory, so a throwaway build root stands in for the real api build.
-  let scratch: ScratchBuildRoot;
-
-  beforeEach(() => {
-    scratch = createScratchBuildRoot([SENDER_HANDLER], 'qpq-ud-');
-    fs.writeFileSync(path.join(scratch.configRoot, 'build', SENDER_HANDLER, 'index.js'), 'exports.handler = async () => {};');
-    extensionLayer.path = scratch.extensionLayerPath;
-  });
-
-  afterEach(() => {
-    scratch.remove();
-  });
-
-  const synth = (userDirectoryConfig: ReturnType<typeof defineUserDirectory>) => {
-    const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig], {
-      configRoot: scratch.configRoot,
-    });
-    const stack = new Stack(new App(), 'inf', { env });
-
-    new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
-
-    return Template.fromStack(stack);
-  };
+  const synth = synthOwnDirectory;
 
   it('gives the pool a sender key and hands its emails to the sender lambda', () => {
     const template = synth(defineUserDirectory('users', { legacyPreferredUsernameEmail: false, emailSender: '/entry/email::sendEmail' }));

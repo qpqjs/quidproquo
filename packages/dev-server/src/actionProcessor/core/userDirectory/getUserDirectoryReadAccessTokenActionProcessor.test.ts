@@ -22,6 +22,7 @@ const nowInSeconds = Math.floor(Date.now() / 1000);
 const buildDecodedToken = (exp: number): DecodedAccessToken => ({
   userId: 'user-1',
   username: 'joe@example.com',
+  displayName: 'joe@example.com',
   exp,
   wasValid: true,
   userDirectory: 'directory',

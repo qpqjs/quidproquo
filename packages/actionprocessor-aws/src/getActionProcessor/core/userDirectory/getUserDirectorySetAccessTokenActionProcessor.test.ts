@@ -13,6 +13,7 @@ vi.mock('../../../logic/cognito', () => ({
 const decodedToken: DecodedAccessToken = {
   userId: 'user-1',
   username: 'joe@example.com',
+  displayName: 'joe@example.com',
   exp: 4102444800,
   wasValid: true,
   userDirectory: 'users',

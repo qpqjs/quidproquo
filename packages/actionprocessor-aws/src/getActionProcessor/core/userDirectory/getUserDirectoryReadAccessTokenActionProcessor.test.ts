@@ -14,6 +14,7 @@ const farFuture = 4102444800; // 2100-01-01
 const decodedToken: DecodedAccessToken = {
   userId: 'user-1',
   username: 'joe@example.com',
+  displayName: 'joe@example.com',
   exp: farFuture,
   wasValid: true,
   userDirectory: 'users',
