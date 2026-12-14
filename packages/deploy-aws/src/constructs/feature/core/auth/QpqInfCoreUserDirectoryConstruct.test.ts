@@ -1,5 +1,5 @@
 import { defineAwsServiceAccountInfo } from '@qpqjs/config-aws';
-import { defineUserDirectory } from '@qpqjs/core';
+import { defineUserDirectory, UserDirectoryMfaMode, UserDirectoryMfaSecondFactor } from '@qpqjs/core';
 import { buildTestQpqConfig, createScratchBuildRoot, ScratchBuildRoot } from '@qpqjs/testing';
 
 import { App, aws_iam, Stack } from 'aws-cdk-lib';
@@ -145,6 +145,22 @@ describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => 
 
   // Cognito refuses an in-place change to a deployed pool's sign-in setup, so the two setups must be
   // different resources: switching a directory to false then deploys a new pool instead of failing.
+  // Cognito refuses to create a pool with SMS configured and MFA on without SMS as a factor, and a
+  // phone sign-in alias alone makes CDK add that SMS configuration.
+  it('gives a false pool with MFA on no SMS configuration, so Cognito accepts it', () => {
+    const pool = Object.values(
+      synthOwnDirectory(
+        defineUserDirectory('users', {
+          legacyPreferredUsernameEmail: false,
+          mfa: { mode: UserDirectoryMfaMode.required, secondFactors: [UserDirectoryMfaSecondFactor.totp] },
+        }),
+      ).findResources('AWS::Cognito::UserPool'),
+    )[0];
+
+    expect(pool?.Properties.MfaConfiguration).toBe('ON');
+    expect(pool?.Properties.SmsConfiguration).toBeUndefined();
+  });
+
   it('gives a false pool the construct id pool and a legacy pool the construct id user-pool', () => {
     const userPoolLogicalIds = (legacyPreferredUsernameEmail: boolean) =>
       Object.keys(synthPool(legacyPreferredUsernameEmail).findResources('AWS::Cognito::UserPool'));
