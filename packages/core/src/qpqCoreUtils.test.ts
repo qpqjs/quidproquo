@@ -465,8 +465,8 @@ describe('qpqCoreUtils', () => {
 
   describe('user directories', () => {
     const config = buildTestQpqConfig([
-      defineUserDirectory('main', { emailTemplates: { verifyEmail: '/ud/verify::run' } }),
-      defineUserDirectory('foreign', { owner: { module: 'other-module', userDirectoryName: 'foreign' } }),
+      defineUserDirectory('main', { legacyPreferredUsernameEmail: false, emailTemplates: { verifyEmail: '/ud/verify::run' } }),
+      defineUserDirectory('foreign', { legacyPreferredUsernameEmail: false, owner: { module: 'other-module', userDirectoryName: 'foreign' } }),
     ]);
 
     it('lists directories and finds one by name', () => {
@@ -497,7 +497,7 @@ describe('qpqCoreUtils', () => {
     });
 
     it('collects the email sender of an owned directory as a src entry', () => {
-      const withSender = buildTestQpqConfig([defineUserDirectory('main', { emailSender: '/ud/email::send' })]);
+      const withSender = buildTestQpqConfig([defineUserDirectory('main', { legacyPreferredUsernameEmail: false, emailSender: '/ud/email::send' })]);
 
       expect(getUserDirectorySrcEntries(withSender)).toEqual(['/ud/email::send']);
     });

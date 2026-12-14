@@ -53,7 +53,7 @@ export const defineQpqjsService = (
     },
   }),
 
-  defineAuthSystem(QpqjsServiceEnum.Auth, QPQJS_USER_DIRECTORY),
+  defineAuthSystem(QpqjsServiceEnum.Auth, QPQJS_USER_DIRECTORY, { legacyPreferredUsernameEmail: true }),
 
   defineAwsServiceAccountInfo(
     process.env.AWS_DEFAULT_ACCOUNT!,

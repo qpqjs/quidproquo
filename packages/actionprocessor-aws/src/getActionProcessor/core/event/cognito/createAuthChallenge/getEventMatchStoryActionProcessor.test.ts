@@ -7,7 +7,7 @@ import { getEventMatchStoryActionProcessor } from './getEventMatchStoryActionPro
 
 const userDirectoryConfig = (runtime: QpqFunctionRuntime) =>
   buildTestQpqConfig([
-    defineUserDirectory('ud', { customAuthRuntime: { createAuthChallenge: runtime, defineAuthChallenge: runtime, verifyAuthChallenge: runtime } }),
+    defineUserDirectory('ud', { legacyPreferredUsernameEmail: false, customAuthRuntime: { createAuthChallenge: runtime, defineAuthChallenge: runtime, verifyAuthChallenge: runtime } }),
   ]);
 
 describe('cognito/createAuthChallenge getEventMatchStoryActionProcessor', () => {

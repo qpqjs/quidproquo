@@ -16,7 +16,7 @@ vi.mock('../../../logic/cognito/setUserPassword', () => ({ setUserPassword: vi.f
 const cognitoError = (name: string) => Object.assign(new Error(name), { name });
 
 const resolveProcessor = async () => {
-  const config = buildTestQpqConfig([defineAwsServiceAccountInfo('111', 'eu-west-1'), defineUserDirectory('users')]);
+  const config = buildTestQpqConfig([defineAwsServiceAccountInfo('111', 'eu-west-1'), defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
   const processors = await getUserDirectorySetPasswordActionProcessor(config, {} as any);
   return processors[UserDirectoryActionType.SetPassword];
 };
@@ -26,7 +26,7 @@ describe('getUserDirectorySetPasswordActionProcessor', () => {
     vi.mocked(getExportedValue).mockReset().mockResolvedValue('POOL');
     vi.mocked(resolveUsernameByPreferredUsername)
       .mockReset()
-      .mockImplementation(async (_pool: any, _region: any, username: any) => username);
+      .mockImplementation(async (_qpqConfig: any, _userDirectoryName: any, _pool: any, _region: any, username: any) => username);
     vi.mocked(setUserPassword).mockReset();
   });
 

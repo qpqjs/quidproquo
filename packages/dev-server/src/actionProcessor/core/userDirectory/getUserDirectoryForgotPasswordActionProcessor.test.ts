@@ -12,7 +12,7 @@ vi.mock('../../../logic/auth/sendDevUserDirectoryEmail', () => ({ sendDevUserDir
 
 const getProcessor = async () => {
   const processors = await getUserDirectoryForgotPasswordActionProcessor(
-    buildTestQpqConfig([defineUserDirectory('directory')]),
+    buildTestQpqConfig([defineUserDirectory('directory', { legacyPreferredUsernameEmail: false })]),
     noopDynamicModuleLoader,
   );
   return processors[UserDirectoryActionType.ForgotPassword];

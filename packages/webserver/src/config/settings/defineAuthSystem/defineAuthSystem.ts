@@ -12,10 +12,13 @@ import { AUTH_USER_DIRECTORY_GLOBAL_KEY } from '../../../services/auth/config';
 import { defineAuthServiceRoute } from '../../../services/auth/config/defineAuthServiceRoute';
 
 /**
- * Optional settings for defineAuthSystem. Most are passed straight through to the
+ * Settings for defineAuthSystem (only legacyPreferredUsernameEmail is required). Most are passed straight through to the
  * user directory it declares; basePath and allowedOrigins apply to the auth routes.
  */
 export type AuthSystemOptions = {
+  /** Passed to the user directory; see defineUserDirectory's legacyPreferredUsernameEmail. */
+  legacyPreferredUsernameEmail: boolean;
+
   phoneRequired?: boolean;
 
   selfSignUpEnabled?: boolean;
@@ -45,7 +48,7 @@ export type AuthSystemOptions = {
  * @qpqjs/webserver (services/auth) and resolve `directoryName` at runtime
  * from the global emitted below.
  */
-export const defineAuthSystem = (service: string, directoryName: string, options?: AuthSystemOptions): QPQConfig => {
+export const defineAuthSystem = (service: string, directoryName: string, options: AuthSystemOptions): QPQConfig => {
   const basePath = options?.basePath ?? '';
 
   const routeOptions = {
@@ -56,6 +59,7 @@ export const defineAuthSystem = (service: string, directoryName: string, options
     // The user directory is declared at the top level (ungated) so other
     // services in the application can reference it to validate access tokens.
     defineUserDirectory(directoryName, {
+      legacyPreferredUsernameEmail: options.legacyPreferredUsernameEmail,
       phoneRequired: options?.phoneRequired,
       selfSignUpEnabled: options?.selfSignUpEnabled,
       emailTemplates: options?.emailTemplates,

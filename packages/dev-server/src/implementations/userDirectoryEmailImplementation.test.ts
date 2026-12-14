@@ -49,7 +49,7 @@ describe('userDirectoryEmailImplementation', () => {
   it("runs the owning directory's send function and answers with the story result", async () => {
     const storyResult = { result: undefined };
     vi.mocked(processEvent).mockResolvedValue(storyResult as any);
-    const handler = await startImplementation([defineUserDirectory('directory', { emailSender: sendRuntime })]);
+    const handler = await startImplementation([defineUserDirectory('directory', { legacyPreferredUsernameEmail: false, emailSender: sendRuntime })]);
 
     const request = buildRequest();
     await handler(request, 'reply-1');
@@ -61,7 +61,7 @@ describe('userDirectoryEmailImplementation', () => {
   });
 
   it('answers null without running anything when the directory has no send function', async () => {
-    const handler = await startImplementation([defineUserDirectory('directory')]);
+    const handler = await startImplementation([defineUserDirectory('directory', { legacyPreferredUsernameEmail: false })]);
 
     await handler(buildRequest(), 'reply-2');
 
@@ -70,7 +70,7 @@ describe('userDirectoryEmailImplementation', () => {
   });
 
   it('answers null when no service by that name is running', async () => {
-    const handler = await startImplementation([defineUserDirectory('directory', { emailSender: sendRuntime })]);
+    const handler = await startImplementation([defineUserDirectory('directory', { legacyPreferredUsernameEmail: false, emailSender: sendRuntime })]);
 
     await handler(buildRequest({ serviceName: 'somewhere-else' }), 'reply-3');
 

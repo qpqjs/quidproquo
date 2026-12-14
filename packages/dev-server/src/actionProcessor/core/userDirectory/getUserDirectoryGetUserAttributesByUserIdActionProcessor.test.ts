@@ -24,7 +24,7 @@ const resolvedDirectory = { serviceName: 'test-module', directoryName: 'director
 
 const getProcessor = async () => {
   const processors = await getUserDirectoryGetUserAttributesByUserIdActionProcessor(devServerConfig)(
-    buildTestQpqConfig([defineUserDirectory('directory')]),
+    buildTestQpqConfig([defineUserDirectory('directory', { legacyPreferredUsernameEmail: false })]),
     noopDynamicModuleLoader,
   );
   return processors[UserDirectoryActionType.GetUserAttributesByUserId];

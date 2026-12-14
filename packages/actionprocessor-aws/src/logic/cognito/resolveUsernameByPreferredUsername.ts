@@ -1,4 +1,4 @@
-import { Nullable } from '@qpqjs/core';
+import { Nullable, QPQConfig, qpqCoreUtils } from '@qpqjs/core';
 
 import { CognitoIdentityProviderClient, ListUsersCommand } from '@aws-sdk/client-cognito-identity-provider';
 
@@ -20,11 +20,24 @@ const buildPreferredUsernameFilter = (preferredUsername: string): Nullable<strin
 };
 
 /**
- * Resolves a login alias (preferred_username) to the real Cognito username.
- * Falls back to the input when nothing matches, so callers can pass either a
- * preferred username or an actual username.
+ * Resolves a login alias (preferred_username) to the real Cognito username, for a directory set to
+ * legacyPreferredUsernameEmail. Falls back to the input when nothing matches, so callers can pass
+ * either a preferred username or an actual username. Any other directory signs in by email, which
+ * Cognito resolves itself, so the input is returned untouched and nothing is looked up.
+ *
+ * TODO: remove for version 1 of quidproquo, with legacyPreferredUsernameEmail.
  */
-export const resolveUsernameByPreferredUsername = async (userPoolId: string, region: string, preferredUsername: string): Promise<string> => {
+export const resolveUsernameByPreferredUsername = async (
+  qpqConfig: QPQConfig,
+  userDirectoryName: string,
+  userPoolId: string,
+  region: string,
+  preferredUsername: string,
+): Promise<string> => {
+  if (!qpqCoreUtils.resolveUserDirectoryOrThrow(userDirectoryName, qpqConfig).legacyPreferredUsernameEmail) {
+    return preferredUsername;
+  }
+
   const filter = buildPreferredUsernameFilter(preferredUsername);
   if (!filter) {
     return preferredUsername;

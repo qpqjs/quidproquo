@@ -28,7 +28,7 @@ describe('getUserDirectoryDecodeAccessTokenActionProcessor', () => {
 
   const getProcess = async () => {
     const processors = await getUserDirectoryDecodeAccessTokenActionProcessor(buildTestDevServerConfig())(
-      buildTestQpqConfig([defineUserDirectory('pool')]),
+      buildTestQpqConfig([defineUserDirectory('pool', { legacyPreferredUsernameEmail: false })]),
       noopDynamicModuleLoader,
     );
     return processors[UserDirectoryActionType.DecodeAccessToken];

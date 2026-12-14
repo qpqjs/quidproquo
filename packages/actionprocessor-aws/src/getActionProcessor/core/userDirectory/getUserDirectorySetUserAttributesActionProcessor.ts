@@ -20,7 +20,7 @@ const getProcessSetUserAttributes = (qpqConfig: QPQConfig): ProcessorFor<typeof 
 
     const userPoolId = await getExportedValue(awsNamingUtils.getCFExportNameUserPoolIdFromConfig(userDirectoryName, qpqConfig), region);
 
-    const resolvedUsername = await resolveUsernameByPreferredUsername(userPoolId, region, username);
+    const resolvedUsername = await resolveUsernameByPreferredUsername(qpqConfig, userDirectoryName, userPoolId, region, username);
 
     try {
       await setUserAttributes(userPoolId, region, resolvedUsername, userAttributes);
