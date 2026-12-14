@@ -7,7 +7,10 @@ import { getEventTransformResponseResultActionProcessor } from './getEventTransf
 
 const userDirectoryConfig = (runtime: QpqFunctionRuntime) =>
   buildTestQpqConfig([
-    defineUserDirectory('ud', { legacyPreferredUsernameEmail: false, customAuthRuntime: { createAuthChallenge: runtime, defineAuthChallenge: runtime, verifyAuthChallenge: runtime } }),
+    defineUserDirectory('ud', {
+      legacyPreferredUsernameEmail: false,
+      customAuthRuntime: { createAuthChallenge: runtime, defineAuthChallenge: runtime, verifyAuthChallenge: runtime },
+    }),
   ]);
 
 describe('cognito/verifyAuthChallenge getEventTransformResponseResultActionProcessor', () => {

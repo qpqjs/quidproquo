@@ -23,7 +23,15 @@ describe('askWebSocketQueueSessionUserSet', () => {
     );
 
     expect(captured).toEqual({
-      decodedAccessToken: { userId: 'guest:g1', username: 'Ada', displayName: 'Ada', exp: 4102444800, roles: ['guest'], userDirectory: '', wasValid: true },
+      decodedAccessToken: {
+        userId: 'guest:g1',
+        username: 'Ada',
+        displayName: 'Ada',
+        exp: 4102444800,
+        roles: ['guest'],
+        userDirectory: '',
+        wasValid: true,
+      },
     });
   });
 

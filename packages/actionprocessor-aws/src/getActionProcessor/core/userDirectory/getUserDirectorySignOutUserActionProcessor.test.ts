@@ -12,7 +12,10 @@ vi.mock('../../../logic/cognito/globalSignOut', () => ({ globalSignOut: vi.fn() 
 const cognitoError = (name: string) => Object.assign(new Error(name), { name });
 
 const resolveProcessor = async () => {
-  const config = buildTestQpqConfig([defineAwsServiceAccountInfo('111', 'eu-west-1'), defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
+  const config = buildTestQpqConfig([
+    defineAwsServiceAccountInfo('111', 'eu-west-1'),
+    defineUserDirectory('users', { legacyPreferredUsernameEmail: false }),
+  ]);
   const processors = await getUserDirectorySignOutUserActionProcessor(config, {} as any);
   return processors[UserDirectoryActionType.SignOutUser];
 };

@@ -114,7 +114,9 @@ describe('QpqInfCoreUserDirectoryConstruct.authorizeReadActionsForRole', () => {
 // UserNotFound for unknown emails and lets anyone enumerate accounts.
 describe('QpqInfCoreUserDirectoryConstruct user pool client', () => {
   it('prevents user existence errors on the app client', () => {
-    synthOwnDirectory(defineUserDirectory('users', { legacyPreferredUsernameEmail: false })).hasResourceProperties('AWS::Cognito::UserPoolClient', { PreventUserExistenceErrors: 'ENABLED' });
+    synthOwnDirectory(defineUserDirectory('users', { legacyPreferredUsernameEmail: false })).hasResourceProperties('AWS::Cognito::UserPoolClient', {
+      PreventUserExistenceErrors: 'ENABLED',
+    });
   });
 });
 
@@ -202,7 +204,11 @@ describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
   });
 
   it('refuses a directory that sets both an email sender and email templates', () => {
-    const both = defineUserDirectory('users', { legacyPreferredUsernameEmail: false, emailSender: '/entry/email::sendEmail', emailTemplates: { resetPassword: '/entry/email::reset' } });
+    const both = defineUserDirectory('users', {
+      legacyPreferredUsernameEmail: false,
+      emailSender: '/entry/email::sendEmail',
+      emailTemplates: { resetPassword: '/entry/email::reset' },
+    });
 
     expect(() => synth(both)).toThrow(/both emailSender and emailTemplates/);
   });
