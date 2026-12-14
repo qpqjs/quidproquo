@@ -17,6 +17,7 @@ export function* askActAsGuest(guestId: string, displayName: string, expiresAtSe
   yield* askUserDirectorySetDecodedAccessToken({
     userId: `guest:${guestId}`,
     username: displayName,
+    displayName,
     exp: expiresAtSeconds,
     userDirectory: '',
     wasValid: true,

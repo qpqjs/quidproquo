@@ -14,6 +14,7 @@ export function* askWebSocketQueueSessionUserSet(principal: WebSocketQueueAuthen
   yield* askUserDirectorySetDecodedAccessToken({
     userId: principal.userId,
     username: principal.sessionUser.username,
+    displayName: principal.sessionUser.username,
     exp: principal.sessionUser.exp,
     roles: principal.sessionUser.roles,
     // The owning service verified the token itself; no user directory is behind this identity.

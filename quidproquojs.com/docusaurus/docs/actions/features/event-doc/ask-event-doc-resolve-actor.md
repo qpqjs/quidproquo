@@ -9,7 +9,7 @@ Small helpers used inside event-doc route controllers to turn an authenticated H
 
 ## askEventDocResolveActor
 
-Resolves the acting user as an `EventDocEventActor` — `{ userId, userDisplayName }` — straight off the validated access token (which carries the username). The natural source for the `actor` argument of [askEventDocEventAppend](./ask-event-doc-event-append.md) and [askEventDocAppendServerEvent](./ask-event-doc-append-server-event.md).
+Resolves the acting user as an `EventDocEventActor` — `{ userId, userDisplayName }` — straight off the validated access token (which carries the display name). The natural source for the `actor` argument of [askEventDocEventAppend](./ask-event-doc-event-append.md) and [askEventDocAppendServerEvent](./ask-event-doc-append-server-event.md).
 
 - **Built from:** [askConfigGetGlobal](../../core/config/ask-config-get-global.md) (the user-directory global) + [askUserDirectoryReadAccessToken](../../core/user-directory/ask-user-directory-read-access-token.md). Not a single action.
 
@@ -30,7 +30,7 @@ function* askEventDocResolveActor(): AskResponse<EventDocEventActor>;
 
 ### Returns
 
-`AskResponse<EventDocEventActor>` — `{ userId, userDisplayName }`. `userId` is the stable authoritative key; `userDisplayName` is the token's username, captured for display at append time.
+`AskResponse<EventDocEventActor>` — `{ userId, userDisplayName }`. `userId` is the stable authoritative key; `userDisplayName` is the token's `displayName` (the user's email, or the username when the token has no `display_name` claim), captured for display at append time.
 
 ### Notes
 

@@ -15,6 +15,6 @@ export function* askEventDocResolveActor(): AskResponse<EventDocEventActor> {
 
   return {
     userId: token.userId,
-    userDisplayName: token.username,
+    userDisplayName: token.displayName,
   };
 }

@@ -8,6 +8,7 @@ export * from './getCustomMessageTriggerEvent_createAuthChallenge';
 export * from './getCustomMessageTriggerEvent_customEmailSender';
 export * from './getCustomMessageTriggerEvent_customMessage';
 export * from './getCustomMessageTriggerEvent_defineAuthChallenge';
+export * from './getCustomMessageTriggerEvent_preTokenGeneration';
 export * from './getCustomMessageTriggerEvent_verifyAuthChallenge';
 export * from './getDynamoStreamEvent_kvsStreamEvent';
 export * from './getEventBridgeEvent_recurringSchedule';

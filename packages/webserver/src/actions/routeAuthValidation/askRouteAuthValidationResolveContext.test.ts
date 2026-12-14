@@ -9,7 +9,7 @@ import { RouteAuthValidationActionType } from './RouteAuthValidationActionType';
 
 const event = { headers: {}, path: '/' } as unknown as HTTPEvent;
 const routeAuthSettings: RouteAuthSettings = { userDirectoryName: 'users' };
-const decodedAccessToken = { userId: 'u1', username: 'user', exp: 0, userDirectory: 'users', wasValid: true };
+const decodedAccessToken = { userId: 'u1', username: 'user', displayName: 'user', exp: 0, userDirectory: 'users', wasValid: true };
 
 describe('askRouteAuthValidationResolveContext', () => {
   it('yields a ResolveContext action with the event, settings and validated token', () => {

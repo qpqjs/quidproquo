@@ -45,6 +45,7 @@ function* askUserDirectoryDecodeAccessToken(
 interface DecodedAccessToken {
   userId: string;
   username: string;
+  displayName: string;
   exp: number;
   roles?: string[];
   userDirectory: string;
@@ -53,7 +54,8 @@ interface DecodedAccessToken {
 ```
 
 - `userId` — the user's unique identifier (the Cognito `sub`).
-- `username` — the user's username.
+- `username` — the user's username. In a directory with `legacyPreferredUsernameEmail: false` this is a generated id, so do not show it to people.
+- `displayName` — the name to show for the user: their email when the token carries the `display_name` claim, otherwise the username.
 - `exp` — expiry as a Unix timestamp (seconds since 1970-01-01 UTC).
 - `roles` — the user's roles, if any.
 - `userDirectory` — the directory the token belongs to.

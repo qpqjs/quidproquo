@@ -1,4 +1,4 @@
-import { DecodedAccessToken, Nullable } from '@qpqjs/core';
+import { ACCESS_TOKEN_DISPLAY_NAME_CLAIM, DecodedAccessToken, Nullable } from '@qpqjs/core';
 
 import { decode, verify } from 'jsonwebtoken';
 
@@ -11,6 +11,8 @@ type CognitoAccessTokenPayload = {
   token_use: string;
   username: string;
   exp: number;
+  // Added by the user directory's pre token generation trigger; absent on a pool without one.
+  [ACCESS_TOKEN_DISPLAY_NAME_CLAIM]?: string;
 };
 
 /**
@@ -55,6 +57,7 @@ export const decodeValidJwt = async (
     return {
       userId: payload.sub,
       username: payload.username,
+      displayName: payload[ACCESS_TOKEN_DISPLAY_NAME_CLAIM] || payload.username,
       exp: payload.exp,
       wasValid: true,
     };

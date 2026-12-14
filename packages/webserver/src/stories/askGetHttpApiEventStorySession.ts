@@ -1,4 +1,4 @@
-import { AskResponse, DecodedAccessToken, Nullable, StorySession } from '@qpqjs/core';
+import { ACCESS_TOKEN_DISPLAY_NAME_CLAIM, AskResponse, DecodedAccessToken, Nullable, StorySession } from '@qpqjs/core';
 
 import { askRouteAuthValidationDecode, askRouteAuthValidationResolveContext, RouteAuthDecodeOutcome } from '../actions/routeAuthValidation';
 import { RouteAuthSettings } from '../config/settings/route';
@@ -6,6 +6,10 @@ import { HTTPEvent } from '../types/HTTPEvent';
 import { getAccessTokenFromHeaders } from '../utils/headerUtils';
 import { unsafeDecodeJWTPayload } from '../utils/jwtUtils';
 
+/**
+ * What askGetHttpApiEventStorySession needs: the incoming request, the auth
+ * settings of the route it matched, and the session to build on.
+ */
 export type GetHttpApiEventStorySessionPayload = {
   event: HTTPEvent;
   routeAuthSettings?: RouteAuthSettings;
@@ -24,6 +28,7 @@ const getUnverifiedAccessToken = (event: HTTPEvent): Nullable<DecodedAccessToken
     sub?: string;
     userId?: string;
     username?: string;
+    [ACCESS_TOKEN_DISPLAY_NAME_CLAIM]?: string;
     id?: string;
     exp?: number;
   }>(accessToken);
@@ -33,10 +38,17 @@ const getUnverifiedAccessToken = (event: HTTPEvent): Nullable<DecodedAccessToken
     userDirectory: '',
     userId: info?.sub || info?.id || info?.userId || info?.username || '',
     username: info?.username || info?.userId || info?.sub || info?.id || '',
+    displayName: info?.[ACCESS_TOKEN_DISPLAY_NAME_CLAIM] || info?.username || info?.userId || info?.sub || info?.id || '',
     wasValid: false,
   };
 };
 
+/**
+ * Builds the session an HTTP route's story runs with: the given session plus
+ * the caller's decoded access token and whatever context the route's auth
+ * resolved (a tenant scope, say). Returns undefined when there is nothing to
+ * add (no token and no resolved context), so the caller keeps its own session.
+ */
 export function* askGetHttpApiEventStorySession({
   event,
   routeAuthSettings = {},

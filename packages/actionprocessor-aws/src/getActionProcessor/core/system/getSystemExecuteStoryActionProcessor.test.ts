@@ -96,7 +96,7 @@ describe('getSystemExecuteStoryActionProcessor', () => {
   it('uses a payload session for context and user, but never its function globals', async () => {
     const processor = await resolveProcessor();
     const { seen, actionProcessors } = buildProbe();
-    const decodedAccessToken: DecodedAccessToken = { userId: 'sender-user', username: 'u', exp: 0, userDirectory: 'dir', wasValid: true };
+    const decodedAccessToken: DecodedAccessToken = { userId: 'sender-user', username: 'u', displayName: 'u', exp: 0, userDirectory: 'dir', wasValid: true };
 
     // The shape askProcessEvent passes for a queue message: the sender's session, off the wire.
     const wireSession: StorySession = {

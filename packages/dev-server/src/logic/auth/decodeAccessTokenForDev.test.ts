@@ -21,10 +21,17 @@ describe('decodeAccessTokenForDev', () => {
     expect(decodeAccessTokenForDev(SECRET, 'dir', signDevJwt(SECRET, { sub: 'user-1', username: 'joe', exp }))).toEqual({
       userId: 'user-1',
       username: 'joe',
+      displayName: 'joe',
       exp,
       wasValid: true,
       userDirectory: 'dir',
     });
+  });
+
+  it('takes the display name from the display name claim when the token carries one', () => {
+    const token = signDevJwt(SECRET, { sub: 'user-1', username: 'user-1', display_name: 'joe@example.com', exp: now() + 3600 });
+
+    expect(decodeAccessTokenForDev(SECRET, 'dir', token)).toMatchObject({ username: 'user-1', displayName: 'joe@example.com' });
   });
 
   it('marks an expired token as not valid, unless expiry is ignored', () => {

@@ -41,6 +41,7 @@ describe('askGetHttpApiEventStorySession', () => {
       userDirectory: '',
       userId: 'u1',
       username: 'alice',
+      displayName: 'alice',
       wasValid: false,
     });
   });

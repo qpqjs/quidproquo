@@ -150,15 +150,21 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
         email: true,
         phone: props.userDirectoryConfig.phoneRequired,
       },
-      // A directory not on the legacy email setup signs users in with their email, matched without
-      // regard to case, and a changed email only replaces the old one once verified. Cognito takes
-      // signInAliases and signInCaseSensitive only when the pool is created, so flipping
-      // legacyPreferredUsernameEmail on a deployed pool replaces it.
+      // A directory not on the legacy email setup signs users in with their email or phone number
+      // (whichever they have verified), matched without regard to case, and a changed email only
+      // replaces the old one once verified. Phone is here so phone sign-in can be switched on later
+      // (an SMS sender, phone verification and keepOriginal for phone, all changeable on a live
+      // pool) without replacing the pool. Cognito takes signInAliases and signInCaseSensitive only
+      // when the pool is created, so flipping legacyPreferredUsernameEmail on a deployed pool
+      // replaces it.
       // TODO: drop the legacy branch for version 1 of quidproquo.
       ...(props.userDirectoryConfig.legacyPreferredUsernameEmail
         ? {}
         : {
-            signInAliases: { email: true },
+            // Essentials is the lowest plan that lets the pre token generation trigger (below) add
+            // claims to the access token. It can be changed on a live pool.
+            featurePlan: aws_cognito.FeaturePlan.ESSENTIALS,
+            signInAliases: { email: true, phone: true },
             signInCaseSensitive: false,
             keepOriginal: { email: true },
           }),
@@ -185,6 +191,27 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
       });
 
       userPool.addTrigger(aws_cognito.UserPoolOperation.CUSTOM_MESSAGE, customMessageTrigger.lambdaFunction);
+    }
+
+    // A directory that signs in by email or phone gives every user a generated username, so the email
+    // goes on the access token as the display name (ACCESS_TOKEN_DISPLAY_NAME_CLAIM). A legacy
+    // directory's username is already the email, so it has no trigger and stays on its plan.
+    // TODO: always add it for version 1 of quidproquo, with legacyPreferredUsernameEmail gone.
+    if (!props.userDirectoryConfig.legacyPreferredUsernameEmail) {
+      const preTokenGenerationTrigger = new Function(this, 'pre-token-gen-func', {
+        functionName: this.qpqResourceName(`${props.userDirectoryConfig.name}`, 'ptg-trig'),
+        handler: 'customMessageTriggerEvent_preTokenGeneration',
+
+        qpqConfig: props.qpqConfig,
+
+        role: this.getServiceRole(),
+      });
+
+      userPool.addTrigger(
+        aws_cognito.UserPoolOperation.PRE_TOKEN_GENERATION_CONFIG,
+        preTokenGenerationTrigger.lambdaFunction,
+        aws_cognito.LambdaVersion.V2_0,
+      );
     }
 
     if (customSenderKey) {

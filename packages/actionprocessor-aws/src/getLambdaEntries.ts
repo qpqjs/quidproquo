@@ -15,6 +15,7 @@ export const entryNames = [
 
   'customMessageTriggerEvent_customEmailSender',
   'customMessageTriggerEvent_customMessage',
+  'customMessageTriggerEvent_preTokenGeneration',
   'customMessageTriggerEvent_defineAuthChallenge',
   'customMessageTriggerEvent_createAuthChallenge',
   'customMessageTriggerEvent_verifyAuthChallenge',

@@ -9,6 +9,7 @@ import { UserDirectoryActionType } from './UserDirectoryActionType';
 const decodedAccessToken: DecodedAccessToken = {
   userId: 'user-1',
   username: 'Ada',
+  displayName: 'Ada',
   exp: 4102444800,
   userDirectory: '',
   wasValid: true,
