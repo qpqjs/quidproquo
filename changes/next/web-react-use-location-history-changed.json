@@ -1,7 +1,0 @@
-{
-  "id": "web-react-use-location-history-changed",
-  "title": "A hook that runs when the visitor goes back or forward in the browser",
-  "impact": "none",
-  "packages": ["@qpqjs/web-react"],
-  "description": "`useLocationHistoryChanged(onChanged)` is a new hook in `@qpqjs/web-react`. It calls `onChanged` whenever the visitor moves back or forward through the browser's history. It does not fire for history entries the page adds itself, such as those `askQueryParamsSet` makes.\n\nUse it to keep state that mirrors the address in step with the back and forward buttons: pass it a runtime api function that re-reads the address, for example `useLocationHistoryChanged(api.routeSync)`."
-}
