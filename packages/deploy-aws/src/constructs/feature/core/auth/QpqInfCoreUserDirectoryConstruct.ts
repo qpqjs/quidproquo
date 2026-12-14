@@ -150,10 +150,16 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
         email: true,
         phone: props.userDirectoryConfig.phoneRequired,
       },
-      // signInAliases: {
-      //   username: true,
-      //   email: true,
-      // },
+      // A directory not on the legacy email setup signs users in with their email, and a changed
+      // email only replaces the old one once verified. Cognito takes signInAliases only when the
+      // pool is created, so flipping legacyPreferredUsernameEmail on a deployed pool replaces it.
+      // TODO: drop the legacy branch for version 1 of quidproquo.
+      ...(props.userDirectoryConfig.legacyPreferredUsernameEmail
+        ? {}
+        : {
+            signInAliases: { email: true },
+            keepOriginal: { email: true },
+          }),
     });
 
     qpqDeployAwsUtils.applyEnvironmentTags(userPool, props.qpqConfig);

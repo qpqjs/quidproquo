@@ -191,13 +191,13 @@ describe('cloudformation export names', () => {
   });
 
   it('builds the user pool export name from the user directory config', () => {
-    const config = buildTestQpqConfig([defineUserDirectory('users')]);
+    const config = buildTestQpqConfig([defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
 
     expect(getCFExportNameUserPoolIdFromConfig('users', config)).toBe('users-test-app-test-module-development-qpquser-pool-id-export');
   });
 
   it('builds the user pool client export name from the user directory config', () => {
-    const config = buildTestQpqConfig([defineUserDirectory('users')]);
+    const config = buildTestQpqConfig([defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
 
     expect(getCFExportNameUserPoolClientIdFromConfig('users', config)).toBe('users-test-app-test-module-development-qpquser-pool-client-id-export');
   });

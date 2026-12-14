@@ -24,7 +24,7 @@ const getProcessForgotPassword = (qpqConfig: QPQConfig): ProcessorFor<typeof ask
 
     const userPoolClientId = await getExportedValue(awsNamingUtils.getCFExportNameUserPoolClientIdFromConfig(userDirectoryName, qpqConfig), region);
 
-    const resolvedUsername = await resolveUsernameByPreferredUsername(userPoolId, region, username);
+    const resolvedUsername = await resolveUsernameByPreferredUsername(qpqConfig, userDirectoryName, userPoolId, region, username);
 
     try {
       const authResponse: AuthenticationDeliveryDetails = await forgotPassword(userPoolId, userPoolClientId, region, resolvedUsername);

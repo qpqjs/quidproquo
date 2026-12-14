@@ -14,7 +14,7 @@ vi.mock('../../../logic/cognito/decodeValidJwt', () => ({ decodeValidJwt: vi.fn(
 const cognitoError = (name: string) => Object.assign(new Error(name), { name });
 
 const resolveProcessor = async () => {
-  const config = buildTestQpqConfig([defineAwsServiceAccountInfo('111', 'eu-west-1'), defineUserDirectory('users')]);
+  const config = buildTestQpqConfig([defineAwsServiceAccountInfo('111', 'eu-west-1'), defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
   const processors = await getUserDirectoryDecodeAccessTokenActionProcessor(config, {} as any);
   return processors[UserDirectoryActionType.DecodeAccessToken];
 };

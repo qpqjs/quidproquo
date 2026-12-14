@@ -19,6 +19,7 @@ import { defineAuthSystem } from '@qpqjs/webserver';
 
 export default [
   defineAuthSystem('auth', 'app-users', {
+    legacyPreferredUsernameEmail: false,
     selfSignUpEnabled: true,
     basePath: '/auth',
   }),
@@ -31,7 +32,7 @@ export default [
 function defineAuthSystem(
   service: string,
   directoryName: string,
-  options?: AuthSystemOptions,
+  options: AuthSystemOptions,
 ): QPQConfig;
 ```
 
@@ -47,10 +48,11 @@ The service/module that owns the auth system. The user directory is declared wit
 
 The name of the [user directory](../../config/core/user-directory.md) to create and authenticate against. This is the same name you pass as `userDirectoryName` to the [User Directory actions](../../actions/core/user-directory/ask-user-directory-authenticate-user.md), and it is recorded in a global (`qpq-auth-user-directory`) so the built-in auth handler stories can resolve it at runtime. The `/changePassword` route is configured with `routeAuthSettings.userDirectoryName = directoryName`, so it requires a valid access token from this directory.
 
-### `options` — `AuthSystemOptions` (optional)
+### `options` — `AuthSystemOptions` (required)
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
+| `legacyPreferredUsernameEmail` | `boolean` | required | Forwarded to the user directory. Pass `false` for a new directory and `true` for one that is already deployed: switching a deployed pool to `false` replaces it and loses every user. See [defineUserDirectory](../../config/core/user-directory.md#parameters). |
 | `phoneRequired` | `boolean` | `false` | Forwarded to the user directory: makes `phoneNumber` a required, auto-verified attribute. See [defineUserDirectory](../../config/core/user-directory.md#parameters). |
 | `selfSignUpEnabled` | `boolean` | `false` | Forwarded to the user directory: allows users to sign themselves up. See [defineUserDirectory](../../config/core/user-directory.md#parameters). |
 | `emailTemplates` | `EmailTemplates` | – | Forwarded to the user directory: story functions that customise the verification / password-reset emails. See [Email templates](../../config/core/user-directory.md#email-templates). |
@@ -96,10 +98,11 @@ import { defineAuthSystem, UserDirectoryMfaMode } from '@qpqjs/webserver';
 
 export default [
   // Minimal: creates the 'app-users' directory + /login, /refreshToken, etc.
-  ...defineAuthSystem('auth', 'app-users'),
+  ...defineAuthSystem('auth', 'app-users', { legacyPreferredUsernameEmail: false }),
 
   // Prefixed, self sign-up, required MFA, custom emails
   ...defineAuthSystem('auth', 'app-users', {
+    legacyPreferredUsernameEmail: false,
     basePath: '/auth',
     selfSignUpEnabled: true,
     mfa: { mode: UserDirectoryMfaMode.required },

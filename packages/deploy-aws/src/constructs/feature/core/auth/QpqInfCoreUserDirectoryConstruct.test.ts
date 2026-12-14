@@ -21,7 +21,7 @@ const env = { account: '123456789012', region: 'ap-southeast-2' };
 
 // A service ('ca') that references a user directory owned by another service ('auth')
 // in the same account.
-const referenced = defineUserDirectory('users', { owner: { module: 'auth' } });
+const referenced = defineUserDirectory('users', { legacyPreferredUsernameEmail: false, owner: { module: 'auth' } });
 const qpqConfig = buildTestQpqConfig(
   [defineAwsServiceAccountInfo(env.account, env.region, [{ moduleName: 'auth', awsAccountId: env.account, awsRegion: env.region }]), referenced],
   { moduleName: 'ca' },
@@ -84,13 +84,42 @@ describe('QpqInfCoreUserDirectoryConstruct.authorizeReadActionsForRole', () => {
 // UserNotFound for unknown emails and lets anyone enumerate accounts.
 describe('QpqInfCoreUserDirectoryConstruct user pool client', () => {
   it('prevents user existence errors on the app client', () => {
-    const userDirectoryConfig = defineUserDirectory('users');
+    const userDirectoryConfig = defineUserDirectory('users', { legacyPreferredUsernameEmail: false });
     const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig]);
     const stack = new Stack(new App(), 'inf', { env });
 
     new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
 
     Template.fromStack(stack).hasResourceProperties('AWS::Cognito::UserPoolClient', { PreventUserExistenceErrors: 'ENABLED' });
+  });
+});
+
+// A directory off the legacy email setup signs in by email and keeps the old email until a new one is verified.
+// A legacy one must keep the pool exactly as first deployed, or Cognito replaces the pool and its users.
+describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => {
+  const synthPool = (legacyPreferredUsernameEmail: boolean) => {
+    const userDirectoryConfig = defineUserDirectory('users', { legacyPreferredUsernameEmail });
+    const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig]);
+    const stack = new Stack(new App(), 'inf', { env });
+
+    new QpqInfCoreUserDirectoryConstruct(stack, 'users', { qpqConfig: ownConfig, userDirectoryConfig });
+
+    return Template.fromStack(stack);
+  };
+
+  it('signs in by email and keeps the original email until the new one is verified when false', () => {
+    synthPool(false).hasResourceProperties('AWS::Cognito::UserPool', {
+      UsernameAttributes: ['email'],
+      UserAttributeUpdateSettings: { AttributesRequireVerificationBeforeUpdate: ['email'] },
+    });
+  });
+
+  it('leaves the sign-in and email update settings off the pool when true', () => {
+    synthPool(true).hasResourceProperties('AWS::Cognito::UserPool', {
+      UsernameAttributes: Match.absent(),
+      AliasAttributes: Match.absent(),
+      UserAttributeUpdateSettings: Match.absent(),
+    });
   });
 });
 
@@ -122,7 +151,7 @@ describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
   };
 
   it('gives the pool a sender key and hands its emails to the sender lambda', () => {
-    const template = synth(defineUserDirectory('users', { emailSender: '/entry/email::sendEmail' }));
+    const template = synth(defineUserDirectory('users', { legacyPreferredUsernameEmail: false, emailSender: '/entry/email::sendEmail' }));
 
     template.resourceCountIs('AWS::KMS::Key', 1);
     template.hasResourceProperties('AWS::Cognito::UserPool', {
@@ -138,7 +167,7 @@ describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
 
   // Security regression: only the pool service, and only from this account, may be given use of the key.
   it('lets the pool service use the key from this account only', () => {
-    const template = synth(defineUserDirectory('users', { emailSender: '/entry/email::sendEmail' }));
+    const template = synth(defineUserDirectory('users', { legacyPreferredUsernameEmail: false, emailSender: '/entry/email::sendEmail' }));
 
     template.hasResourceProperties('AWS::KMS::Key', {
       KeyPolicy: {
@@ -155,14 +184,14 @@ describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
   });
 
   it('makes no key and no sender trigger for a directory without an email sender', () => {
-    const template = synth(defineUserDirectory('users'));
+    const template = synth(defineUserDirectory('users', { legacyPreferredUsernameEmail: false }));
 
     template.resourceCountIs('AWS::KMS::Key', 0);
     expect(JSON.stringify(template.toJSON())).not.toContain('CustomEmailSender');
   });
 
   it('refuses a directory that sets both an email sender and email templates', () => {
-    const both = defineUserDirectory('users', { emailSender: '/entry/email::sendEmail', emailTemplates: { resetPassword: '/entry/email::reset' } });
+    const both = defineUserDirectory('users', { legacyPreferredUsernameEmail: false, emailSender: '/entry/email::sendEmail', emailTemplates: { resetPassword: '/entry/email::reset' } });
 
     expect(() => synth(both)).toThrow(/both emailSender and emailTemplates/);
   });

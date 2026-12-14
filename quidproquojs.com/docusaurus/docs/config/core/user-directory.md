@@ -13,7 +13,7 @@ Defines a **user directory**: a named store of user accounts with authentication
 import { defineUserDirectory } from '@qpqjs/core';
 
 export default [
-  defineUserDirectory('app-users'),
+  defineUserDirectory('app-users', { legacyPreferredUsernameEmail: false }),
 ];
 ```
 
@@ -22,7 +22,7 @@ export default [
 ```typescript
 function defineUserDirectory(
   name: string,
-  options?: QPQConfigAdvancedUserDirectorySettings,
+  options: QPQConfigAdvancedUserDirectorySettings,
 ): UserDirectoryQPQConfigSetting;
 ```
 
@@ -32,10 +32,11 @@ function defineUserDirectory(
 
 The name of the directory. This is the name you pass as the `userDirectoryName` argument to every User Directory action (e.g. `askUserDirectoryAuthenticateUser('app-users', ...)`). It is also the directory's `uniqueKey` within the config, and on AWS it is used to derive the physical user pool name (prefixed with application/module/environment, so the same config deploys to multiple environments without collisions).
 
-### `options` — `QPQConfigAdvancedUserDirectorySettings` (optional)
+### `options` — `QPQConfigAdvancedUserDirectorySettings` (required)
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
+| `legacyPreferredUsernameEmail` | `boolean` | required | `false`: users sign in with their email, and a changed email only replaces the old one once verified (the old one keeps working until then). `true`: the pool keeps its earlier setup and every action first looks the name up in `preferred_username`, where a changed email was kept. Pass `true` for any directory already deployed: Cognito sets the sign-in name only when a pool is created, so switching a deployed pool to `false` replaces it and loses every user. To be removed in version 1. |
 | `phoneRequired` | `boolean` | `false` | Makes `phoneNumber` a required (and auto-verified) standard attribute on the pool in addition to `email`. |
 | `selfSignUpEnabled` | `boolean` | `false` | Allows users to sign themselves up (Cognito `selfSignUpEnabled`). When `false`, accounts must be created administratively via [askUserDirectoryCreateUser](../../actions/core/user-directory/ask-user-directory-create-user.md). |
 | `emailTemplates` | `EmailTemplates` | – | Story functions that customise the emails Cognito sends (verification, password reset). See [Email templates](#email-templates). |
@@ -183,10 +184,11 @@ import {
 
 export default [
   // Simple admin-managed directory
-  defineUserDirectory('app-users'),
+  defineUserDirectory('app-users', { legacyPreferredUsernameEmail: false }),
 
   // Self sign-up with optional TOTP MFA and a custom verification email
   defineUserDirectory('customers', {
+    legacyPreferredUsernameEmail: false,
     selfSignUpEnabled: true,
     mfa: {
       mode: UserDirectoryMfaMode.optional,
@@ -200,17 +202,20 @@ export default [
 
   // Codes emailed by the service's own function instead of the directory
   defineUserDirectory('members', {
+    legacyPreferredUsernameEmail: false,
     emailSender: '/entry/auth/emails::sendDirectoryEmail',
   }),
 
   // Required MFA served from a custom domain
   defineUserDirectory('staff', {
+    legacyPreferredUsernameEmail: false,
     mfa: { mode: UserDirectoryMfaMode.required },
     dnsRecord: { subdomain: 'auth' },
   }),
 
   // Authenticate against a directory owned by another service
   defineUserDirectory('shared-identity', {
+    legacyPreferredUsernameEmail: false,
     owner: { module: 'identity-service' },
   }),
 ];

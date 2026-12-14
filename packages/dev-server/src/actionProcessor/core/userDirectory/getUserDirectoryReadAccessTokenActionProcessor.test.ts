@@ -31,7 +31,7 @@ const buildJwtWithPayload = (payload: object): string => signDevJwt('test-secret
 
 const getProcessor = async () => {
   const processors = await getUserDirectoryReadAccessTokenActionProcessor(buildTestDevServerConfig())(
-    buildTestQpqConfig([defineUserDirectory('directory')]),
+    buildTestQpqConfig([defineUserDirectory('directory', { legacyPreferredUsernameEmail: false })]),
     noopDynamicModuleLoader,
   );
   return processors[UserDirectoryActionType.ReadAccessToken];

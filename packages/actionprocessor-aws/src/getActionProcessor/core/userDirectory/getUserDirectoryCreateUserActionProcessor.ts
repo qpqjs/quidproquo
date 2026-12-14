@@ -26,7 +26,13 @@ const getProcessCreateUser = (qpqConfig: QPQConfig): ProcessorFor<typeof askUser
       region,
     );
 
-    const resolvedUsername = await resolveUsernameByPreferredUsername(userPoolId, region, payload.createUserRequest.email);
+    const resolvedUsername = await resolveUsernameByPreferredUsername(
+      qpqConfig,
+      payload.userDirectoryName,
+      userPoolId,
+      region,
+      payload.createUserRequest.email,
+    );
     if (resolvedUsername !== payload.createUserRequest.email) {
       return actionResultError(askUserDirectoryCreateUser.errorType.Conflict, 'An account with this email already exists');
     }

@@ -56,7 +56,7 @@ export const defineTodoService = (
     },
   }),
 
-  defineAuthSystem(TodoServiceEnum.Auth, TODO_USER_DIRECTORY),
+  defineAuthSystem(TodoServiceEnum.Auth, TODO_USER_DIRECTORY, { legacyPreferredUsernameEmail: true }),
 
   // Both todo deployments are docker images, so there's no cross-account
   // service map, identity comes from the deployment when an aws target is

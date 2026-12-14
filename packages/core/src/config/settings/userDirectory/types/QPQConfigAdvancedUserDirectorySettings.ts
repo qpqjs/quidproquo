@@ -5,10 +5,27 @@ import { AuthDirectoryDnsRecord } from './AuthDirectoryDnsRecord';
 import { UserDirectoryMfaSettings } from './UserDirectoryMfaSettings';
 
 /**
- * The optional settings for a user directory: sign-up rules, the emails it sends, MFA, token
+ * The settings for a user directory (only legacyPreferredUsernameEmail is required): sign-up rules, the emails it sends, MFA, token
  * lifetime, and which module owns it. Passed as the last argument to defineUserDirectory.
  */
 export type QPQConfigAdvancedUserDirectorySettings = {
+  /**
+   * Whether the directory keeps the old way of changing a user's email, kept only for directories
+   * deployed before this setting existed. Required, so every app states it.
+   *
+   * `true`: the pool is set up as before (sign-in name fixed at creation), and every user call first
+   * looks the given name up in `preferred_username`, so a changed email lives there.
+   *
+   * `false`: the pool signs users in with their email, and a changed email only replaces the old one
+   * once the user has verified it. No `preferred_username` lookup.
+   *
+   * Cognito fixes the sign-in setup when a pool is created, so switching an existing pool from `true`
+   * to `false` replaces the pool and loses every user in it.
+   *
+   * TODO: remove for version 1 of quidproquo, leaving the `false` behaviour.
+   */
+  legacyPreferredUsernameEmail: boolean;
+
   phoneRequired?: boolean;
 
   selfSignUpEnabled?: boolean;

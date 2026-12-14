@@ -24,7 +24,13 @@ const getProcessAuthenticateUser = (qpqConfig: QPQConfig): ProcessorFor<typeof a
     );
 
     try {
-      const resolvedUsername = await resolveUsernameByPreferredUsername(userPoolId, region, payload.authenticateUserRequest.email);
+      const resolvedUsername = await resolveUsernameByPreferredUsername(
+        qpqConfig,
+        payload.userDirectoryName,
+        userPoolId,
+        region,
+        payload.authenticateUserRequest.email,
+      );
 
       const authResponse = await authenticateUser(
         userPoolId,

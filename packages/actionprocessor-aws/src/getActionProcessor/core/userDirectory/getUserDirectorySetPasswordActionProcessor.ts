@@ -20,7 +20,7 @@ const getProcessSetPassword = (qpqConfig: QPQConfig): ProcessorFor<typeof askUse
 
     const userPoolId = await getExportedValue(awsNamingUtils.getCFExportNameUserPoolIdFromConfig(userDirectoryName, qpqConfig), region);
 
-    const resolvedUsername = await resolveUsernameByPreferredUsername(userPoolId, region, username);
+    const resolvedUsername = await resolveUsernameByPreferredUsername(qpqConfig, userDirectoryName, userPoolId, region, username);
 
     try {
       await setUserPassword(region, userPoolId, resolvedUsername, newPassword);

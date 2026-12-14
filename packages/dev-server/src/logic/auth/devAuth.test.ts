@@ -15,13 +15,13 @@ const OTHER_SERVICE_DIRECTORY: DevUserDirectory = { serviceName: 'other-service'
 
 describe('resolveDevUserDirectory', () => {
   it('resolves a directory to the current service', () => {
-    const qpqConfig = buildTestQpqConfig([defineUserDirectory('users')]);
+    const qpqConfig = buildTestQpqConfig([defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
 
     expect(resolveDevUserDirectory('users', qpqConfig)).toEqual({ serviceName: 'test-module', directoryName: 'users' });
   });
 
   it('resolves a cross-module owner to the owning service and name', () => {
-    const qpqConfig = buildTestQpqConfig([defineUserDirectory('users', { owner: { module: 'auth', userDirectoryName: 'members' } })]);
+    const qpqConfig = buildTestQpqConfig([defineUserDirectory('users', { legacyPreferredUsernameEmail: false, owner: { module: 'auth', userDirectoryName: 'members' } })]);
 
     expect(resolveDevUserDirectory('users', qpqConfig)).toEqual({ serviceName: 'auth', directoryName: 'members' });
   });
