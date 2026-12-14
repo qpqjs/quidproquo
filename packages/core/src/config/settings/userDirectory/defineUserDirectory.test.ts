@@ -48,13 +48,16 @@ describe('defineUserDirectory', () => {
   });
 
   it('falls back to totp when an empty secondFactors list is given', () => {
-    expect(defineUserDirectory('Members', { legacyPreferredUsernameEmail: false, mfa: { mode: UserDirectoryMfaMode.optional, secondFactors: [] } }).mfa.secondFactors).toEqual([
-      UserDirectoryMfaSecondFactor.totp,
-    ]);
+    expect(
+      defineUserDirectory('Members', { legacyPreferredUsernameEmail: false, mfa: { mode: UserDirectoryMfaMode.optional, secondFactors: [] } }).mfa
+        .secondFactors,
+    ).toEqual([UserDirectoryMfaSecondFactor.totp]);
   });
 
   it("keeps the function that sends the directory's emails", () => {
-    expect(defineUserDirectory('Members', { legacyPreferredUsernameEmail: false, emailSender: '/ud/email::send' }).emailSender).toBe('/ud/email::send');
+    expect(defineUserDirectory('Members', { legacyPreferredUsernameEmail: false, emailSender: '/ud/email::send' }).emailSender).toBe(
+      '/ud/email::send',
+    );
   });
 
   it('applies supplied account options', () => {

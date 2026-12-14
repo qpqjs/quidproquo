@@ -21,7 +21,9 @@ describe('resolveDevUserDirectory', () => {
   });
 
   it('resolves a cross-module owner to the owning service and name', () => {
-    const qpqConfig = buildTestQpqConfig([defineUserDirectory('users', { legacyPreferredUsernameEmail: false, owner: { module: 'auth', userDirectoryName: 'members' } })]);
+    const qpqConfig = buildTestQpqConfig([
+      defineUserDirectory('users', { legacyPreferredUsernameEmail: false, owner: { module: 'auth', userDirectoryName: 'members' } }),
+    ]);
 
     expect(resolveDevUserDirectory('users', qpqConfig)).toEqual({ serviceName: 'auth', directoryName: 'members' });
   });

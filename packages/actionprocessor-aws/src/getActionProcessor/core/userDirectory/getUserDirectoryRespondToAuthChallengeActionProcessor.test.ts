@@ -16,7 +16,10 @@ vi.mock('../../../logic/cognito/verifySoftwareToken', () => ({ verifySoftwareTok
 const cognitoError = (name: string) => Object.assign(new Error(name), { name });
 
 const resolveProcessor = async () => {
-  const config = buildTestQpqConfig([defineAwsServiceAccountInfo('111', 'eu-west-1'), defineUserDirectory('users', { legacyPreferredUsernameEmail: false })]);
+  const config = buildTestQpqConfig([
+    defineAwsServiceAccountInfo('111', 'eu-west-1'),
+    defineUserDirectory('users', { legacyPreferredUsernameEmail: false }),
+  ]);
   const processors = await getUserDirectoryRespondToAuthChallengeActionProcessor(config, {} as any);
   return processors[UserDirectoryActionType.RespondToAuthChallenge];
 };

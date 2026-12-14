@@ -8,7 +8,10 @@ import { getEventAutoRespondActionProcessor } from './getEventAutoRespondActionP
 
 const runtime: QpqFunctionRuntime = '/entry/email::emailTemplate';
 const configWithTemplates = buildTestQpqConfig([
-  defineUserDirectory('ud', { legacyPreferredUsernameEmail: false, emailTemplates: { resetPassword: runtime, resetPasswordAdmin: runtime, verifyEmail: runtime } }),
+  defineUserDirectory('ud', {
+    legacyPreferredUsernameEmail: false,
+    emailTemplates: { resetPassword: runtime, resetPasswordAdmin: runtime, verifyEmail: runtime },
+  }),
 ]);
 
 const buildTriggerEvent = (triggerSource: string, clientMetadata?: Record<string, string>): any => ({
