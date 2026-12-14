@@ -143,6 +143,16 @@ describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => 
     template.hasResourceProperties('AWS::Lambda::Function', { Handler: Match.stringLikeRegexp(PRE_TOKEN_GENERATION_HANDLER) });
   });
 
+  // Cognito refuses an in-place change to a deployed pool's sign-in setup, so the two setups must be
+  // different resources: switching a directory to false then deploys a new pool instead of failing.
+  it('gives a false pool the construct id pool and a legacy pool the construct id user-pool', () => {
+    const userPoolLogicalIds = (legacyPreferredUsernameEmail: boolean) =>
+      Object.keys(synthPool(legacyPreferredUsernameEmail).findResources('AWS::Cognito::UserPool'));
+
+    expect(userPoolLogicalIds(false)).toEqual([expect.stringMatching(/^userspool[0-9A-F]{8}$/)]);
+    expect(userPoolLogicalIds(true)).toEqual([expect.stringMatching(/^usersuserpool[0-9A-F]{8}$/)]);
+  });
+
   it('leaves the plan and the pre token generation trigger off the pool when true', () => {
     const template = synthPool(true);
 

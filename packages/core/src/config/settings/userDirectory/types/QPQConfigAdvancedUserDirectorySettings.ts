@@ -19,8 +19,9 @@ export type QPQConfigAdvancedUserDirectorySettings = {
    * `false`: the pool signs users in with their email, and a changed email only replaces the old one
    * once the user has verified it. No `preferred_username` lookup.
    *
-   * Cognito fixes the sign-in setup when a pool is created, so switching an existing pool from `true`
-   * to `false` replaces the pool and loses every user in it.
+   * Cognito fixes the sign-in setup when a pool is created, so switching a deployed directory from
+   * `true` to `false` deploys a new, empty pool in place of the old one: every user must be created
+   * again. The old pool is kept or deleted by the data store removal policy.
    *
    * TODO: remove for version 1 of quidproquo, leaving the `false` behaviour.
    */
