@@ -107,9 +107,10 @@ describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => 
     return Template.fromStack(stack);
   };
 
-  it('signs in by email and keeps the original email until the new one is verified when false', () => {
+  it('signs in by email, ignoring case, and keeps the original email until the new one is verified when false', () => {
     synthPool(false).hasResourceProperties('AWS::Cognito::UserPool', {
       UsernameAttributes: ['email'],
+      UsernameConfiguration: { CaseSensitive: false },
       UserAttributeUpdateSettings: { AttributesRequireVerificationBeforeUpdate: ['email'] },
     });
   });
@@ -118,6 +119,7 @@ describe('QpqInfCoreUserDirectoryConstruct legacyPreferredUsernameEmail', () => 
     synthPool(true).hasResourceProperties('AWS::Cognito::UserPool', {
       UsernameAttributes: Match.absent(),
       AliasAttributes: Match.absent(),
+      UsernameConfiguration: Match.absent(),
       UserAttributeUpdateSettings: Match.absent(),
     });
   });
