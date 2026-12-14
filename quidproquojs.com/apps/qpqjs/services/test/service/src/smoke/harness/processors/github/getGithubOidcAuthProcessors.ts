@@ -43,6 +43,7 @@ const getProcessGithubOidcDecode = (qpqConfig: QPQConfig): ProcessorFor<typeof a
       decodedAccessToken: {
         userId: claims.sub,
         username: `${claims.repository}#${claims.run_id}`,
+        displayName: `${claims.repository}#${claims.run_id}`,
         exp: claims.exp,
         userDirectory: 'github-oidc',
         wasValid: true,

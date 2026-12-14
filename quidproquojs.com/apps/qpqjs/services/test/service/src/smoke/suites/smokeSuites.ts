@@ -19,6 +19,7 @@ import { securitySmokeSuite } from './security/securitySmokeSuite';
 import { signingKeySmokeSuite } from './signingKey/signingKeySmokeSuite';
 import { storageDriveSmokeSuite } from './storageDrive/storageDriveSmokeSuite';
 import { storageDriveEventSmokeSuite } from './storageDriveEvent/storageDriveEventSmokeSuite';
+import { userDirectorySmokeSuite } from './userDirectory/userDirectorySmokeSuite';
 import { userScriptSmokeSuite } from './userScript/userScriptSmokeSuite';
 
 /**
@@ -53,4 +54,5 @@ export const smokeSuites: SmokeSuite[] = [
   reportsSmokeSuite,
   busyQueueSmokeSuite,
   fileExtractTextSmokeSuite,
+  userDirectorySmokeSuite,
 ];
