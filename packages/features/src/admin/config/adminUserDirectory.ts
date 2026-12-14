@@ -11,7 +11,8 @@ type QPQConfigAdvancedAdminUserDirectorySettings = Required<Pick<QPQConfigAdvanc
  */
 export const defineAdminUserDirectory = (options?: QPQConfigAdvancedAdminUserDirectorySettings): QPQConfig => {
   // The admin directory always uses the verified email change, never the legacy lookup. A pool
-  // deployed before this setting is replaced on the next deploy, so its admin users are recreated.
+  // deployed before this setting gets a new, empty pool on the next deploy, so its admin users are
+  // created again.
   const configs = [defineUserDirectory(ADMIN_USER_DIRECTORY_NAME, { ...options, legacyPreferredUsernameEmail: false })];
 
   return configs;

@@ -114,7 +114,13 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
       qpqDeployAwsUtils.applyEnvironmentTags(customSenderKey, props.qpqConfig);
     }
 
-    const userPool = new aws_cognito.UserPool(this, 'user-pool', {
+    // Cognito refuses to change a deployed pool's sign-in setup (signInAliases, signInCaseSensitive)
+    // in place: the update fails and the stack rolls back. So a directory on the current setup uses
+    // its own construct id, `pool`, and switching legacyPreferredUsernameEmail from true to false
+    // creates a new, empty pool beside the old one, which is then kept or deleted by the data store
+    // removal policy. `pool` is the id going forward. TODO: drop `user-pool` for version 1 of
+    // quidproquo, with legacyPreferredUsernameEmail.
+    const userPool = new aws_cognito.UserPool(this, props.userDirectoryConfig.legacyPreferredUsernameEmail ? 'user-pool' : 'pool', {
       customSenderKmsKey: customSenderKey,
       // Retain user pools by default (user accounts are unrecoverable); dev configs opt into
       // full teardown via defineAwsDataStoreRemovalPolicy(destroy). When retained, deletionProtection
@@ -154,9 +160,8 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
       // (whichever they have verified), matched without regard to case, and a changed email only
       // replaces the old one once verified. Phone is here so phone sign-in can be switched on later
       // (an SMS sender, phone verification and keepOriginal for phone, all changeable on a live
-      // pool) without replacing the pool. Cognito takes signInAliases and signInCaseSensitive only
-      // when the pool is created, so flipping legacyPreferredUsernameEmail on a deployed pool
-      // replaces it.
+      // pool) without a new pool. Cognito takes signInAliases and signInCaseSensitive only when the
+      // pool is created, which is why these pools have their own construct id (above).
       // TODO: drop the legacy branch for version 1 of quidproquo.
       ...(props.userDirectoryConfig.legacyPreferredUsernameEmail
         ? {}
