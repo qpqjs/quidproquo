@@ -239,3 +239,41 @@ describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
     expect(() => synth(both)).toThrow(/both emailSender and emailTemplates/);
   });
 });
+
+// The trigger lambdas reach the service role by name, so without an explicit dependency a stack's
+// first deploy can create a lambda before its role, and Lambda refuses the role.
+describe('QpqInfCoreUserDirectoryConstruct service role', () => {
+  const synthWithRole = (withRole: boolean) => {
+    const userDirectoryConfig = defineUserDirectory('users', { legacyPreferredUsernameEmail: false });
+    const ownConfig = buildTestQpqConfig([defineAwsServiceAccountInfo(env.account, env.region), userDirectoryConfig], {
+      configRoot: scratch.configRoot,
+    });
+    const stack = new Stack(new App(), 'inf', { env });
+    const role = new aws_iam.Role(stack, 'service-role', { assumedBy: new aws_iam.ServicePrincipal('lambda.amazonaws.com') });
+
+    const directory = new QpqInfCoreUserDirectoryConstruct(stack, 'users', {
+      qpqConfig: ownConfig,
+      userDirectoryConfig,
+      serviceRole: withRole ? role : undefined,
+    });
+    // The role's policy grants on the pool, as the inf stack's does, so a dependency on the whole
+    // role construct would be a cycle and the synth would fail.
+    role.addToPrincipalPolicy(new aws_iam.PolicyStatement({ actions: ['cognito-idp:AdminGetUser'], resources: [directory.userPool.userPoolArn] }));
+
+    return { template: Template.fromStack(stack), roleLogicalId: stack.getLogicalId(role.node.defaultChild as aws_iam.CfnRole) };
+  };
+
+  it('makes every trigger lambda wait for the service role, without a cycle', () => {
+    const { template, roleLogicalId } = synthWithRole(true);
+    const lambdas = Object.values(template.findResources('AWS::Lambda::Function'));
+
+    expect(lambdas.length).toBeGreaterThan(0);
+    lambdas.forEach((lambda) => expect(lambda.DependsOn).toEqual(expect.arrayContaining([roleLogicalId])));
+  });
+
+  it('adds no dependency when no service role is given', () => {
+    const { template, roleLogicalId } = synthWithRole(false);
+
+    Object.values(template.findResources('AWS::Lambda::Function')).forEach((lambda) => expect(lambda.DependsOn ?? []).not.toContain(roleLogicalId));
+  });
+});

@@ -26,8 +26,32 @@ import { lookupDomainCertificate } from '../../../basic/DomainCertificateLookup'
 import { Function } from '../../../basic/Function';
 import { LambdaLayers } from '../../../basic/LambdaLayers';
 
+/**
+ * Makes every trigger lambda under `scope` depend on the role resource itself, not the whole role
+ * construct: the role's default policy grants on the pool, so depending on that would be a cycle.
+ */
+const waitForServiceRole = (scope: Construct, serviceRole: aws_iam.IRole) => {
+  const roleResource = serviceRole.node.defaultChild;
+  if (!(roleResource instanceof aws_iam.CfnRole)) {
+    return;
+  }
+
+  scope.node
+    .findAll()
+    .filter((child): child is cdk.aws_lambda.CfnFunction => child instanceof cdk.aws_lambda.CfnFunction)
+    .forEach((lambdaFunction) => lambdaFunction.addDependency(roleResource));
+};
+
 export type QpqInfCoreUserDirectoryConstructProps = {
   userDirectoryConfig: UserDirectoryQPQConfigSetting;
+
+  /**
+   * The service role created in this same stack, which the pool's trigger lambdas run as. The
+   * lambdas reach it by name, which tells CloudFormation nothing, so on a stack's first deploy it
+   * could create a lambda before its role and fail ("The role defined for the function cannot be
+   * assumed by Lambda"). Given here, every trigger lambda waits for the role.
+   */
+  serviceRole?: aws_iam.IRole;
 } & QpqConstructBlockProps;
 
 const mapMfaMode = (mode: UserDirectoryMfaMode): aws_cognito.Mfa => {
@@ -350,6 +374,10 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
       awsNamingUtils.getCFExportNameUserPoolClientIdFromConfig(props.userDirectoryConfig.name, props.qpqConfig),
       userPoolClient.userPoolClientId,
     );
+
+    if (props.serviceRole) {
+      waitForServiceRole(this, props.serviceRole);
+    }
   }
 
   // Grants READ-ONLY Cognito actions on user directories this service merely

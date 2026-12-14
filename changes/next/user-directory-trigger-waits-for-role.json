@@ -1,0 +1,7 @@
+{
+  "id": "user-directory-trigger-waits-for-role",
+  "title": "A user directory's trigger lambdas wait for the service role on a stack's first deploy",
+  "impact": "none",
+  "packages": ["@qpqjs/deploy-aws"],
+  "description": "A user directory's trigger lambdas (pre token generation, custom message, custom email sender and the custom auth challenge lambdas) run as the inf stack's service role, but reached it by name, so CloudFormation could create a lambda before the role. On a stack's first deploy that failed with \"The role defined for the function cannot be assumed by Lambda\" and rolled the stack back. Since 0.14.0 every directory with `legacyPreferredUsernameEmail: false`, and every admin directory, has a pre token generation lambda, so a new environment hit it every time. Each trigger lambda now depends on the role. A stack that is already deployed only gains the dependency."
+}
