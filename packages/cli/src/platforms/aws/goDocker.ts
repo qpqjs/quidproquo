@@ -68,6 +68,7 @@ import { assertNoFailures, runTasks } from '../../lib/runTasks';
 import { logTimeEnd, logTimeStart } from '../../lib/timing';
 import { bundleViews, getViewsDistDir } from '../../lib/views';
 import { isAwsCredentialsValid } from './awsCredentials';
+import { applyAwsProfileToEnv } from './awsProfileEnv';
 import { getCdkAppCommand, getCdkCliVersion, getDockerDir } from './cdkApp';
 import { getDeployEnv } from './getDeployEnv';
 import {
@@ -624,6 +625,16 @@ const deployGoDockerOutput = async (appName: string, deploymentName: string, pla
 
 export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDockerMode): Promise<void> => {
   if (plan.kind === 'cancelled') {
+    return;
+  }
+
+  // The containers get plain keys only, so a profile is turned into keys here first.
+  try {
+    if (await applyAwsProfileToEnv()) {
+      out.log(`Using AWS profile [${process.env.AWS_PROFILE}]`);
+    }
+  } catch (error) {
+    out.log(`Could not read AWS profile [${process.env.AWS_PROFILE}] (for SSO, sign in with \`aws sso login\`):`, error);
     return;
   }
 
