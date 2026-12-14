@@ -1,7 +1,0 @@
-{
-  "id": "user-directory-mfa-without-sms",
-  "title": "A user directory with legacyPreferredUsernameEmail false and MFA on deploys again",
-  "impact": "none",
-  "packages": ["@qpqjs/deploy-aws"],
-  "description": "A user directory with `legacyPreferredUsernameEmail: false` and MFA `required` or `optional` failed to create its pool: \"Can't turn off SMS_MFA when SMS configuration is set for the user pool with a required or optional MFAConfiguration\". The phone sign-in alias made CDK add an SMS role and SMS configuration, and Cognito refuses that alongside MFA without SMS as a second factor. Such a pool now gets no SMS role unless the directory sets `phoneRequired`. Nothing sent SMS before, so nothing else changes, and a failed stack is retried by the next deploy."
-}
