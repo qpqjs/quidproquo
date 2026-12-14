@@ -55,7 +55,7 @@ The build prints the directories that make up each service's saved build: `dist/
 
 The CI shape is a build matrix (`<svc> all --build-only`, one job per service, in parallel), then `<svc> inf --from-build` for every service, then `api` and `web`, then `views`, each job downloading its artifact first. The `qpq:predeploy` hook runs in the build half only. The saved build holds your bundled code and synthesised templates, never credentials; keep the artifact retention short all the same.
 
-`GO_DOCKER_BUILD_CONCURRENCY` caps how many bundles and synths run at once and defaults to the machine's core count. `GO_DOCKER_DEPLOY_CONCURRENCY` caps the deploy containers and defaults to unlimited.
+`GO_DOCKER_BUILD_CONCURRENCY` caps how many bundles and synths run at once and defaults to the machine's core count. `GO_DOCKER_DEPLOY_CONCURRENCY` caps the deploy containers and defaults to unlimited. The containers get plain AWS key variables only; when `AWS_PROFILE` is set and no access key is, `go:docker` turns the profile (an SSO profile included) into keys first, so `AWS_PROFILE=dev npx qpq go:docker ...` works.
 
 **Federated remotes**
 

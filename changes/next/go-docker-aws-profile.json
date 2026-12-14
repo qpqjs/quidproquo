@@ -1,0 +1,7 @@
+{
+  "id": "go-docker-aws-profile",
+  "title": "go:docker works with AWS_PROFILE",
+  "impact": "none",
+  "packages": ["@qpqjs/cli"],
+  "description": "The deploy containers only receive plain AWS key variables, never AWS_PROFILE or ~/.aws, so a profile (an SSO profile included) was lost on the way in and the keys had to be exported by hand first. When AWS_PROFILE is set and no access key is, go:docker now resolves the profile on the host and passes its keys, and its region when none is set, to the containers. Keys already in the environment still win."
+}
