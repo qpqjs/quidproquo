@@ -3,5 +3,5 @@
   "title": "Module federation and aws-cdk-lib upgraded to clear security advisories",
   "impact": "none",
   "packages": ["@qpqjs/actionprocessor-aws", "@qpqjs/deploy-rspack", "@qpqjs/deploy-aws"],
-  "description": "`@module-federation/enhanced` goes from 2.6.0 to 2.9.7 (in `@qpqjs/actionprocessor-aws` and `@qpqjs/deploy-rspack`) and `@module-federation/node` from 2.7.52 to 2.7.57 (in `@qpqjs/deploy-rspack`). This drops the old copies of `ws`, `undici` and `adm-zip` they brought in, which had published advisories. `@qpqjs/deploy-aws` now asks for `aws-cdk-lib` `^2.279.0`, whose bundled `minimatch` is fixed. Federated builds and the lambda loader work as before."
+  "description": "`@module-federation/enhanced` goes from 2.6.0 to 2.9.7 (in `@qpqjs/actionprocessor-aws` and `@qpqjs/deploy-rspack`) and `@module-federation/node` from 2.7.52 to 2.7.57 (in `@qpqjs/deploy-rspack`). This drops the old copies of `ws`, `undici` and `adm-zip` they brought in, which had published advisories. `@qpqjs/deploy-aws` now asks for `aws-cdk-lib` `^2.279.0`, whose bundled `minimatch` is fixed. Federated builds and the lambda loader work as before. Every other dependency was also moved to the newest release its current range allows (AWS SDK clients, rspack, typescript-eslint and others); `ai` stays on 7.0.x for now."
 }
