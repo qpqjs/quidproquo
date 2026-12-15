@@ -59,7 +59,10 @@ const getProcessTransformResponseResult = (qpqConfig: QPQConfig): ProcessorFor<t
 
     const originalRequest = cloudFrontRequestEvent.Records[0]?.cf.request;
     if (successRecord.fallbackToCDN && originalRequest) {
-      return actionResult(originalRequest);
+      // The query string was for the story. Handed on, it would reach the bucket origin on a
+      // signed request, where S3 lets `response-content-type` and the other `response-*`
+      // parameters rewrite the headers of the file it returns.
+      return actionResult({ ...originalRequest, querystring: '' });
     }
 
     const headers = successRecord.headers || {};

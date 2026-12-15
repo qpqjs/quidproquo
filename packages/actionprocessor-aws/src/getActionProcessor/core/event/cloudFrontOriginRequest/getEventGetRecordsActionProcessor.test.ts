@@ -6,10 +6,11 @@ import { describe, expect, it } from 'vitest';
 
 import { getEventGetRecordsActionProcessor } from './getEventGetRecordsActionProcessor';
 
-const buildCloudFrontRequest = (uri: string): any => ({
+const buildCloudFrontRequest = (uri: string, querystring: string = ''): any => ({
   cf: {
     request: {
       uri,
+      querystring,
       method: 'GET',
       clientIp: '9.9.9.9',
       body: undefined,
@@ -37,7 +38,16 @@ describe('cloudFrontOriginRequest getEventGetRecordsActionProcessor', () => {
       query: {},
     });
   });
+
+  it('parses the request query string, with repeated keys as arrays', async () => {
+    const processor = await resolveEventProcessor(getEventGetRecordsActionProcessor, EventActionType.GetRecords);
+
+    const [records] = await processor({ eventParams: [{ Records: [buildCloudFrontRequest('/page', 'a=1&tag=x&tag=y')] }, context] });
+
+    expect((records as any[])[0].query).toEqual({ a: '1', tag: ['x', 'y'] });
+  });
 });
+
 describe('cloudFrontOriginRequest getEventGetRecordsActionProcessor host handling', () => {
   it('never takes the domain from an unknown Host or an X-Forwarded-Host header', async () => {
     const config = buildTestQpqConfig([defineDns('example.com')]);

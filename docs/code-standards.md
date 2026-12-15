@@ -56,6 +56,8 @@ yield* askMapParallel(items, askSendOrNull);
 
 **G7. Comments.** Every export gets a one-to-three-line JSDoc: what it is for and any contract the signature does not express. A comment above a function is always that JSDoc block, never `//` lines: when one is added or changed and a `//` comment is already there, the whole comment is replaced with a JSDoc block. Inline comments only for what the code cannot say (a workaround, an invariant). Never narrate history ("used to", "moved from"), never restate the code, never use an em dash. **lint** (em dashes, history words; JSDoc as a warning)
 
+**G7a. A comment stays in its own package's terms.** Platform-agnostic packages (`@qpqjs/core`, `@qpqjs/webserver`, `@qpqjs/web`, `@qpqjs/features`) never mention AWS, API Gateway, Lambda, CloudFront, express or any other runtime: they define the shape the framework wants and describe it on its own terms. The platform package (`@qpqjs/actionprocessor-*`, `@qpqjs/deploy-aws`, `@qpqjs/dev-server`) is where the conversion to and from that platform's shape lives, and the only place a comment about the platform belongs.
+
 **G8. Constants.** One per file, SCREAMING export, under `constants/`. The file takes the export's exact name (`MAX_ITEMS.ts`) or its camelCase form (`maxItems.ts`); keep to one form within a package. Resource names, ports, paths, store names and limits are never written inline at a call site.
 
 ```ts

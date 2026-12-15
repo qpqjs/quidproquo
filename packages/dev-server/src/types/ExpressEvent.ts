@@ -1,4 +1,5 @@
 import { QPQBinaryData } from '@qpqjs/core';
+import { HttpEventQuery } from '@qpqjs/webserver';
 
 export type ExpressEvent = {
   protocol: string;
@@ -6,7 +7,7 @@ export type ExpressEvent = {
   path: string;
   ip: string;
   method: string;
-  query: { [key: string]: undefined | string | string[] };
+  query: HttpEventQuery;
 
   correlation: string;
   isBase64Encoded: boolean;

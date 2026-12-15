@@ -1,5 +1,7 @@
 import { HTTPMethod, QPQBinaryData } from '@qpqjs/core';
 
+import { HttpEventQuery } from './HttpEventQuery';
+
 export type HttpEventHeaders = {
   [key: string]: undefined | string;
 };
@@ -23,7 +25,7 @@ export type HTTPEventFileUploadError = {
 
 export type HTTPEvent = {
   path: string;
-  query: { [key: string]: undefined | string | string[] };
+  query: HttpEventQuery;
   body?: string;
   headers: HttpEventHeaders;
   method: HTTPMethod;

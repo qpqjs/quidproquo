@@ -1,5 +1,7 @@
 import { HTTPMethod } from '@qpqjs/core';
 
+import { HttpEventQuery } from './HttpEventQuery';
+
 export type SeoEventHeaders = {
   [key: string]: undefined | string;
 };
@@ -10,7 +12,7 @@ export type SeoEventRouteParams = {
 
 export type SeoEvent<T = null> = {
   path: string;
-  query: { [key: string]: undefined | string | string[] };
+  query: HttpEventQuery;
   body: T;
   headers: SeoEventHeaders;
   method: HTTPMethod;
