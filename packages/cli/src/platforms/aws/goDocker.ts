@@ -57,7 +57,7 @@ import path from 'path';
 import { synthCommand } from '../../commands/synth';
 import { createOutput } from '../../lib/createOutput';
 import { DeployPlan, StackType } from '../../lib/deployPrompts';
-import { getRoot, getServiceDirectory, getServiceNamesWithViews } from '../../lib/discovery';
+import { getRoot, getServiceDirectory, getServiceNames, getServiceNamesWithViews } from '../../lib/discovery';
 import { getDefaultHookJobs } from '../../lib/getDefaultHookJobs';
 import { GoDockerMode } from '../../lib/goDockerMode';
 import { runAppHook, runHookForAppPackages } from '../../lib/hooks';
@@ -459,7 +459,7 @@ const readCheckedManifest = (
   cdkVersion: string,
 ): GoDockerBuildManifest => {
   const manifest = readGoDockerBuildManifest(appName, service);
-  const rebuild = `rebuild it with \`qpq go:docker ${service} ${stacks} --build-only --app ${appName} --deployment ${deploymentName}\``;
+  const rebuild = `rebuild it with \`qpq go:docker --app ${appName} --deployment ${deploymentName} --build-only --services ${service} --stacks ${stacks}\``;
 
   if (manifest.cdkVersion !== cdkVersion) {
     throw new Error(`saved build for [${service}] was synthesized with aws-cdk ${manifest.cdkVersion}, this qpq has ${cdkVersion}; ${rebuild}`);
@@ -489,6 +489,44 @@ const getStackName = (manifest: GoDockerBuildManifest, service: string, stackTyp
 
 /** The two app-wide stacks a full deploy runs ahead of the services, in deploy order. */
 const APP_STACK_TYPES = ['domain', 'bootstrap'] as const;
+
+/**
+ * Deploys the app's domain stack (when asked) then its bootstrap stack from a saved build, one after the other.
+ * Every service's assembly holds the same copy of these two stacks, so one service's stands in for the app. Each
+ * lands before the next thing starts: the service stacks look up what these create.
+ */
+const deployAppStacksFromBuild = async (appName: string, service: string, manifest: GoDockerBuildManifest, includeDomain: boolean): Promise<void> => {
+  out.log(`\n=== Deploy ${includeDomain ? 'domain + ' : ''}bootstrap stacks (docker) ===\n`);
+  logTimeStart('domainBootstrap');
+  for (const stackType of APP_STACK_TYPES.filter((type) => includeDomain || type !== 'domain')) {
+    await dockerDeployStack(
+      nextPrefixColor(),
+      appName,
+      stackType,
+      getStackName(manifest, service, stackType),
+      getGoDockerAssemblyDir(appName, service),
+    );
+  }
+  logTimeEnd('domainBootstrap');
+};
+
+/**
+ * `--services domain|bootstrap --from-build`: the app stacks alone from a saved build, so a pipeline can deploy them
+ * in a step of their own before batched service deploys. Needs a build made for all stacks.
+ */
+const deployAppStacksOnlyFromBuild = async (appName: string, deploymentName: string, includeDomain: boolean): Promise<void> => {
+  const [service] = getServiceNames(appName);
+  if (service === undefined) {
+    throw new Error(`${appName} has no services, so there is no saved build to deploy its app stacks from`);
+  }
+
+  const cdkVersion = getCdkCliVersion();
+  const manifest = readCheckedManifest(appName, deploymentName, service, 'all', cdkVersion);
+
+  await assertDockerRunning();
+  await buildDeployerImage(cdkVersion);
+  await deployAppStacksFromBuild(appName, service, manifest, includeDomain);
+};
 
 const deployGoDockerOutput = async (
   appName: string,
@@ -525,24 +563,10 @@ const deployGoDockerOutput = async (
     await runCommand('docker', ['pull', AWS_CLI_IMAGE]);
   }
 
-  // ---- Domain, then bootstrap: a full deploy only, one after the other ----
-  // Every service's assembly holds the same copy of these two stacks, so the
-  // first service's stands in for the app. Each lands before the next thing
-  // starts: the service stacks look up what these create.
+  // ---- Domain, then bootstrap: a full deploy only ----
   const [appStacksService] = services;
   if (plan.withDomainAndBootstrap && appStacksService !== undefined) {
-    out.log('\n=== Deploy domain + bootstrap stacks (docker) ===\n');
-    logTimeStart('domainBootstrap');
-    for (const stackType of APP_STACK_TYPES) {
-      await dockerDeployStack(
-        nextPrefixColor(),
-        appName,
-        stackType,
-        getStackName(manifestFor(appStacksService), appStacksService, stackType),
-        getGoDockerAssemblyDir(appName, appStacksService),
-      );
-    }
-    logTimeEnd('domainBootstrap');
+    await deployAppStacksFromBuild(appName, appStacksService, manifestFor(appStacksService), true);
   }
 
   // ---- Wave 1: inf stacks, one container per service, all concurrent ----
@@ -632,6 +656,18 @@ const deployGoDockerOutput = async (
   }
 };
 
+/**
+ * The deployment resolveDeployment primed before this driver ran. A saved build's manifest records it, so a build
+ * for one deployment can never deploy to another.
+ */
+const getSelectedDeploymentName = (): string => {
+  const deploymentName = process.env[QpqDeployEnvVar.deployName];
+  if (!deploymentName) {
+    throw new Error(`no deployment selected (${QpqDeployEnvVar.deployName} is unset)`);
+  }
+  return deploymentName;
+};
+
 export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDockerMode, answers: PlatformAnswers): Promise<void> => {
   if (plan.kind === 'cancelled') {
     return;
@@ -660,6 +696,12 @@ export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDoc
     return;
   }
 
+  if (plan.kind === 'bootstrap' && mode === 'from-build') {
+    await deployAppStacksOnlyFromBuild(appName, getSelectedDeploymentName(), plan.includeDomain);
+    logTimeEnd('totalTime');
+    return;
+  }
+
   if (plan.kind === 'bootstrap') {
     if (plan.includeDomain) {
       await deployDomainStack(plan.appName);
@@ -669,12 +711,7 @@ export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDoc
     return;
   }
 
-  // resolveDeployment primed the selection before this driver ran. The manifest
-  // records it so a build for one deployment can never deploy to another.
-  const deploymentName = process.env[QpqDeployEnvVar.deployName];
-  if (!deploymentName) {
-    throw new Error(`no deployment selected (${QpqDeployEnvVar.deployName} is unset)`);
-  }
+  const deploymentName = getSelectedDeploymentName();
 
   const concurrency = getAwsGoDockerRunSettings(answers);
 

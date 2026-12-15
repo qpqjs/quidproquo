@@ -16,8 +16,8 @@ name: ci-deploy-site
 #
 # The deploy is split in two so the slow half overlaps the gates: the build job
 # runs alongside the tests and saves everything the deploy ships, and the
-# deploy job, once the gates pass, only pushes that saved build to AWS and
-# smoke tests it.
+# deploy, once the gates pass, only pushes that saved build to AWS (in phases
+# of batched jobs, see ci-deploy-site-stacks.yml) and smoke tests it.
 #
 # Called by deploy-site.yml, which maps branches to environments, and by
 # release.yml, which deploys production on the packages it just published. A
@@ -164,7 +164,7 @@ jobs:
       - run: npx --no-install qpq go:docker --services all --stacks all --build-only --app qpqjs --deployment ${{ inputs.environment }}
         working-directory: quidproquojs.com
 
-      # One tarball for the deploy job: the monorepo libs, so it can run qpq
+      # One tarball for the deploy jobs: the monorepo libs, so it can run qpq
       # without building, and the saved build (the layout is listed at the top
       # of @qpqjs/cli's goDocker.ts). A tarball rather than a zipped
       # artifact because it keeps file permissions, which zipping resets. On a
@@ -184,90 +184,25 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # The deploy itself, in phases with batched matrices (see
+  # ci-deploy-site-stacks.yml), once the gates pass.
+  #
+  # Deploys are serialized per environment so rapid pushes queue instead of
+  # racing. The lock is held here, around the whole called workflow, so a queued
+  # deploy for the next push cannot start until this one has both deployed and
+  # been verified by the smoke test at its end. Never cancel a running deploy: a
+  # half-applied CloudFormation stack is worse than waiting.
   deploy:
     needs: [test, local-smoke, build]
-    runs-on: ubuntu-latest
     # Required for GitHub OIDC -> AWS role assumption. No long-lived keys stored.
     permissions:
       id-token: write
       contents: read
-    # The AWS role only trusts a job running under this GitHub Environment, and
-    # it is where required reviewers go to gate production behind a manual approval.
-    environment: ${{ inputs.environment }}
-    # Serialize deploys per environment so rapid pushes queue instead of racing.
-    # Never cancel a running deploy: a half-applied CloudFormation stack is
-    # worse than waiting.
     concurrency:
       group: deploy-site-${{ inputs.environment }}
       cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ inputs.ref }}
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: quidproquojs.com/.nvmrc
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            quidproquojs.com/package-lock.json
-
-      - run: npm ci
-        if: ${{ !inputs.from_npm }}
-
-      - uses: actions/download-artifact@v8
-        with:
-          name: deploy-build.tar.zst
-
-      # Unpacked before the site install, which links quidproquojs.com to the
-      # monorepo libs and runs qpq's postinstall hooks.
-      - run: tar -I zstd -xf deploy-build.tar.zst && rm deploy-build.tar.zst
-
-      - run: npm ci
-        if: ${{ !inputs.from_npm }}
-        working-directory: quidproquojs.com
-
-      # The same pin the build job made, with the root still uninstalled, so
-      # the @qpqjs/cli that deploys the saved build is the version that
-      # synthesised it (the saved build's manifest checks) and nothing resolves
-      # from the monorepo. The registry wait already happened in the build job.
-      - name: install the site from npm (pinned to the published packages)
-        if: ${{ inputs.from_npm }}
-        run: npx --yes "tsx@$(node -p 'require("./package.json").devDependencies.tsx')" ./scripts/sitePinQpq.ts
-
-      - id: identity
-        run: npx --no-install qpq deploy:identity --github-output --app qpqjs --deployment ${{ inputs.environment }}
-        working-directory: quidproquojs.com
-
-      - uses: aws-actions/configure-aws-credentials@v6
-        with:
-          role-to-assume: ${{ steps.identity.outputs.deploy-role-arn }}
-          aws-region: ${{ steps.identity.outputs.region }}
-
-      # Fully non-interactive deploy of the saved build: the app's domain and
-      # bootstrap stacks first (a full `--services all --stacks all` deploy includes them, so a
-      # change to bootstrap.qpq.ts ships with the push that makes it), then all
-      # services, all stacks (inf -> api -> web -> views), in parallel via
-      # docker. Only the account stack is still deployed by hand. The AWS_*
-      # creds set by the step above are passed through to the deploy containers.
-      - run: npx --no-install qpq go:docker --services all --stacks all --from-build --app qpqjs --deployment ${{ inputs.environment }}
-        working-directory: quidproquojs.com
-
-      # Verify the deployment end to end: mint a GitHub OIDC token with the
-      # qpq-smoke audience, start a smoke run on the deployed test service,
-      # poll it to completion. The smoke endpoint validates the token against
-      # this repo's immutable id and this job's `environment:` claim, so only
-      # this workflow can call it. Every environment, production included: the
-      # test service and everything the suite touches are deployed there too.
-      #
-      # Deliberately a step of THIS job, not a job of its own: the per
-      # environment concurrency lock above is held until the job ends, so a
-      # queued deploy for the next push cannot start until this one has both
-      # deployed and been verified. As a separate job the smoke would run
-      # against an environment the next deploy was already replacing.
-      - name: deployed smoke
-        run: node scripts/deployedSmoke.mjs
-        working-directory: quidproquojs.com
-        env:
-          SMOKE_ENVIRONMENT: ${{ inputs.environment }}
+    uses: ./.github/workflows/ci-deploy-site-stacks.yml
+    with:
+      environment: ${{ inputs.environment }}
+      from_npm: ${{ inputs.from_npm }}
+      ref: ${{ inputs.ref }}
