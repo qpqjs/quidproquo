@@ -1,7 +1,0 @@
-{
-  "id": "go-docker-app-stacks-from-build",
-  "title": "go:docker can deploy the domain and bootstrap stacks alone from a saved build",
-  "impact": "none",
-  "packages": ["@qpqjs/cli"],
-  "description": "On AWS, `qpq go:docker --services domain --from-build` deploys the app's domain stack then its bootstrap stack from a saved build, and `--services bootstrap --from-build` deploys the bootstrap stack alone. Before, `--from-build` was refused for both. A pipeline that splits a deploy into batched jobs can run this step first, ahead of the service stacks. The saved build has to have been made with `--services all --stacks all`. `--build-only` is still refused for `domain` and `bootstrap`, and both `--build-only` and `--from-build` are still refused for `account`."
-}
