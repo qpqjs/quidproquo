@@ -116,6 +116,24 @@ jobs:
         if: ${{ !inputs.from_npm }}
         working-directory: quidproquojs.com
 
+      # The installed node_modules (monorepo root and site), saved straight
+      # after install and before anything runs that could write into them, so
+      # every deploy job restores them instead of running both npm ci again
+      # (about 80 seconds a job). Keyed on the lock files and the node version.
+      # Not on a from_npm run, whose point is a fresh install from the registry.
+      - uses: actions/cache/save@v6
+        if: ${{ !inputs.from_npm }}
+        continue-on-error: true
+        with:
+          key: site-node-modules-${{ runner.os }}-${{ hashFiles('quidproquojs.com/.nvmrc', 'package-lock.json', 'quidproquojs.com/package-lock.json') }}
+          path: |
+            node_modules
+            packages/*/node_modules
+            quidproquojs.com/node_modules
+            quidproquojs.com/docusaurus/node_modules
+            quidproquojs.com/apps/*/packages/*/node_modules
+            quidproquojs.com/apps/*/services/*/*/node_modules
+
       # Registry propagation after a publish usually lags by minutes, but has
       # taken nearly an hour: the 0.14.1 release timed out at 30 minutes with
       # 22 of 23 packages showing, and the last appeared 55 minutes after it

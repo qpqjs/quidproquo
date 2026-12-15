@@ -17,15 +17,28 @@ inputs:
 runs:
   using: composite
   steps:
+    # No npm download cache: the installed node_modules are restored below
+    # instead, which skips npm ci altogether.
     - uses: actions/setup-node@v5
       with:
         node-version-file: quidproquojs.com/.nvmrc
-        cache: npm
-        cache-dependency-path: |
-          package-lock.json
-          quidproquojs.com/package-lock.json
 
-    - if: ${{ inputs.from_npm != 'true' }}
+    # The node_modules the build job saved after its install (same key there).
+    # On a miss, npm ci runs as before.
+    - id: node-modules
+      if: ${{ inputs.from_npm != 'true' }}
+      uses: actions/cache/restore@v6
+      with:
+        key: site-node-modules-${{ runner.os }}-${{ hashFiles('quidproquojs.com/.nvmrc', 'package-lock.json', 'quidproquojs.com/package-lock.json') }}
+        path: |
+          node_modules
+          packages/*/node_modules
+          quidproquojs.com/node_modules
+          quidproquojs.com/docusaurus/node_modules
+          quidproquojs.com/apps/*/packages/*/node_modules
+          quidproquojs.com/apps/*/services/*/*/node_modules
+
+    - if: ${{ inputs.from_npm != 'true' && steps.node-modules.outputs.cache-hit != 'true' }}
       shell: bash
       run: npm ci
 
@@ -34,11 +47,12 @@ runs:
         name: deploy-build.tar.zst
 
     # Unpacked before the site install, which links quidproquojs.com to the
-    # monorepo libs and runs qpq's postinstall hooks.
+    # monorepo libs and runs qpq's postinstall hooks (none at present, so a
+    # restored node_modules loses nothing by skipping it).
     - shell: bash
       run: tar -I zstd -xf deploy-build.tar.zst && rm deploy-build.tar.zst
 
-    - if: ${{ inputs.from_npm != 'true' }}
+    - if: ${{ inputs.from_npm != 'true' && steps.node-modules.outputs.cache-hit != 'true' }}
       shell: bash
       working-directory: quidproquojs.com
       run: npm ci
