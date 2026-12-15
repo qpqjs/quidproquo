@@ -3,6 +3,7 @@ import { awsClearResources } from './clearResources';
 import { awsDeployIdentity } from './deployIdentity';
 import { awsGo } from './go';
 import { awsGoDocker } from './goDocker';
+import { awsGoDockerQuestions } from './goDockerQuestions';
 import { awsPrepareDeployment } from './prepareDeployment';
 import { awsPublish, awsPublishBuild, awsPublishDeploy, awsPublishUpload } from './publish';
 import { awsSetupSteps } from './setup';
@@ -13,6 +14,8 @@ export const awsPlatformDriver: QpqPlatformDriver = {
 
   go: awsGo,
   goDocker: awsGoDocker,
+  goDockerQuestions: awsGoDockerQuestions,
+  goDockerCanSplit: true,
   teardown: awsTeardown,
   clearResources: awsClearResources,
   setupSteps: awsSetupSteps,

@@ -242,8 +242,10 @@ implementation:
   one CDK cloud assembly per service via `cdk synth --app <workspace app>`),
   then docker waves (inf → api+web → views sync). The deployer Dockerfile
   ships inside @qpqjs/cli (`docker/`), pinned to the CLI's own aws-cdk
-  version. Same knobs: GO_DOCKER_BUILD_CONCURRENCY (default: the core count) /
-  GO_DOCKER_DEPLOY_CONCURRENCY. `--build-only` stops after the local builds and
+  version. Knobs: --max-concurrent-builds (default: the core count; env
+  GO_DOCKER_BUILD_CONCURRENCY) / --max-concurrent-deploys (env
+  GO_DOCKER_DEPLOY_CONCURRENCY), and --batches / --batch to split a
+  --from-build deploy of one stack type by service. `--build-only` stops after the local builds and
   writes a per-service manifest (`dist/qpq/go-docker/<app>/<svc>/deploy.json`,
   beside the assembly) with the stack names, views destinations and federated
   store resolved from the live config; `--from-build` runs the docker waves from

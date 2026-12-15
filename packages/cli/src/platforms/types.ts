@@ -6,6 +6,40 @@ import { DeployPlan, TeardownPlan } from '../lib/deployPrompts';
 import { GoDockerMode } from '../lib/goDockerMode';
 import { SetupStep } from '../lib/setupStep';
 
+/**
+ * A question a platform asks for one of its commands, after the app, deployment and deploy plan are settled, so
+ * different platforms can ask different things. The answer comes from the flag, then the env var, then the question
+ * on a terminal, then the default headless. Answers are strings; the driver parses its own.
+ */
+export type PlatformQuestion = {
+  /** The key the answer is stored under in the answers the driver receives. */
+  key: string;
+  /** The flag that answers it, such as `--max-concurrent-deploys`. */
+  flag: string;
+  /** An env var that also answers it, read when the flag is not given. */
+  envVar?: string;
+  message: string;
+  defaultValue: string;
+  /** Returns an error message for a bad answer, or true. Gets the earlier answers, for checks that depend on them. */
+  validate: (value: string, answers: PlatformAnswers) => string | true;
+  /** Whether the question applies, given the run so far. Left out, it always does. A flag given where it does not apply is an error. */
+  when?: (context: PlatformQuestionContext) => boolean;
+  /** Why it does not apply, for the error when its flag is given anyway. */
+  whenText?: string;
+  /** When the question is skipped on a terminal, a note saying why, shown under the command; undefined for no note. */
+  skippedNote?: (context: PlatformQuestionContext) => string | undefined;
+};
+
+/** What a platform question can see when deciding whether it applies: the deploy plan, the go:docker mode and the earlier answers. */
+export type PlatformQuestionContext = {
+  plan: DeployPlan;
+  mode: GoDockerMode;
+  answers: PlatformAnswers;
+};
+
+/** A platform's answers to its own questions, by question key. */
+export type PlatformAnswers = Record<string, string>;
+
 export enum QpqDeployPlatform {
   aws = 'aws',
   docker = 'docker',
@@ -29,7 +63,14 @@ export type QpqPlatformDriver = {
   // have no docker strategy simply omit it. The mode splits the run into a
   // build half and a deploy half (`--build-only` / `--from-build`); a driver
   // whose build and deploy cannot be separated refuses anything but 'full'.
-  goDocker?: (appName: string, plan: DeployPlan, mode: GoDockerMode) => Promise<void>;
+  goDocker?: (appName: string, plan: DeployPlan, mode: GoDockerMode, answers: PlatformAnswers) => Promise<void>;
+
+  // The platform's own questions for `qpq go:docker`, asked after the deploy plan (concurrency on AWS).
+  goDockerQuestions?: PlatformQuestion[];
+
+  // Whether `qpq go:docker` can split into a build run and a deploy run (--build-only / --from-build).
+  // When it can, the wizard asks what the run does; otherwise it always builds and deploys.
+  goDockerCanSplit?: boolean;
 
   // Destroy the web/api/inf stacks for selected services (`qpq teardown`):
   // optional; drivers with no teardown strategy simply omit it.

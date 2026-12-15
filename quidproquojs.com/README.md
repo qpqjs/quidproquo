@@ -106,7 +106,7 @@ npx qpq setup          # new account/environment: checked steps (creds, IAM, zon
                        # cdk bootstrap, account/domain/bootstrap stacks incl. the GitHub OIDC
                        # provider + deploy role), run in order; then deploy services with go:docker.
                        # After that a full deploy (all all) keeps the domain and bootstrap stacks
-                       # up to date itself; only the account stack is deployed by hand (qpq go account)
+                       # up to date itself; only the account stack is deployed by hand (qpq go --services account)
 npx qpq synth          # writes dist/apps/<app>/infrastructure/<svc>-config.json for cdk
 npx qpq go             # interactive aws deploy: pick app, services, stacks (inf/api/web/views)
                        # bundles (rspack production), cdk deploy, and s3 sync per phase

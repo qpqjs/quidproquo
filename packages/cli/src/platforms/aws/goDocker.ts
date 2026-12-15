@@ -2,10 +2,10 @@
 // and deploys in parallel via docker. The two halves can run on different
 // machines, which is what lets a CI deploy run one job per service and phase:
 //
-//   qpq go:docker <svc> <stack>                build, then deploy
-//   qpq go:docker <svc> <stack> --build-only   build and save; no docker needed
-//   qpq go:docker <svc> <stack> --from-build   deploy the saved build; the
-//                                              workspace need not be built
+//   qpq go:docker --services <s> --stacks <s>               build, then deploy
+//   qpq go:docker --services <s> --stacks <s> --build-only  build and save; no docker needed
+//   qpq go:docker --services <s> --stacks <s> --from-build  deploy the saved build; the
+//                                                           workspace need not be built
 //
 // The build half: QPQ config synth, rspack api bundles, rspack view bundles,
 // rspack federated-remote bundles, and one self-contained CDK cloud assembly
@@ -44,15 +44,14 @@
 //
 // Requires the same env as `go` (the build half included: `cdk synth` still
 // looks up hosted zones and VPCs) plus a running docker daemon for the deploy
-// half. Knobs: GO_DOCKER_BUILD_CONCURRENCY (default: the machine's core count,
-// local builds are CPU-bound) and GO_DOCKER_DEPLOY_CONCURRENCY (default
-// unlimited, deploys just wait on CloudFormation).
+// half. Knobs: --max-concurrent-builds (default: the machine's core count,
+// local builds are CPU-bound) and --max-concurrent-deploys (default
+// unlimited, deploys just wait on CloudFormation); see goDockerQuestions.
 import { QpqDeployEnvVar } from '@qpqjs/core';
 import { qpqDeployAwsUtils } from '@qpqjs/deploy-aws';
 import { getServiceRspackConfig, runRspack } from '@qpqjs/deploy-rspack';
 
 import fs from 'fs';
-import os from 'os';
 import path from 'path';
 
 import { synthCommand } from '../../commands/synth';
@@ -67,6 +66,7 @@ import { nextPrefixColor, runCommand, runCommandBestEffort, runCommandPrefixed }
 import { assertNoFailures, runTasks } from '../../lib/runTasks';
 import { logTimeEnd, logTimeStart } from '../../lib/timing';
 import { bundleViews, getViewsDistDir } from '../../lib/views';
+import { PlatformAnswers } from '../types';
 import { isAwsCredentialsValid } from './awsCredentials';
 import { applyAwsProfileToEnv } from './awsProfileEnv';
 import { getCdkAppCommand, getCdkCliVersion, getDockerDir } from './cdkApp';
@@ -83,6 +83,8 @@ import {
   toManifestPath,
   writeGoDockerBuildManifest,
 } from './goDockerManifest';
+import { AwsGoDockerRunSettings, getAwsGoDockerRunSettings } from './goDockerQuestions';
+import { pickServiceBatch } from './pickServiceBatch';
 import { buildRemote, resolvePublishTarget } from './remote';
 import { deployAccountStack, deployBootstrapStack, deployDomainStack } from './stacks';
 import { getViewsS3Destinations, NO_CACHE_FILES } from './viewsSync';
@@ -91,9 +93,6 @@ const out = createOutput('aws:go-docker');
 
 const IMAGE_TAG = 'qpq-cdk-deployer';
 const AWS_CLI_IMAGE = 'amazon/aws-cli';
-
-const BUILD_CONCURRENCY = Number(process.env.GO_DOCKER_BUILD_CONCURRENCY) || os.availableParallelism();
-const DEPLOY_CONCURRENCY = Number(process.env.GO_DOCKER_DEPLOY_CONCURRENCY) || Infinity;
 
 // Credentials/region reach the containers via `docker run -e NAME` (value
 // inherited from this process's env, never on the docker command line).
@@ -309,7 +308,12 @@ const getSavedBuildDirs = (appName: string, service: string, manifest: GoDockerB
   ...(manifest.remote ? [manifest.remote.dir] : []),
 ];
 
-const buildGoDockerOutput = async (appName: string, deploymentName: string, plan: ServicesPlan): Promise<void> => {
+const buildGoDockerOutput = async (
+  appName: string,
+  deploymentName: string,
+  plan: ServicesPlan,
+  concurrency: AwsGoDockerRunSettings,
+): Promise<void> => {
   const { services, stacks } = plan;
   const need = getStackNeeds(stacks);
   const needCdkSynth = stacks !== 'views';
@@ -359,7 +363,7 @@ const buildGoDockerOutput = async (appName: string, deploymentName: string, plan
             await runRspack(getServiceRspackConfig(qpqConfig, path.join(getServiceDirectory(appName, service), 'service')));
           },
         })),
-        BUILD_CONCURRENCY,
+        concurrency.builds,
       ),
     );
   }
@@ -374,7 +378,7 @@ const buildGoDockerOutput = async (appName: string, deploymentName: string, plan
           await bundleViews(appName, service);
         },
       })),
-      BUILD_CONCURRENCY,
+      concurrency.builds,
     ),
   );
 
@@ -391,7 +395,7 @@ const buildGoDockerOutput = async (appName: string, deploymentName: string, plan
           await buildRemote(appName, service);
         },
       })),
-      BUILD_CONCURRENCY,
+      concurrency.builds,
     ),
   );
 
@@ -416,7 +420,7 @@ const buildGoDockerOutput = async (appName: string, deploymentName: string, plan
               },
             ),
         })),
-        BUILD_CONCURRENCY,
+        concurrency.builds,
       ),
     );
   }
@@ -486,7 +490,12 @@ const getStackName = (manifest: GoDockerBuildManifest, service: string, stackTyp
 /** The two app-wide stacks a full deploy runs ahead of the services, in deploy order. */
 const APP_STACK_TYPES = ['domain', 'bootstrap'] as const;
 
-const deployGoDockerOutput = async (appName: string, deploymentName: string, plan: ServicesPlan): Promise<void> => {
+const deployGoDockerOutput = async (
+  appName: string,
+  deploymentName: string,
+  plan: ServicesPlan,
+  concurrency: AwsGoDockerRunSettings,
+): Promise<void> => {
   const { services, stacks } = plan;
   const need = getStackNeeds(stacks);
   const needCdkDeploys = stacks !== 'views';
@@ -554,7 +563,7 @@ const deployGoDockerOutput = async (appName: string, deploymentName: string, pla
               getGoDockerAssemblyDir(appName, service),
             ),
         })),
-        DEPLOY_CONCURRENCY,
+        concurrency.deploys,
       ),
     );
     logTimeEnd('infWave');
@@ -582,7 +591,7 @@ const deployGoDockerOutput = async (appName: string, deploymentName: string, pla
                 ),
             })),
           ),
-        DEPLOY_CONCURRENCY,
+        concurrency.deploys,
       ),
     );
     logTimeEnd('apiWebWave');
@@ -599,7 +608,7 @@ const deployGoDockerOutput = async (appName: string, deploymentName: string, pla
           label: `views:${service}`,
           run: () => dockerSyncViews(nextPrefixColor(), service, manifestFor(service).views!),
         })),
-        DEPLOY_CONCURRENCY,
+        concurrency.deploys,
       ),
     );
     logTimeEnd('viewsWave');
@@ -616,14 +625,14 @@ const deployGoDockerOutput = async (appName: string, deploymentName: string, pla
           label: `publish:${service}`,
           run: () => dockerPublishRemote(nextPrefixColor(), service, manifestFor(service).remote!),
         })),
-        DEPLOY_CONCURRENCY,
+        concurrency.deploys,
       ),
     );
     logTimeEnd('publishWave');
   }
 };
 
-export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDockerMode): Promise<void> => {
+export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDockerMode, answers: PlatformAnswers): Promise<void> => {
   if (plan.kind === 'cancelled') {
     return;
   }
@@ -667,15 +676,24 @@ export const awsGoDocker = async (appName: string, plan: DeployPlan, mode: GoDoc
     throw new Error(`no deployment selected (${QpqDeployEnvVar.deployName} is unset)`);
   }
 
+  const concurrency = getAwsGoDockerRunSettings(answers);
+
   out.log(`\n\nRunning dockerized deploy (${mode})\n\n`);
   out.log('Executing for services');
   out.log(plan.services.join(', '));
 
   if (mode !== 'from-build') {
-    await buildGoDockerOutput(appName, deploymentName, plan);
+    await buildGoDockerOutput(appName, deploymentName, plan, concurrency);
   }
   if (mode !== 'build-only') {
-    await deployGoDockerOutput(appName, deploymentName, plan);
+    const batchServices = pickServiceBatch(plan.services, concurrency.batches, concurrency.batch);
+
+    if (concurrency.batches > 1) {
+      out.log(`Batch ${concurrency.batch} of ${concurrency.batches}: ${batchServices.join(', ') || '(no services in this batch)'}`);
+    }
+    if (batchServices.length > 0) {
+      await deployGoDockerOutput(appName, deploymentName, { ...plan, services: batchServices }, concurrency);
+    }
   }
 
   logTimeEnd('totalTime');
