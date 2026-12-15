@@ -28,15 +28,15 @@ export const goDockerCommand = async (argv: string[]): Promise<void> => {
       const mode = hasGoDockerModeFlag(argv) || !canAsk ? resolveGoDockerMode(argv) : await promptGoDockerMode();
 
       const plan = await resolveDeployPlan(appName, argv, wizard, {
-        servicesOnly: mode !== 'full',
+        withoutAccount: mode !== 'full',
         useAllWithoutAsking: mode === 'build-only',
       });
 
-      // account, domain and bootstrap stacks deploy host-side through the workspace
-      // CDK app in one step; there is no saved build to split them across.
-      if (mode !== 'full' && (plan.kind === 'account' || plan.kind === 'bootstrap')) {
+      // The account stack, and a build-only run of the domain or bootstrap stack, have nothing to split: they deploy
+      // host-side in one step. Domain and bootstrap can deploy from a saved build, so a pipeline can run them first.
+      if ((mode !== 'full' && plan.kind === 'account') || (mode === 'build-only' && plan.kind === 'bootstrap')) {
         throw new CliError(
-          `${BUILD_ONLY_FLAG} and ${FROM_BUILD_FLAG} apply to service deploys only; account, domain and bootstrap deploy in one step.`,
+          `${plan.kind === 'account' ? `${BUILD_ONLY_FLAG} and ${FROM_BUILD_FLAG} do not apply to the account stack` : `${BUILD_ONLY_FLAG} does not apply to domain or bootstrap`}; build with --services all --stacks all.`,
         );
       }
       if (mode === 'build-only') {

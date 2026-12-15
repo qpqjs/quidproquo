@@ -77,7 +77,7 @@ export const assertNoPositionalArgs = (commandName: string, argv: string[], valu
  * Asks which services to deploy, one at a time, until the user stops or picks a choice that stands alone (all,
  * account, domain, bootstrap). The wizard's --services grows with each pick. Returns the --services value.
  */
-const promptServices = async (appName: string, wizard: CommandWizard, servicesOnly: boolean): Promise<string> => {
+const promptServices = async (appName: string, wizard: CommandWizard, withoutAccount: boolean): Promise<string> => {
   const allServices = getServiceNames(appName);
   const standAlone = [ServicesChoice.All, ServicesChoice.Account, ServicesChoice.Domain, ServicesChoice.Bootstrap];
   // Bracketed so the choices that are not services can't be mistaken for one.
@@ -86,7 +86,7 @@ const promptServices = async (appName: string, wizard: CommandWizard, servicesOn
   const picked: string[] = [];
 
   do {
-    const others = servicesOnly ? [] : standAlone.slice(1).map(label);
+    const others = standAlone.slice(1).filter((choice) => !withoutAccount || choice !== ServicesChoice.Account).map(label);
     const choices = picked.length === 0 ? [label(ServicesChoice.All), ...allServices, ...others] : allServices;
     const answer = await promptSelect('Select services to deploy', choices);
     const standAloneChoice = standAlone.find((choice) => label(choice) === answer);
@@ -133,8 +133,8 @@ const parseServices = (appName: string, servicesArg: string): DeployPlan | { kin
 
 /** How resolveDeployPlan asks. */
 export type ResolveDeployPlanOptions = {
-  /** Offer only services at the question, not the account, domain or bootstrap stacks (a split go:docker run). */
-  servicesOnly?: boolean;
+  /** Leave the account stack out of the question (a go:docker deploy from a saved build, which cannot deploy it). */
+  withoutAccount?: boolean;
   /** Take all services and all stacks for whichever flag is missing, without asking (a build-only run builds everything). */
   useAllWithoutAsking?: boolean;
 };
@@ -153,7 +153,7 @@ export const resolveDeployPlan = async (
   const interactive = isInteractive() && !options.useAllWithoutAsking;
   const servicesArg =
     getArgValue(argv, SERVICES_FLAG) ??
-    (options.useAllWithoutAsking ? ServicesChoice.All : interactive ? await promptServices(appName, wizard, !!options.servicesOnly) : undefined);
+    (options.useAllWithoutAsking ? ServicesChoice.All : interactive ? await promptServices(appName, wizard, !!options.withoutAccount) : undefined);
 
   if (!servicesArg) {
     throw new CliError(`Missing ${SERVICES_FLAG}. Pass ${SERVICES_FLAG} <all|a,b|account|domain|bootstrap> (and ${STACKS_FLAG} <${STACK_TYPES.join('|')}>).`);

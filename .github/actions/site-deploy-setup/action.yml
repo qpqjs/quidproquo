@@ -1,0 +1,63 @@
+name: site-deploy-setup
+description: >
+  Gets a runner ready to deploy quidproquojs.com from the saved build: node, the
+  monorepo libs and saved build from the build job's artifact, the site install
+  (linked to the monorepo, or pinned to the published packages), and an AWS
+  sign-in as the environment's deploy role. Every deploy phase job runs this
+  first, after checking out the repo.
+
+inputs:
+  environment:
+    description: The environment being deployed (also the deployment name in apps/qpqjs/deploy.config.json)
+    required: true
+  from_npm:
+    description: "'true' when the site is pinned to the published qpq packages instead of the monorepo"
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version-file: quidproquojs.com/.nvmrc
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          quidproquojs.com/package-lock.json
+
+    - if: ${{ inputs.from_npm != 'true' }}
+      shell: bash
+      run: npm ci
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: deploy-build.tar.zst
+
+    # Unpacked before the site install, which links quidproquojs.com to the
+    # monorepo libs and runs qpq's postinstall hooks.
+    - shell: bash
+      run: tar -I zstd -xf deploy-build.tar.zst && rm deploy-build.tar.zst
+
+    - if: ${{ inputs.from_npm != 'true' }}
+      shell: bash
+      working-directory: quidproquojs.com
+      run: npm ci
+
+    # The same pin the build job made, with the root still uninstalled, so the
+    # @qpqjs/cli that deploys the saved build is the version that synthesised
+    # it (the saved build's manifest checks) and nothing resolves from the
+    # monorepo. The registry wait already happened in the build job.
+    - name: install the site from npm (pinned to the published packages)
+      if: ${{ inputs.from_npm == 'true' }}
+      shell: bash
+      run: npx --yes "tsx@$(node -p 'require("./package.json").devDependencies.tsx')" ./scripts/sitePinQpq.ts
+
+    - id: identity
+      shell: bash
+      working-directory: quidproquojs.com
+      run: npx --no-install qpq deploy:identity --github-output --app qpqjs --deployment ${{ inputs.environment }}
+
+    - uses: aws-actions/configure-aws-credentials@v6
+      with:
+        role-to-assume: ${{ steps.identity.outputs.deploy-role-arn }}
+        aws-region: ${{ steps.identity.outputs.region }}
