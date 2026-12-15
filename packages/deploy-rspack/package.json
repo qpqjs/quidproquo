@@ -53,8 +53,8 @@
   },
   "homepage": "https://quidproquojs.com",
   "dependencies": {
-    "@module-federation/enhanced": "2.6.0",
-    "@module-federation/node": "2.7.52",
+    "@module-federation/enhanced": "2.9.7",
+    "@module-federation/node": "2.7.57",
     "@rspack/plugin-react-refresh": "^2.0.2",
     "dts-bundle-generator": "9.5.1",
     "path-browserify": "^1.0.1",

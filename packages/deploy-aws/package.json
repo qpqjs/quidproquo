@@ -59,7 +59,7 @@
     "@qpqjs/config-aws": "0.15.0",
     "@qpqjs/core": "0.15.0",
     "@qpqjs/webserver": "0.15.0",
-    "aws-cdk-lib": "^2.275.0",
+    "aws-cdk-lib": "^2.279.0",
     "constructs": "^10.7.1",
     "upath": "^2.0.1"
   },

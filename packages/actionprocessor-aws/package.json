@@ -74,7 +74,7 @@
     "@aws-sdk/client-ssm": "^3.1093.0",
     "@aws-sdk/credential-provider-node": "^3.972.82",
     "@aws-sdk/s3-request-presigner": "^3.1093.0",
-    "@module-federation/enhanced": "2.6.0",
+    "@module-federation/enhanced": "2.9.7",
     "@qpqjs/actionprocessor-js": "0.15.0",
     "@qpqjs/actionprocessor-node": "0.15.0",
     "@qpqjs/config-aws": "0.15.0",
