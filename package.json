@@ -90,6 +90,6 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
-    "@module-federation/enhanced": "^2.6.0"
+    "@module-federation/enhanced": "^2.9.7"
   }
 }
