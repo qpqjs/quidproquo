@@ -1,3 +1,4 @@
+import { getActiveCommandWizard } from './commandWizard';
 import { createOutput } from './createOutput';
 
 const out = createOutput('prompts');
@@ -6,6 +7,7 @@ const out = createOutput('prompts');
 // actually prompting.
 export const promptSelect = async (message: string, choices: string[], defaultChoice?: string): Promise<string> => {
   const { select } = await import('@inquirer/prompts');
+  getActiveCommandWizard()?.beforePrompt();
   return select({ message, choices, default: defaultChoice });
 };
 
@@ -17,17 +19,24 @@ export const promptSelectDetailed = async <T>(
   choices: { name: string; value: T; short?: string; description?: string }[],
 ): Promise<T> => {
   const { select } = await import('@inquirer/prompts');
+  getActiveCommandWizard()?.beforePrompt();
   return select({ message, choices });
 };
 
 // A yes/no list prompt, returning true for "Yes".
 export const promptYesNo = async (message: string): Promise<boolean> => (await promptSelect(message, ['No', 'Yes'])) === 'Yes';
 
-// A free-text prompt, used where a y/n is too easy to fat-finger (destructive
-// confirmations that require typing the target name back).
-export const promptText = async (message: string): Promise<string> => {
+/** Options for a free-text question: the answer used when Enter is pressed on an empty line, and a check that returns an error message or true. */
+export type PromptTextOptions = {
+  defaultValue?: string;
+  validate?: (value: string) => string | true;
+};
+
+/** A free-text question, also used where a y/n is too easy to fat-finger (destructive confirmations that require typing the target name back). */
+export const promptText = async (message: string, options: PromptTextOptions = {}): Promise<string> => {
   const { input } = await import('@inquirer/prompts');
-  return input({ message });
+  getActiveCommandWizard()?.beforePrompt();
+  return input({ message, default: options.defaultValue, validate: options.validate });
 };
 
 // The friction for destructive commands: the target has to be typed back exactly. Resolves
@@ -49,5 +58,6 @@ export const promptCheckbox = async <T>(
   choices: { name: string; value: T; checked?: boolean; description?: string }[],
 ): Promise<T[]> => {
   const { checkbox } = await import('@inquirer/prompts');
+  getActiveCommandWizard()?.beforePrompt();
   return checkbox({ message, choices });
 };

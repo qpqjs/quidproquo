@@ -1,16 +1,13 @@
-// The interactive question flow shared by `qpq go` (sequential AWS deploy) and
-// a future dockerized variant: pick an app, confirm the target, pick services
-// (or domain/bootstrap), pick stacks. buildDeployPlanFromArgs is the
-// non-interactive shortcut (`qpq go all all`) that skips every prompt.
+// The deploy plan questions shared by `qpq go` and `qpq go:docker`: which services (or the account, domain or
+// bootstrap stack), then which stacks. Each comes from its flag (--services, --stacks) or, on a terminal, a question.
 //
 // A full deploy (every service, every stack) also deploys the app's domain and
 // bootstrap stacks first, so one command brings the whole environment up to
 // date. The account stack is the one stack that is only ever deployed by asking
 // for it by name.
-import { Nullable } from '@qpqjs/core';
-
-import { getPositionalArgs } from './args';
+import { getArgValue, getPositionalArgs } from './args';
 import { CliError } from './CliError';
+import { CommandWizard } from './commandWizard';
 import { createOutput } from './createOutput';
 import { getServiceNames } from './discovery';
 import { getDeployTargetLabel } from './getDeployTargetLabel';
@@ -45,106 +42,144 @@ export type DeployPlan =
  */
 export const isFullDeploy = (allServicesChosen: boolean, stacks: StackType): boolean => allServicesChosen && stacks === 'all';
 
+/** The flag naming what to deploy: `all`, a comma list of services, `account`, `domain` or `bootstrap`. */
+export const SERVICES_FLAG = '--services';
+/** The flag naming which stacks of the chosen services to deploy. */
+export const STACKS_FLAG = '--stacks';
+
+/** The values of --services that are not service names. Each is also offered, bracketed, at the services question. */
+enum ServicesChoice {
+  All = 'all',
+  Account = 'account',
+  Domain = 'domain',
+  Bootstrap = 'bootstrap',
+}
+
+/** Whether questions can be asked: both ends must be a terminal. */
+const isInteractive = (): boolean => !!process.stdin.isTTY && !!process.stdout.isTTY;
+
 /**
- * Non-interactive deploy plan from positional args: `qpq go <services> [stacks]`.
- *   services: 'all' | comma-separated service names | 'account' | 'domain' | 'bootstrap'
- *   stacks:   all | inf | api | web | views          (defaults to 'all')
- * `all all` is a full deploy: the domain and bootstrap stacks go first, then every service.
- * Returns null when no positional services token is given, so callers fall back
- * to the interactive promptDeployPlan. Passing args is an explicit opt-in to a
- * prompt-free deploy, so the "Deploying to: [env]" confirmation is skipped too.
+ * Refuses positional arguments: `qpq go all all` did not say which `all` was which, so services and stacks are
+ * named flags. `valueFlags` are the command's flags that take a value, so their values are not mistaken for positionals.
  */
-export const buildDeployPlanFromArgs = (appName: string, argv: string[]): Nullable<DeployPlan> => {
-  const [servicesArg, stacksArg] = getPositionalArgs(argv, ['--app', '--deployment']);
+export const assertNoPositionalArgs = (commandName: string, argv: string[], valueFlags: string[]): void => {
+  const positionals = getPositionalArgs(argv, valueFlags);
 
-  if (!servicesArg) {
-    return null;
+  if (positionals.length > 0) {
+    throw new CliError(
+      `qpq ${commandName} takes no positional arguments (got: ${positionals.join(' ')}). ` +
+        `Name them: ${SERVICES_FLAG} <all|a,b|account|domain|bootstrap> ${STACKS_FLAG} <${STACK_TYPES.join('|')}>`,
+    );
   }
+};
 
-  if (servicesArg === 'account') {
+/**
+ * Asks which services to deploy, one at a time, until the user stops or picks a choice that stands alone (all,
+ * account, domain, bootstrap). The wizard's --services grows with each pick. Returns the --services value.
+ */
+const promptServices = async (appName: string, wizard: CommandWizard, servicesOnly: boolean): Promise<string> => {
+  const allServices = getServiceNames(appName);
+  const standAlone = [ServicesChoice.All, ServicesChoice.Account, ServicesChoice.Domain, ServicesChoice.Bootstrap];
+  // Bracketed so the choices that are not services can't be mistaken for one.
+  const label = (choice: ServicesChoice): string => (choice === ServicesChoice.Bootstrap ? '[ bootstrap environment ]' : `[ ${choice} ]`);
+
+  const picked: string[] = [];
+
+  do {
+    const others = servicesOnly ? [] : standAlone.slice(1).map(label);
+    const choices = picked.length === 0 ? [label(ServicesChoice.All), ...allServices, ...others] : allServices;
+    const answer = await promptSelect('Select services to deploy', choices);
+    const standAloneChoice = standAlone.find((choice) => label(choice) === answer);
+
+    if (standAloneChoice) {
+      return standAloneChoice;
+    }
+
+    picked.push(answer);
+    wizard.set(SERVICES_FLAG, [...new Set(picked)].join(','));
+  } while (await promptYesNo('Do you want to deploy another service?'));
+
+  return [...new Set(picked)].join(',');
+};
+
+/** Parses a --services value into the plan it stands for, checking every named service exists. Stacks are settled after. */
+const parseServices = (appName: string, servicesArg: string): DeployPlan | { kind: 'pending'; services: string[]; allServicesChosen: boolean } => {
+  if (servicesArg === ServicesChoice.Account) {
     return { kind: 'account', appName };
   }
-  if (servicesArg === 'domain') {
+  if (servicesArg === ServicesChoice.Domain) {
     return { kind: 'bootstrap', appName, includeDomain: true };
   }
-  if (servicesArg === 'bootstrap') {
+  if (servicesArg === ServicesChoice.Bootstrap) {
     return { kind: 'bootstrap', appName, includeDomain: false };
   }
 
   const allServices = getServiceNames(appName);
-  const services =
-    servicesArg === 'all'
-      ? allServices
-      : servicesArg
-          .split(',')
-          .map((s) => s.trim())
-          .filter(Boolean);
+  const allServicesChosen = servicesArg === ServicesChoice.All;
+  const services = allServicesChosen
+    ? allServices
+    : servicesArg
+        .split(',')
+        .map((service) => service.trim())
+        .filter(Boolean);
 
   const unknownServices = services.filter((service) => !allServices.includes(service));
-  if (unknownServices.length > 0) {
-    throw new CliError(`Unknown service(s): ${unknownServices.join(', ')}. Valid services: ${allServices.join(', ')}`);
+  if (unknownServices.length > 0 || services.length === 0) {
+    throw new CliError(`Unknown service(s): ${unknownServices.join(', ') || servicesArg}. Valid services: ${allServices.join(', ')}`);
   }
 
-  const stacks = (stacksArg ?? 'all') as StackType;
-  if (!STACK_TYPES.includes(stacks)) {
+  return { kind: 'pending', services: [...new Set(services)], allServicesChosen };
+};
+
+/** How resolveDeployPlan asks. */
+export type ResolveDeployPlanOptions = {
+  /** Offer only services at the question, not the account, domain or bootstrap stacks (a split go:docker run). */
+  servicesOnly?: boolean;
+  /** Take all services and all stacks for whichever flag is missing, without asking (a build-only run builds everything). */
+  useAllWithoutAsking?: boolean;
+};
+
+/**
+ * Settles the deploy plan from --services and --stacks, asking for whichever is missing on a terminal. Headless, a
+ * missing --services is an error and a missing --stacks means all. Each answer is recorded on the wizard.
+ * `all` services with `all` stacks is a full deploy: the domain and bootstrap stacks go first, then every service.
+ */
+export const resolveDeployPlan = async (
+  appName: string,
+  argv: string[],
+  wizard: CommandWizard,
+  options: ResolveDeployPlanOptions = {},
+): Promise<DeployPlan> => {
+  const interactive = isInteractive() && !options.useAllWithoutAsking;
+  const servicesArg =
+    getArgValue(argv, SERVICES_FLAG) ??
+    (options.useAllWithoutAsking ? ServicesChoice.All : interactive ? await promptServices(appName, wizard, !!options.servicesOnly) : undefined);
+
+  if (!servicesArg) {
+    throw new CliError(`Missing ${SERVICES_FLAG}. Pass ${SERVICES_FLAG} <all|a,b|account|domain|bootstrap> (and ${STACKS_FLAG} <${STACK_TYPES.join('|')}>).`);
+  }
+
+  const parsed = parseServices(appName, servicesArg);
+  wizard.set(SERVICES_FLAG, servicesArg);
+
+  if (parsed.kind !== 'pending') {
+    return parsed;
+  }
+
+  const stacksArg = getArgValue(argv, STACKS_FLAG) ?? (interactive ? await promptSelect('Stacks to deploy', STACK_TYPES) : 'all');
+  if (!STACK_TYPES.includes(stacksArg as StackType)) {
     throw new CliError(`Unknown stacks '${stacksArg}'. Valid stacks: ${STACK_TYPES.join(', ')}`);
   }
+  const stacks = stacksArg as StackType;
+  wizard.set(STACKS_FLAG, stacks);
 
   return {
     kind: 'services',
     appName,
-    services: [...new Set(services)],
+    services: parsed.services,
     stacks,
-    withDomainAndBootstrap: isFullDeploy(servicesArg === 'all', stacks),
+    withDomainAndBootstrap: isFullDeploy(parsed.allServicesChosen, stacks),
   };
-};
-
-/** The interactive question flow: confirm the target, pick services (or account, domain, bootstrap), pick stacks. */
-export const promptDeployPlan = async (appName: string): Promise<DeployPlan> => {
-  const deployInfo = getDeployTargetLabel();
-
-  if (!(await promptYesNo(`Deploying to: [${deployInfo}]`))) {
-    out.log('Exiting!');
-    return { kind: 'cancelled' };
-  }
-
-  let services: string[] = [];
-  let allServicesChosen = false;
-
-  do {
-    const allServices = getServiceNames(appName);
-
-    // Bracketed so the meta options can't be mistaken for actual services.
-    const allText = '[ all ]';
-    const accountText = '[ account ]';
-    const domainEnvText = '[ domain ]';
-    const bootstrapEnvText = '[ bootstrap environment ]';
-
-    const service = await promptSelect('Select services to deploy', [allText, ...allServices, accountText, domainEnvText, bootstrapEnvText]);
-
-    if (service === allText) {
-      services = allServices;
-      allServicesChosen = true;
-      break;
-    }
-    if (service === accountText) {
-      return { kind: 'account', appName };
-    }
-    if (service === domainEnvText) {
-      return { kind: 'bootstrap', appName, includeDomain: true };
-    }
-    if (service === bootstrapEnvText) {
-      return { kind: 'bootstrap', appName, includeDomain: false };
-    }
-
-    services.push(service);
-  } while (await promptYesNo('Do you want to deploy another service?'));
-
-  services = [...new Set(services)];
-
-  const stacks = (await promptSelect('Stacks to deploy', ['all', 'inf', 'api', 'web', 'views'])) as StackType;
-
-  return { kind: 'services', appName, services, stacks, withDomainAndBootstrap: isFullDeploy(allServicesChosen, stacks) };
 };
 
 export type TeardownPlan =

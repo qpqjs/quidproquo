@@ -107,5 +107,5 @@ export const setupCommand = async (argv: string[]): Promise<void> => {
 
   out.log('\nSetup complete. Final state:\n');
   printChecklist(await checkAll(steps));
-  out.log(`\nNext: deploy the services with  npx qpq go:docker all all --app ${appName} --deployment ${deploymentName}`);
+  out.log(`\nNext: deploy the services with  npx qpq go:docker --services all --stacks all --app ${appName} --deployment ${deploymentName}`);
 };

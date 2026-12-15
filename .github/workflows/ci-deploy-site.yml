@@ -161,7 +161,7 @@ jobs:
       # apps/qpqjs/deploy.config.json, which owns account/region/identity.
       # --no-install: `qpq` is an unrelated package on npm, and a missing local
       # install must fail here rather than run that.
-      - run: npx --no-install qpq go:docker all all --build-only --app qpqjs --deployment ${{ inputs.environment }}
+      - run: npx --no-install qpq go:docker --services all --stacks all --build-only --app qpqjs --deployment ${{ inputs.environment }}
         working-directory: quidproquojs.com
 
       # One tarball for the deploy job: the monorepo libs, so it can run qpq
@@ -246,12 +246,12 @@ jobs:
           aws-region: ${{ steps.identity.outputs.region }}
 
       # Fully non-interactive deploy of the saved build: the app's domain and
-      # bootstrap stacks first (a full `all all` deploy includes them, so a
+      # bootstrap stacks first (a full `--services all --stacks all` deploy includes them, so a
       # change to bootstrap.qpq.ts ships with the push that makes it), then all
       # services, all stacks (inf -> api -> web -> views), in parallel via
       # docker. Only the account stack is still deployed by hand. The AWS_*
       # creds set by the step above are passed through to the deploy containers.
-      - run: npx --no-install qpq go:docker all all --from-build --app qpqjs --deployment ${{ inputs.environment }}
+      - run: npx --no-install qpq go:docker --services all --stacks all --from-build --app qpqjs --deployment ${{ inputs.environment }}
         working-directory: quidproquojs.com
 
       # Verify the deployment end to end: mint a GitHub OIDC token with the

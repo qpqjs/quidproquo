@@ -29,14 +29,14 @@ const promptHookName = async (): Promise<string[]> => [
 export const cliCommands: CliCommand[] = [
   {
     name: 'go',
-    usageArgs: '[svc] [stack]',
+    usageArgs: '[--services <s>] [--stacks <s>]',
     summary: 'Deploy services (interactive; platform from the deployment in deploy.config.json).',
     usageExtra: [
-      'Pass positional args to skip prompts, e.g. qpq go all all. svc is',
-      "'all' | comma-list | account | domain | bootstrap; stack is all|inf|api|web|views.",
-      "A full 'all all' deploy first deploys the domain and bootstrap stacks, then every",
-      "service. The account stack is only deployed with 'account'.",
-      "A full 'all all' (or 'all api') deploy also publishes federated backends.",
+      'Questions not answered by a flag are asked full screen, with the command growing at the',
+      'top; the finished command is printed to copy into CI. --services is all | a comma list |',
+      'account | domain | bootstrap; --stacks is all|inf|api|web|views. All services with all',
+      'stacks first deploys the domain and bootstrap stacks, then every service, and publishes',
+      "federated backends. The account stack is only deployed with '--services account'.",
     ],
     run: (a) => require('../commands/go').goCommand(a),
   },
@@ -54,12 +54,15 @@ export const cliCommands: CliCommand[] = [
   },
   {
     name: 'go:docker',
-    usageArgs: '[svc] [stack]',
-    summary: 'Same as go (incl. positional args), but deploys in parallel via docker',
+    usageArgs: '[--services <s>] [--stacks <s>]',
+    summary: 'Same as go (same flags), but deploys in parallel via docker',
     usageExtra: [
       '--build-only builds and saves everything a deploy needs (no docker needed);',
       '--from-build deploys the chosen stack from that saved build without rebuilding',
       '(an api deploy also publishes the federated remote). One CI job per service and phase.',
+      'On AWS also: --max-concurrent-builds <n|auto>, --max-concurrent-deploys <n|unlimited>,',
+      'and with --from-build and one stack type, --batches <n> --batch <k> to deploy one of n',
+      'groups of the services (sorted, dealt round robin), one CI matrix job per batch.',
     ],
     run: (a) => require('../commands/goDocker').goDockerCommand(a),
   },

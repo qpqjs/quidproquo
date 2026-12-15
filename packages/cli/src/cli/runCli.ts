@@ -2,6 +2,7 @@ import { Nullable } from '@qpqjs/core';
 
 import { CliError } from '../lib/CliError';
 import { createOutput } from '../lib/createOutput';
+import { isPromptExit } from '../lib/isPromptExit';
 import { promptCommandFromMenu } from './commandMenu';
 import { buildUsage, CliCommand, cliCommands } from './commandRegistry';
 
@@ -20,10 +21,6 @@ const registerTsNode = (): void => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   require('ts-node').register({ transpileOnly: true });
 };
-
-// Inquirer throws ExitPromptError on ctrl-c; treat that as a quiet exit
-// rather than a command failure.
-const isPromptExit = (error: unknown): boolean => error instanceof Error && error.name === 'ExitPromptError';
 
 // Bare `qpq` on a terminal: drill through the command menu, gathering any
 // arguments the picked command needs. Returns null when the user bails out.

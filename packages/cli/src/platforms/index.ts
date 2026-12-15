@@ -21,4 +21,8 @@ export const getPlatformDriver = (platform: string): QpqPlatformDriver => {
   return driver;
 };
 
+/** Every flag a platform's own questions use, across all platforms, so a command can tell their values from positional arguments before it knows the platform. */
+export const getPlatformQuestionFlags = (): string[] =>
+  Object.values(platformDrivers).flatMap((driver) => (driver.goDockerQuestions ?? []).map((question) => question.flag));
+
 export * from './types';
