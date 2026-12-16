@@ -48,11 +48,30 @@ describe('cors defaults', () => {
     expect(resolveServiceScopedCorsAllowedOrigins(buildTestQpqConfig())).toEqual(['*']);
   });
 
-  it('honours an explicit storage drive cors setting for that drive only', () => {
-    const config = buildTestQpqConfig([defineDns('example.com'), defineStorageDriveCorsSettings('uploads', ['https://x.com'])], {
-      environment: 'production',
-    });
-    expect(getStorageDriveCorsAllowedOrigins(config, 'uploads')).toEqual(['https://x.com']);
+  it('adds a storage drive cors setting to the service origins, for that drive only', () => {
+    const config = buildTestQpqConfig(
+      [defineDns('example.com'), defineStorageDriveCorsSettings('uploads', ['https://x.com', 'https://example.com'])],
+      { environment: 'production' },
+    );
+    expect(getStorageDriveCorsAllowedOrigins(config, 'uploads')).toEqual(['https://example.com', 'https://*.example.com', 'https://x.com']);
     expect(getStorageDriveCorsAllowedOrigins(config, 'other')).toEqual(['https://example.com', 'https://*.example.com']);
+  });
+
+  it('uses only the listed origins when service origins are turned off', () => {
+    const config = buildTestQpqConfig(
+      [defineDns('example.com'), defineStorageDriveCorsSettings('uploads', ['https://x.com'], { includeServiceOrigins: false })],
+      { environment: 'production' },
+    );
+    expect(getStorageDriveCorsAllowedOrigins(config, 'uploads')).toEqual(['https://x.com']);
+  });
+
+  it('collapses to any origin when the list allows any', () => {
+    const config = buildTestQpqConfig([defineDns('example.com'), defineStorageDriveCorsSettings('uploads', ['*'])], { environment: 'production' });
+    expect(getStorageDriveCorsAllowedOrigins(config, 'uploads')).toEqual(['*']);
+  });
+
+  it('keeps any origin when the service has no domain', () => {
+    const config = buildTestQpqConfig([defineStorageDriveCorsSettings('uploads', ['https://x.com'])]);
+    expect(getStorageDriveCorsAllowedOrigins(config, 'uploads')).toEqual(['*']);
   });
 });

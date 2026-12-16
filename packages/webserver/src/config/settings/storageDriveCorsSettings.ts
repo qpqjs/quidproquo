@@ -2,18 +2,27 @@ import { QPQConfigAdvancedSettings, QPQConfigSetting } from '@qpqjs/core';
 
 import { QPQWebServerConfigSettingType } from '../QPQConfig';
 
-export type QPQConfigAdvancedStorageDriveCorsSettings = {} & QPQConfigAdvancedSettings;
+export type QPQConfigAdvancedStorageDriveCorsSettings = {
+  /**
+   * Whether `allowedOrigins` is added to this service's own origins (the default) or replaces them.
+   * Set `false` when only the listed origins may reach the drive.
+   */
+  includeServiceOrigins?: boolean;
+} & QPQConfigAdvancedSettings;
 
 export type StorageDriveCorsSettingsQPQWebServerConfigSetting = {
   storageDriveName: string;
 
   /**
    * Browser origins allowed to read/write this drive's objects via cross-origin
-   * `fetch`/`XHR` (e.g. presigned uploads/downloads). Pass `['*']` to allow any
-   * origin, or an explicit list for cross-domain frontends. When no CORS setting
-   * is declared for a drive, its CORS defaults to this service's own domain.
+   * `fetch`/`XHR` (e.g. presigned uploads/downloads), on top of this service's own
+   * domain unless `includeServiceOrigins` is false. Pass `['*']` to allow any origin.
+   * When no CORS setting is declared for a drive, its CORS is this service's own domain.
    */
   allowedOrigins: string[];
+
+  /** When true (the default), `allowedOrigins` is added to this service's own origins rather than replacing them. */
+  includeServiceOrigins: boolean;
   deprecated: boolean;
 } & QPQConfigSetting;
 
@@ -33,5 +42,6 @@ export const defineStorageDriveCorsSettings = (
   storageDriveName,
 
   allowedOrigins,
+  includeServiceOrigins: options?.includeServiceOrigins ?? true,
   deprecated: options?.deprecated ?? false,
 });

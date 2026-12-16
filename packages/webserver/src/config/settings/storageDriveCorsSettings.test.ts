@@ -10,8 +10,13 @@ describe('defineStorageDriveCorsSettings', () => {
       uniqueKey: 'uploads',
       storageDriveName: 'uploads',
       allowedOrigins: ['https://app.example'],
+      includeServiceOrigins: true,
       deprecated: false,
     });
+  });
+
+  it('honours the includeServiceOrigins flag', () => {
+    expect(defineStorageDriveCorsSettings('uploads', ['https://x.com'], { includeServiceOrigins: false }).includeServiceOrigins).toBe(false);
   });
 
   it('honours the deprecated flag', () => {
