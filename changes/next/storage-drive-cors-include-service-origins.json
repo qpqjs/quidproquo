@@ -1,0 +1,10 @@
+{
+  "id": "storage-drive-cors-include-service-origins",
+  "title": "A storage drive's CORS origins are added to the service's own by default",
+  "impact": "api",
+  "packages": ["@qpqjs/webserver"],
+  "description": "`defineStorageDriveCorsSettings(storageDriveName, allowedOrigins, options)` takes a new option, `includeServiceOrigins`, which defaults to `true`. The listed origins are now added to the service's own origins (each of its domains and a one-level subdomain wildcard on each) instead of replacing them, so a drive the service's own frontend reads can also be read by other sites. Set `includeServiceOrigins: false` for the old behaviour, where only the listed origins are allowed. A list containing `'*'` still allows any origin. Drives with no `defineStorageDriveCorsSettings` entry are unchanged.",
+  "upgradePath": "1. Find every `defineStorageDriveCorsSettings(` call in the app's config.\n2. For each one, decide whether the service's own sites should also reach that drive. If yes (the usual case, and always fine when the list is `['*']`), leave the call as it is.\n3. If only the listed origins may reach the drive, pass `{ includeServiceOrigins: false }` as the third argument, keeping any other options it already has.\n4. Deploy when convenient: the bucket's CORS rule only changes on the next deploy of the service that owns the drive.",
+  "detect": "Search the app for `defineStorageDriveCorsSettings(`. Every call that does not set `includeServiceOrigins` now allows the service's own origins as well. The type check does not flag these.",
+  "verify": "Every `defineStorageDriveCorsSettings` call either intends the service's own origins to be allowed or sets `includeServiceOrigins: false`. The type check cannot tell the two apart."
+}
