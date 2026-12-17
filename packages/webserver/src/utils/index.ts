@@ -11,5 +11,6 @@ export * from './pathUtils';
 export * from './performNetworkRequest';
 export * from './qpqConfigAccessorsUtils';
 export * from './requireStringFields';
+export * from './resolveCleanUrlPath';
 export * from './urlUtils';
 export * from './websocketEventUtils';

@@ -34,6 +34,18 @@ export type QPQConfigAdvancedWebEntrySettings = {
 
   compressFiles?: boolean;
 
+  /**
+   * Serve pages without `.html` in their address: `/items` reads `items.html`, `/items/` reads `items/index.html`,
+   * and an address with `.html` redirects to the one without. For static sites; leave off for a single page app.
+   */
+  cleanUrls?: boolean;
+
+  /**
+   * The page (relative to the build, like `indexRoot`) sent with a 404 status for an address that has no file.
+   * Leave undefined to answer it with the root page and a 200, which lets a single page app route it.
+   */
+  notFoundPage?: string;
+
   securityHeaders?: ResponseSecurityHeaders;
 
   /**
@@ -58,6 +70,9 @@ export type WebEntryQPQWebServerConfigSetting = {
 
   compressFiles: boolean;
 
+  cleanUrls: boolean;
+  notFoundPage?: string;
+
   securityHeaders?: ResponseSecurityHeaders;
 
   corsAllowedOrigins?: string[];
@@ -81,6 +96,10 @@ export const defineWebEntry = (name: string, options: QPQConfigAdvancedWebEntryS
   ignoreCache: options?.ignoreCache ?? [],
 
   compressFiles: options?.compressFiles ?? true,
+
+  cleanUrls: options?.cleanUrls ?? false,
+
+  notFoundPage: options?.notFoundPage,
 
   securityHeaders: options?.securityHeaders,
 

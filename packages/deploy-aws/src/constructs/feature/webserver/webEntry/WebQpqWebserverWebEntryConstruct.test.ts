@@ -70,3 +70,37 @@ describe('WebQpqWebserverWebEntryConstruct security headers', () => {
     expect(config.ContentSecurityPolicy.ContentSecurityPolicy).toContain("default-src 'self'");
   });
 });
+
+const distributionConfig = (template: Template) => {
+  const [distribution] = Object.values(template.findResources('AWS::CloudFront::Distribution')) as any[];
+  return distribution.Properties.DistributionConfig;
+};
+
+describe('WebQpqWebserverWebEntryConstruct not found and clean urls', () => {
+  it('answers a missing file with the root page and a 200 by default, with no function', () => {
+    const template = synth();
+
+    expect(distributionConfig(template).CustomErrorResponses).toEqual([
+      expect.objectContaining({ ErrorCode: 404, ResponseCode: 200, ResponsePagePath: '/' }),
+      expect.objectContaining({ ErrorCode: 403, ResponseCode: 200, ResponsePagePath: '/' }),
+    ]);
+    template.resourceCountIs('AWS::CloudFront::Function', 0);
+  });
+
+  it('answers a missing file with the not-found page and a 404 when one is set', () => {
+    expect(distributionConfig(synth({ notFoundPage: '404.html' })).CustomErrorResponses).toEqual([
+      expect.objectContaining({ ErrorCode: 404, ResponseCode: 404, ResponsePagePath: '/404.html' }),
+      expect.objectContaining({ ErrorCode: 403, ResponseCode: 404, ResponsePagePath: '/404.html' }),
+    ]);
+  });
+
+  it('puts the clean urls function on the default and every ignore-cache behaviour', () => {
+    const template = synth({ cleanUrls: true, ignoreCache: ['index.html'] });
+    const config = distributionConfig(template);
+
+    template.resourceCountIs('AWS::CloudFront::Function', 1);
+    for (const behaviour of [config.DefaultCacheBehavior, ...config.CacheBehaviors]) {
+      expect(behaviour.FunctionAssociations).toEqual([expect.objectContaining({ EventType: 'viewer-request' })]);
+    }
+  });
+});
