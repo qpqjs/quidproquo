@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="qpq-smoke-page" content="home" />
+    <title>Home | Static site demo</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">Static site demo</a>
+      <nav><a href="/">Home</a><a href="/guides">Guides</a><a href="/guides/getting-started">Getting started</a><a href="/about">About</a></nav>
+    </header>
+    <main>
+      <h1>Home</h1>
+      <p>Every page here is a plain html file in the build (<code>about.html</code>, <code>guides/getting-started.html</code>), served at an address without <code>.html</code>.</p>
+      <ul>
+        <li><a href="/about">/about</a> reads <code>about.html</code></li>
+        <li><a href="/guides">/guides</a> reads <code>guides.html</code></li>
+        <li><a href="/guides/getting-started">/guides/getting-started</a> reads <code>guides/getting-started.html</code></li>
+        <li><a href="/about.html">/about.html</a> redirects to <code>/about</code></li>
+        <li><a href="/no-such-page">/no-such-page</a> gets the not-found page with a 404</li>
+      </ul>
+    </main>
+    <footer>A plain static site served by a QPQ web entry with <code>cleanUrls</code> and <code>notFoundPage</code>.</footer>
+  </body>
+</html>

@@ -49,6 +49,18 @@ afterEach(() => {
 });
 
 describe('executeNetworkRequest', () => {
+  it('follows redirects unless followRedirects is false', async () => {
+    fetchMock.mockResolvedValue(fakeResponse({ status: 301, headers: { location: '/moved' }, body: '' }));
+
+    await executeNetworkRequest(buildPayload());
+    const result = await executeNetworkRequest(buildPayload({ followRedirects: false, responseType: 'text' }));
+
+    expect(fetchMock.mock.calls[0][1].redirect).toBe('follow');
+    expect(fetchMock.mock.calls[1][1].redirect).toBe('manual');
+    expect(result.status).toBe(301);
+    expect(result.headers.location).toBe('/moved');
+  });
+
   it('issues a GET to the resolved url with params and returns the response fields', async () => {
     fetchMock.mockResolvedValue(fakeResponse({ headers: { 'content-type': 'application/json' }, body: { hello: 'world' } }));
 

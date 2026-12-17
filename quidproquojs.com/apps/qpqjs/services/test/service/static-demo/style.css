@@ -1,0 +1,9 @@
+body { margin: 0; font-family: system-ui, sans-serif; color: #1d2430; background: #f6f7f9; }
+header { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; padding: 1rem 2rem; background: #1d2430; }
+header a { color: #e8ecf2; text-decoration: none; }
+.brand { font-weight: 700; margin-right: auto; }
+nav { display: flex; gap: 1rem; }
+main { max-width: 44rem; margin: 2rem auto; padding: 0 1.5rem; line-height: 1.6; }
+a { color: #2457c5; }
+code { background: #e6e9ef; padding: 0 0.3em; border-radius: 3px; }
+footer { max-width: 44rem; margin: 3rem auto; padding: 0 1.5rem; font-size: 0.85rem; color: #5b6472; }

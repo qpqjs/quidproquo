@@ -104,7 +104,7 @@ const buildRequestInit = (payload: NetworkRequestActionPayload<any>, signal: Abo
   const headers: Record<string, string> = { ...(payload.headers || {}) };
   const body = resolveRequestBody(payload, headers);
 
-  return { method: payload.method, headers, body, signal };
+  return { method: payload.method, headers, body, signal, redirect: payload.followRedirects === false ? 'manual' : 'follow' };
 };
 
 const parseResponseData = async (payload: NetworkRequestActionPayload<any>, response: Response): Promise<any> => {
