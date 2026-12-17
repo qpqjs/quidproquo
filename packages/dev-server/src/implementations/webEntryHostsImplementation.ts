@@ -1,6 +1,7 @@
 import { Nullable } from '@qpqjs/core';
+import { resolveCleanUrlPath } from '@qpqjs/webserver';
 
-import express from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import fs from 'fs';
 import { Server } from 'http';
 import path from 'path';
@@ -10,15 +11,42 @@ import { closeHttpServerGracefully } from '../logic';
 import { DevServerPluginStop } from '../plugins/types/DevServerPluginStop';
 import { ResolvedDevServerConfig } from '../types';
 
-/** One listener serving a built web entry from `dir`: static files, then the SPA fallback to the entry's index. */
+/**
+ * Clean urls the same way the deployed CloudFront Function does: `/items` reads `items.html`, and `/items.html`
+ * with no query string redirects to `/items`.
+ */
+const rewriteCleanUrl = (req: Request, res: Response, next: NextFunction) => {
+  const queryStart = req.url.indexOf('?');
+  const query = queryStart === -1 ? '' : req.url.slice(queryStart);
+  const cleanUrlPath = resolveCleanUrlPath(req.path);
+
+  if (cleanUrlPath.redirect !== null && query === '') {
+    res.redirect(301, cleanUrlPath.redirect);
+    return;
+  }
+
+  req.url = `${cleanUrlPath.uri}${query}`;
+  next();
+};
+
+/**
+ * One listener serving a built web entry from `dir`: static files (by clean url when the entry asks), then the
+ * entry's not-found page with a 404, or without one the SPA fallback to the entry's index.
+ */
 export const startHost = (host: WebEntryHost, dir: string): Server => {
   const app = express();
+
+  if (host.webEntry.cleanUrls) {
+    app.use(rewriteCleanUrl);
+  }
 
   app.use(express.static(dir));
 
   // SPA fallback, the same as the site root: client-side routes resolve to the entry's index.
   app.get('*', (req, res) => {
-    if (req.accepts('html')) {
+    if (host.webEntry.notFoundPage) {
+      res.status(404).sendFile(path.join(dir, host.webEntry.notFoundPage));
+    } else if (req.accepts('html')) {
       res.sendFile(path.join(dir, host.webEntry.indexRoot));
     } else {
       res.status(404).send({ message: 'resource does not exist' });

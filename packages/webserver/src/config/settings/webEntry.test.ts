@@ -17,6 +17,8 @@ describe('defineWebEntry', () => {
       buildPath: undefined,
       ignoreCache: [],
       compressFiles: true,
+      cleanUrls: false,
+      notFoundPage: undefined,
       securityHeaders: undefined,
       cacheSettingsName: undefined,
     });
@@ -28,6 +30,8 @@ describe('defineWebEntry', () => {
       indexRoot: 'main.html',
       buildPath: './dist',
       compressFiles: false,
+      cleanUrls: true,
+      notFoundPage: '404.html',
       ignoreCache: ['/api'],
       storageDrive: { autoUpload: false, sourceStorageDrive: 'assets' },
     });
@@ -35,6 +39,8 @@ describe('defineWebEntry', () => {
     expect(setting.indexRoot).toBe('main.html');
     expect(setting.buildPath).toBe('./dist');
     expect(setting.compressFiles).toBe(false);
+    expect(setting.cleanUrls).toBe(true);
+    expect(setting.notFoundPage).toBe('404.html');
     expect(setting.ignoreCache).toEqual(['/api']);
     expect(setting.storageDrive).toEqual({ autoUpload: false, sourceStorageDrive: 'assets' });
   });

@@ -7,7 +7,7 @@ description: Host a static web app / SPA — its build output is served from a C
 
 Defines a **web entry**: a hosted static web app (a single-page app or any static site) served on a domain through a CDN. The build output is uploaded to a storage bucket and served through a CDN distribution, with an SPA fallback so client-side routes resolve to your app shell.
 
-- **On AWS:** deploys an S3 bucket (private, versioned, all public access blocked) as the origin and a CloudFront distribution in front of it (`WebQpqWebserverWebEntryConstruct` in `@qpqjs/deploy-aws`). CloudFront reads the bucket via Origin Access Control, redirects HTTP to HTTPS, optionally compresses responses, and serves the certificate for your domain (an ACM certificate looked up in `us-east-1`). A Route 53 A-record aliases your (sub)domain to the distribution. `404`/`403` responses are rewritten to `200` served from `/` — the **SPA fallback** that lets client-side routing handle deep links. When WAF protection is enabled for the app, the shared CloudFront web ACL is attached. If `autoUpload` is on, the build output is uploaded to the bucket on every deploy.
+- **On AWS:** deploys an S3 bucket (private, versioned, all public access blocked) as the origin and a CloudFront distribution in front of it (`WebQpqWebserverWebEntryConstruct` in `@qpqjs/deploy-aws`). CloudFront reads the bucket via Origin Access Control, redirects HTTP to HTTPS, optionally compresses responses, and serves the certificate for your domain (an ACM certificate looked up in `us-east-1`). A Route 53 A-record aliases your (sub)domain to the distribution. `404`/`403` responses are rewritten to `200` served from `/` — the **SPA fallback** that lets client-side routing handle deep links (or, with `notFoundPage`, the not-found page with a real `404`). With `cleanUrls`, a CloudFront Function maps `/items` to `items.html`. When WAF protection is enabled for the app, the shared CloudFront web ACL is attached. If `autoUpload` is on, the build output is uploaded to the bucket on every deploy.
 
 ```typescript
 import { defineWebEntry } from '@qpqjs/webserver';
@@ -48,6 +48,8 @@ The web entry's name and `uniqueKey`. This is the name you pass to [askWebEntryI
 | `cacheSettingsName` | `string` | – | Name of a [defineCache](./cache.md) policy to apply to the default behavior. When omitted, caching is disabled at the CDN (every request hits origin). |
 | `ignoreCache` | `string[]` | `[]` | Path patterns that bypass the cache — each becomes a CDN behavior with caching disabled. Use for files that must never be stale, e.g. `['index.html', 'remoteEntry.js', 'mf-manifest.json']`. |
 | `compressFiles` | `boolean` | `true` | Whether the CDN compresses responses (gzip/brotli). |
+| `cleanUrls` | `boolean` | `false` | Serve pages without `.html` in the address, for static sites: `/items` reads `items.html`, `/items/` reads `items/index.html`, and `/items.html` redirects to `/items` (301; a request with a query string is answered from the file instead). A path whose last part has a dot (`/app.js`) is left alone. On AWS this is a CloudFront Function on every behavior except SEO ones; the dev server does the same. |
+| `notFoundPage` | `string` | – | A page in the build (like `indexRoot`, e.g. `'404.html'`) sent with a `404` status for any address that has no file. Omit it to keep the SPA fallback. |
 | `securityHeaders` | `ResponseSecurityHeaders` | – | Security-related HTTP response headers (CSP, HSTS, frame options, etc.) attached via a CDN response-headers policy — see [ResponseSecurityHeaders](#responsesecurityheaders). |
 | `corsAllowedOrigins` | `string[]` | service's own domain | Browser origins allowed to cross-origin `fetch` this web entry's static assets. Omit to scope to this service's own domain (`https://<domain>` and `https://*.<domain>`); pass `['*']` to allow any origin (e.g. serving assets as a public CDN or cross-origin fonts). |
 | `deprecated` | `boolean` | `false` | Standard advanced-settings flag marking the entry as deprecated. |
@@ -133,6 +135,18 @@ const options: QPQConfigAdvancedWebEntrySettings = {
 export default [
   defineStorageDrive('views'),
   defineWebEntry('views', options),
+];
+```
+
+```typescript
+// A static site (one html file per page): clean addresses and a real 404
+export default [
+  defineWebEntry('site', {
+    buildPath: './site/dist',
+    domain: { onRootDomain: true },
+    cleanUrls: true,
+    notFoundPage: '404.html',
+  }),
 ];
 ```
 

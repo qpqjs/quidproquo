@@ -24,6 +24,7 @@ import { domainScopedId, lookupHostedZone, resolveDeployHostForRoot, resolveHost
 import { QpqConstructBlock, QpqConstructBlockProps } from '../../../base/QpqConstructBlock';
 import { lookupDomainCertificate } from '../../../basic/DomainCertificateLookup';
 import { QpqWebServerCacheConstruct } from '../cache/QpqWebServerCacheConstruct';
+import { buildCleanUrlsFunctionCode } from './utils/buildCleanUrlsFunctionCode';
 import { convertSecurityHeadersFromQpqSecurityHeaders } from './utils/securityHeaders';
 
 export type WebQpqWebserverWebEntryConstructProps = {
@@ -115,6 +116,20 @@ export class WebQpqWebserverWebEntryConstruct extends QpqConstructBlock {
       },
     });
 
+    // Clean urls: a viewer request function maps /items to items.html on every behaviour serving the bucket.
+    const functionAssociations: aws_cloudfront.FunctionAssociation[] = props.webEntryConfig.cleanUrls
+      ? [
+          {
+            eventType: aws_cloudfront.FunctionEventType.VIEWER_REQUEST,
+            function: new aws_cloudfront.Function(this, 'clean-urls', {
+              functionName: this.qpqResourceName(props.webEntryConfig.name, 'cu'),
+              runtime: aws_cloudfront.FunctionRuntime.JS_2_0,
+              code: aws_cloudfront.FunctionCode.fromInline(buildCleanUrlsFunctionCode()),
+            }),
+          },
+        ]
+      : [];
+
     // const distributionOrigin = new aws_cloudfront_origins.S3Origin(originBucket);
     const distributionOrigin = aws_cloudfront_origins.S3BucketOrigin.withOriginAccessControl(originBucket);
     const distribution = new aws_cloudfront.Distribution(this, 'MyDistribution', {
@@ -126,17 +141,19 @@ export class WebQpqWebserverWebEntryConstruct extends QpqConstructBlock {
         viewerProtocolPolicy: aws_cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         compress: props.webEntryConfig.compressFiles,
         responseHeadersPolicy: responseHeaderPolicy,
+        functionAssociations,
       },
 
       domainNames,
       certificate,
       defaultRootObject: props.webEntryConfig.indexRoot,
 
-      // redirect errors to root page and let spa sort it
+      // A missing file (S3 says 403 to OAC for a key it does not have) gets the not-found page with a 404, or
+      // without one the root page with a 200 so a single page app can route it.
       errorResponses: [404, 403].map((code) => ({
         httpStatus: code,
-        responseHttpStatus: 200,
-        responsePagePath: '/',
+        responseHttpStatus: props.webEntryConfig.notFoundPage ? 404 : 200,
+        responsePagePath: props.webEntryConfig.notFoundPage ? `/${props.webEntryConfig.notFoundPage}` : '/',
         ttl: cdk.Duration.seconds(0),
       })),
 
@@ -201,6 +218,7 @@ export class WebQpqWebserverWebEntryConstruct extends QpqConstructBlock {
         viewerProtocolPolicy: aws_cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         compress: props.webEntryConfig.compressFiles,
         responseHeadersPolicy: responseHeaderPolicy,
+        functionAssociations,
       });
     });
 
