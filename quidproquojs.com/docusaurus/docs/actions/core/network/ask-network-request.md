@@ -53,6 +53,7 @@ function* askNetworkRequest<TResult, TPayload = unknown>(
 | `headers` | `Record<string, string>` | – | Request headers. A `Content-Type` is set automatically for object, JSON, and URL-encoded bodies when you don't provide one. |
 | `body` | `T` | – | The request body. Objects/arrays are JSON-serialised; strings, `ArrayBuffer`, typed arrays, `Blob`, `FormData`, `URLSearchParams`, and `ReadableStream` are sent as-is. Ignored for `GET` and `HEAD`. |
 | `responseType` | `ResponseType` | `'json'` | How to interpret the response body: `'json'`, `'text'`, or `'binary'`. See [Returns](#returns). |
+| `followRedirects` | `boolean` | `true` | Follow a redirect to where it points. Set `false` to get the 3xx response itself, with its `location` header, for example to check a redirect is in place. In a browser a redirect not followed comes back with status `0` and no headers. |
 
 ## Returns
 

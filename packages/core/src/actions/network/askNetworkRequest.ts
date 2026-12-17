@@ -14,6 +14,7 @@ export type NetworkRequestActionPayload<T> = {
   params?: Record<string, string>;
   headers?: Record<string, string>;
   responseType: ResponseType;
+  followRedirects?: boolean;
 };
 
 export const askNetworkRequestBase = createActionRequester<HTTPNetworkResponse<unknown>>()({
@@ -32,6 +33,7 @@ export const askNetworkRequestBase = createActionRequester<HTTPNetworkResponse<u
     basePath: httpRequestOptions?.basePath,
     params: httpRequestOptions?.params,
     responseType: httpRequestOptions?.responseType || 'json',
+    followRedirects: httpRequestOptions?.followRedirects,
   }),
 });
 

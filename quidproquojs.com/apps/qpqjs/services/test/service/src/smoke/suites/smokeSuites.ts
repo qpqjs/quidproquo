@@ -17,6 +17,7 @@ import { scopedStorageDriveSmokeSuite } from './scopedStorageDrive/scopedStorage
 import { secretSmokeSuite } from './secret/secretSmokeSuite';
 import { securitySmokeSuite } from './security/securitySmokeSuite';
 import { signingKeySmokeSuite } from './signingKey/signingKeySmokeSuite';
+import { staticSiteSmokeSuite } from './staticSite/staticSiteSmokeSuite';
 import { storageDriveSmokeSuite } from './storageDrive/storageDriveSmokeSuite';
 import { storageDriveEventSmokeSuite } from './storageDriveEvent/storageDriveEventSmokeSuite';
 import { userDirectorySmokeSuite } from './userDirectory/userDirectorySmokeSuite';
@@ -55,4 +56,5 @@ export const smokeSuites: SmokeSuite[] = [
   busyQueueSmokeSuite,
   fileExtractTextSmokeSuite,
   userDirectorySmokeSuite,
+  staticSiteSmokeSuite,
 ];

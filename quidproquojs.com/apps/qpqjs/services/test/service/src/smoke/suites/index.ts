@@ -17,6 +17,7 @@ export * from './secret';
 export * from './security';
 export * from './signingKey';
 export * from './smokeSuites';
+export * from './staticSite';
 export * from './storageDrive';
 export * from './storageDriveEvent';
 export * from './userDirectory';

@@ -19,8 +19,15 @@ describe('askNetworkRequest', () => {
         basePath: undefined,
         params: undefined,
         responseType: 'json',
+        followRedirects: undefined,
       },
     });
+  });
+
+  it('passes followRedirects through', () => {
+    const { action } = captureRequester(askNetworkRequest('GET', 'https://api.test', { followRedirects: false }));
+
+    expect(action.payload.followRedirects).toBe(false);
   });
 
   it('defaults the responseType to json when no options are given', () => {
