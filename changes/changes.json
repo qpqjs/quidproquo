@@ -1,6 +1,33 @@
 {
   "releases": [
     {
+      "version": "0.15.1",
+      "date": "2026-12-17",
+      "changes": [
+        {
+          "id": "network-request-follow-redirects",
+          "title": "Network requests can return a redirect instead of following it",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/webserver", "@qpqjs/actionprocessor-js"],
+          "description": "`askNetworkRequest` takes a new option, `followRedirects`. It defaults to `true`, the old behaviour: a redirect is followed and the final response comes back. With `followRedirects: false` the 3xx response itself comes back, with its `location` header, which is how a caller checks that a redirect is in place. The request payload carries the new field, `followRedirects`, and it is undefined unless set."
+        },
+        {
+          "id": "security-dependency-upgrades",
+          "title": "Module federation and aws-cdk-lib upgraded to clear security advisories",
+          "impact": "none",
+          "packages": ["@qpqjs/actionprocessor-aws", "@qpqjs/deploy-rspack", "@qpqjs/deploy-aws"],
+          "description": "`@module-federation/enhanced` goes from 2.6.0 to 2.9.7 (in `@qpqjs/actionprocessor-aws` and `@qpqjs/deploy-rspack`) and `@module-federation/node` from 2.7.52 to 2.7.57 (in `@qpqjs/deploy-rspack`). This drops the old copies of `ws`, `undici` and `adm-zip` they brought in, which had published advisories. `@qpqjs/deploy-aws` now asks for `aws-cdk-lib` `^2.279.0`, whose bundled `minimatch` is fixed. Federated builds and the lambda loader work as before. Every other dependency was also moved to the newest release its current range allows (AWS SDK clients, rspack, typescript-eslint and others); `ai` and the `@ai-sdk/*` packages stay where they were for now."
+        },
+        {
+          "id": "web-entry-clean-urls-and-not-found-page",
+          "title": "Web entries can serve clean urls and a real not-found page",
+          "impact": "none",
+          "packages": ["@qpqjs/webserver", "@qpqjs/deploy-aws", "@qpqjs/dev-server"],
+          "description": "`defineWebEntry` takes two new options for static sites. `cleanUrls: true` serves pages without `.html` in the address: `/items` reads `items.html`, `/items/` reads `items/index.html`, and `/items.html` redirects (301) to `/items`. On AWS it is a CloudFront Function on the default and ignore-cache behaviors; the dev server does the same. `notFoundPage: '404.html'` answers any address with no file with that page and a `404`, in place of the single page app fallback (the root page with a `200`). Both are off by default, so existing web entries deploy exactly as before. The path rule is exported from `@qpqjs/webserver` as `resolveCleanUrlPath`."
+        }
+      ]
+    },
+    {
       "version": "0.15.0",
       "date": "2026-12-15",
       "changes": [
