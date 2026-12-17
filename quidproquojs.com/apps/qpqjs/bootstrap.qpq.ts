@@ -37,8 +37,10 @@ export default ({ region }: QpqAppDeployContext): QPQConfig => [
 
   defineApi('api'),
 
-  // CloudFront (us-east-1): the site root plus every web entry, on every root domain.
-  defineDomainCertificate('us-east-1', [{ subdomain: 'www' }, { subdomain: 'views' }, { subdomain: 'docs' }, { subdomain: 'storybook' }], {
+  // CloudFront (us-east-1): the site root plus every web entry, on every root domain. Two roots make this 10 names,
+  // ACM's default limit, so a new web entry has to take the place of one that is gone. static-demo is the test
+  // service's static site smoke demo.
+  defineDomainCertificate('us-east-1', [{ subdomain: 'www' }, { subdomain: 'views' }, { subdomain: 'docs' }, { subdomain: 'static-demo' }], {
     includeApex: true,
   }),
 
