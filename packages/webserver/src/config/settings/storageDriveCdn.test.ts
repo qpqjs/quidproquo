@@ -10,7 +10,6 @@ describe('defineStorageDriveCdn', () => {
       uniqueKey: 'files',
       storageDriveName: 'files',
       domain: { subDomainName: 'files', onRootDomain: true },
-      deprecated: false,
     });
   });
 });

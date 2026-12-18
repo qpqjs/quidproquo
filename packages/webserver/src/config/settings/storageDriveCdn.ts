@@ -1,4 +1,4 @@
-import { QPQConfigAdvancedSettings, QPQConfigSetting } from '@qpqjs/core';
+import { QPQConfigSetting } from '@qpqjs/core';
 
 import { QPQWebServerConfigSettingType } from '../QPQConfig';
 import { WebDomainOptions } from './webEntry';
@@ -7,13 +7,12 @@ import { WebDomainOptions } from './webEntry';
 export type QPQConfigAdvancedStorageDriveCdnSettings = {
   /** The host the drive's links are served on, as for a web entry. */
   domain: WebDomainOptions;
-} & QPQConfigAdvancedSettings;
+};
 
 /** A storage drive served through a private CDN that only answers signed links. See {@link defineStorageDriveCdn}. */
 export type StorageDriveCdnQPQWebServerConfigSetting = {
   storageDriveName: string;
   domain: WebDomainOptions;
-  deprecated: boolean;
 } & QPQConfigSetting;
 
 /**
@@ -31,5 +30,4 @@ export const defineStorageDriveCdn = (
 
   storageDriveName,
   domain: options.domain,
-  deprecated: options.deprecated ?? false,
 });
