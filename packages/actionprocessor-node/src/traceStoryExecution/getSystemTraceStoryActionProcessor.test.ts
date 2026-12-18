@@ -72,8 +72,14 @@ describe('getSystemTraceStoryActionProcessor', () => {
     expect(isErroredActionResult(result)).toBe(false);
     const trace = resolveActionResult<QpqExecutionTrace>(result);
     expect(trace.correlation).toBe('corr-proc-1');
-    expect(trace.steps.length).toBeGreaterThan(0);
-    expect(trace.steps.some((step) => step.locals.total?.preview === '150')).toBe(true);
+    // This has failed once in CI with no steps and has not been reproduced. The tracer's stats (breakpoints set, pauses,
+    // scripts instrumented) say whether the breakpoints never landed or never fired, so they go in the failure message.
+    const traceDiagnostics = JSON.stringify({ stats: trace.stats, stepCount: trace.steps.length, node: process.version });
+    expect(trace.steps.length, traceDiagnostics).toBeGreaterThan(0);
+    expect(
+      trace.steps.some((step) => step.locals.total?.preview === '150'),
+      traceDiagnostics,
+    ).toBe(true);
   });
 
   it('errors when the log has no runtime info', async () => {
