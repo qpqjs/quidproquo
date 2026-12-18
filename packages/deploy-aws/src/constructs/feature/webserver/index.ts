@@ -6,5 +6,6 @@ export * from './emailReceiving';
 export * from './emailSender';
 export * from './redirect';
 export * from './serviceFunction';
+export * from './storageDriveCdn';
 export * from './webEntry';
 export * from './websocket';

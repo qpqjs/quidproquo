@@ -367,13 +367,13 @@ export { resolveDeploymentFromConfig } from './resolveDeploymentFromConfig';
 export { withFeatureSuffix } from './withFeatureSuffix';
 
 /**
- * SSM parameter a private CDN web entry (`privateCDNForStorageDriveLinks`) writes in the web stack: the host it
+ * SSM parameter a storage drive's CDN (`defineStorageDriveCdn`) writes in the web stack: the host it
  * serves and the CloudFront key pair id its links are signed for, both only known once that stack has deployed.
  * The storage drive link processors read it at runtime.
  */
-export const getPrivateCDNStorageDriveLinksSsmParameterName = (webEntryName: string, qpqConfig: QPQConfig) =>
-  `/qpq/cdn-links/${getConfigRuntimeResourceNameFromConfig(webEntryName, qpqConfig)}`;
+export const getStorageDriveCdnLinksSsmParameterName = (storageDriveName: string, qpqConfig: QPQConfig) =>
+  `/qpq/cdn-links/${getConfigRuntimeResourceNameFromConfig(storageDriveName, qpqConfig)}`;
 
-/** KMS alias of the RSA key a private CDN web entry signs its links with. The private half never leaves KMS. */
-export const getPrivateCDNStorageDriveLinksKeyAlias = (webEntryName: string, qpqConfig: QPQConfig) =>
-  `alias/${getQpqRuntimeResourceNameFromConfig(webEntryName, qpqConfig, 'cdnkey')}`;
+/** KMS alias of the RSA key a storage drive's CDN signs its links with. The private half never leaves KMS. */
+export const getStorageDriveCdnKeyAlias = (storageDriveName: string, qpqConfig: QPQConfig) =>
+  `alias/${getQpqRuntimeResourceNameFromConfig(storageDriveName, qpqConfig, 'cdnkey')}`;

@@ -1,17 +1,17 @@
-import { defineAwsServiceAccountInfo, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
+import { defineAwsServiceAccountInfo, StorageDriveCdnLinkDoor } from '@qpqjs/config-aws';
 import { askFileGenerateTemporarySecureUrl, ErrorTypeEnum, FileActionType } from '@qpqjs/core';
 import { buildTestQpqConfig, invokeProcessor } from '@qpqjs/testing';
-import { defineWebEntry } from '@qpqjs/webserver';
+import { defineStorageDriveCdn } from '@qpqjs/webserver';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
+import { generateStorageDriveCdnLink } from '../../../logic/cloudFront/generateStorageDriveCdnLink';
 import { generatePresignedUrl } from '../../../logic/s3/generatePresignedUrl';
 import { getFileGenerateTemporarySecureUrlActionProcessor } from './getFileGenerateTemporarySecureUrlActionProcessor';
 
 vi.mock('./utils', () => ({ resolveStorageDriveBucketName: vi.fn(() => 'bucket-x') }));
 vi.mock('../../../logic/s3/generatePresignedUrl', () => ({ generatePresignedUrl: vi.fn() }));
-vi.mock('../../../logic/cloudFront/generatePrivateCDNStorageDriveLink', () => ({ generatePrivateCDNStorageDriveLink: vi.fn() }));
+vi.mock('../../../logic/cloudFront/generateStorageDriveCdnLink', () => ({ generateStorageDriveCdnLink: vi.fn() }));
 
 const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
@@ -63,19 +63,15 @@ describe('getProcessFileGenerateTemporarySecureUrl', () => {
   });
 });
 
-describe('getProcessFileGenerateTemporarySecureUrl behind a private CDN web entry', () => {
-  const webEntry = defineWebEntry('files', {
-    domain: { onRootDomain: true, subDomainName: 'files' },
-    storageDrive: { sourceStorageDrive: 'assets', autoUpload: false },
-    privateCDNForStorageDriveLinks: true,
-  });
+describe('getProcessFileGenerateTemporarySecureUrl behind a storage drive CDN', () => {
+  const cdn = defineStorageDriveCdn('assets', { domain: { onRootDomain: true, subDomainName: 'files' } });
 
   it('hands out a CDN download link instead of an S3 one', async () => {
-    vi.mocked(generatePrivateCDNStorageDriveLink).mockResolvedValue('https://cdn-signed');
+    vi.mocked(generateStorageDriveCdnLink).mockResolvedValue('https://cdn-signed');
     vi.mocked(generatePresignedUrl).mockClear();
     const processor = (
       await getFileGenerateTemporarySecureUrlActionProcessor(
-        buildTestQpqConfig([defineAwsServiceAccountInfo('123456789012', 'us-test-1'), webEntry]),
+        buildTestQpqConfig([defineAwsServiceAccountInfo('123456789012', 'us-test-1'), cdn]),
         null as any,
       )
     )[FileActionType.GenerateTemporarySecureUrl];
@@ -84,14 +80,9 @@ describe('getProcessFileGenerateTemporarySecureUrl behind a private CDN web entr
 
     expect(result).toBe('https://cdn-signed');
     expect(generatePresignedUrl).not.toHaveBeenCalled();
-    expect(generatePrivateCDNStorageDriveLink).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'files' }),
-      expect.anything(),
-      'us-test-1',
-      PrivateCDNStorageDriveLinkDoor.Download,
-      'a.txt',
-      1000,
-      { 'response-content-disposition': undefined, 'response-cache-control': 'no-store' },
-    );
+    expect(generateStorageDriveCdnLink).toHaveBeenCalledWith(cdn, expect.anything(), 'us-test-1', StorageDriveCdnLinkDoor.Download, 'a.txt', 1000, {
+      'response-content-disposition': undefined,
+      'response-cache-control': 'no-store',
+    });
   });
 });

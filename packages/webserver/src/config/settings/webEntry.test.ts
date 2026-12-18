@@ -21,7 +21,6 @@ describe('defineWebEntry', () => {
       notFoundPage: undefined,
       securityHeaders: undefined,
       cacheSettingsName: undefined,
-      privateCDNForStorageDriveLinks: false,
     });
   });
 
@@ -44,15 +43,5 @@ describe('defineWebEntry', () => {
     expect(setting.notFoundPage).toBe('404.html');
     expect(setting.ignoreCache).toEqual(['/api']);
     expect(setting.storageDrive).toEqual({ autoUpload: false, sourceStorageDrive: 'assets' });
-  });
-
-  it('turns on private CDN links for a storage drive when asked', () => {
-    const setting = defineWebEntry('files', {
-      domain,
-      storageDrive: { autoUpload: false, sourceStorageDrive: 'uploads' },
-      privateCDNForStorageDriveLinks: true,
-    });
-
-    expect(setting.privateCDNForStorageDriveLinks).toBe(true);
   });
 });

@@ -1,17 +1,17 @@
-import { defineAwsServiceAccountInfo, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
+import { defineAwsServiceAccountInfo, StorageDriveCdnLinkDoor } from '@qpqjs/config-aws';
 import { ErrorTypeEnum, FileActionType } from '@qpqjs/core';
 import { buildTestQpqConfig, invokeProcessor } from '@qpqjs/testing';
-import { defineWebEntry } from '@qpqjs/webserver';
+import { defineStorageDriveCdn } from '@qpqjs/webserver';
 
 import { describe, expect, it, vi } from 'vitest';
 
-import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
+import { generateStorageDriveCdnLink } from '../../../logic/cloudFront/generateStorageDriveCdnLink';
 import { generatePresignedUploadUrl } from '../../../logic/s3/generatePresignedUploadUrl';
 import { getFileGenerateTemporaryUploadSecureUrlActionProcessor } from './getFileGenerateTemporaryUploadSecureUrlActionProcessor';
 
 vi.mock('./utils', () => ({ resolveStorageDriveBucketName: vi.fn(() => 'bucket-x') }));
 vi.mock('../../../logic/s3/generatePresignedUploadUrl', () => ({ generatePresignedUploadUrl: vi.fn() }));
-vi.mock('../../../logic/cloudFront/generatePrivateCDNStorageDriveLink', () => ({ generatePrivateCDNStorageDriveLink: vi.fn() }));
+vi.mock('../../../logic/cloudFront/generateStorageDriveCdnLink', () => ({ generateStorageDriveCdnLink: vi.fn() }));
 
 const session = { correlation: 'corr-1' };
 
@@ -58,18 +58,14 @@ describe('getProcessFileGenerateTemporaryUploadSecureUrl', () => {
   });
 });
 
-describe('getProcessFileGenerateTemporaryUploadSecureUrl behind a private CDN web entry', () => {
+describe('getProcessFileGenerateTemporaryUploadSecureUrl behind a storage drive CDN', () => {
   it('hands out a CDN upload link instead of an S3 one', async () => {
-    const webEntry = defineWebEntry('files', {
-      domain: { onRootDomain: true, subDomainName: 'files' },
-      storageDrive: { sourceStorageDrive: 'assets', autoUpload: false },
-      privateCDNForStorageDriveLinks: true,
-    });
-    vi.mocked(generatePrivateCDNStorageDriveLink).mockResolvedValue('https://cdn-upload');
+    const cdn = defineStorageDriveCdn('assets', { domain: { onRootDomain: true, subDomainName: 'files' } });
+    vi.mocked(generateStorageDriveCdnLink).mockResolvedValue('https://cdn-upload');
     vi.mocked(generatePresignedUploadUrl).mockClear();
     const processor = (
       await getFileGenerateTemporaryUploadSecureUrlActionProcessor(
-        buildTestQpqConfig([defineAwsServiceAccountInfo('123456789012', 'us-test-1'), webEntry]),
+        buildTestQpqConfig([defineAwsServiceAccountInfo('123456789012', 'us-test-1'), cdn]),
         null as any,
       )
     )[FileActionType.GenerateTemporaryUploadSecureUrl];
@@ -78,13 +74,6 @@ describe('getProcessFileGenerateTemporaryUploadSecureUrl behind a private CDN we
 
     expect(result).toBe('https://cdn-upload');
     expect(generatePresignedUploadUrl).not.toHaveBeenCalled();
-    expect(generatePrivateCDNStorageDriveLink).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'files' }),
-      expect.anything(),
-      'us-test-1',
-      PrivateCDNStorageDriveLinkDoor.Upload,
-      'a.txt',
-      1000,
-    );
+    expect(generateStorageDriveCdnLink).toHaveBeenCalledWith(cdn, expect.anything(), 'us-test-1', StorageDriveCdnLinkDoor.Upload, 'a.txt', 1000);
   });
 });

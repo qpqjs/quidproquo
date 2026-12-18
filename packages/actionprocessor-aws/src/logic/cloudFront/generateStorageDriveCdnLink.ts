@@ -1,12 +1,12 @@
-import { awsNamingUtils, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
+import { awsNamingUtils, StorageDriveCdnLinkDoor } from '@qpqjs/config-aws';
 import { QPQConfig } from '@qpqjs/core';
-import { WebEntryQPQWebServerConfigSetting } from '@qpqjs/webserver';
+import { StorageDriveCdnQPQWebServerConfigSetting } from '@qpqjs/webserver';
 
 import { getParameter } from '../parametersManager/getParameter';
 import { generateCloudFrontSignedUrl } from './generateCloudFrontSignedUrl';
 
-/** What a private CDN web entry's web stack publishes for its links: the host to point at and the key pair to name. */
-type PrivateCDNStorageDriveLinksParameter = {
+/** What a storage drive CDN's web stack publishes for its links: the host to point at and the key pair to name. */
+type StorageDriveCdnLinksParameter = {
   domain: string;
   keyPairId: string;
 };
@@ -15,21 +15,21 @@ type PrivateCDNStorageDriveLinksParameter = {
 const encodeObjectKeyPath = (objectKey: string): string => objectKey.split('/').map(encodeURIComponent).join('/');
 
 /**
- * A signed link to one object of a storage drive through the drive's private CDN web entry: `/download/<key>` to read
+ * A signed link to one object of a storage drive through the drive's CDN (`defineStorageDriveCdn`): `/download/<key>` to read
  * it or `/upload/<key>` to write it. S3 response overrides (`response-content-disposition` and the like) go on the
  * query string, under the signature.
  */
-export const generatePrivateCDNStorageDriveLink = async (
-  webEntry: WebEntryQPQWebServerConfigSetting,
+export const generateStorageDriveCdnLink = async (
+  storageDriveCdn: StorageDriveCdnQPQWebServerConfigSetting,
   qpqConfig: QPQConfig,
   region: string,
-  door: PrivateCDNStorageDriveLinkDoor,
+  door: StorageDriveCdnLinkDoor,
   objectKey: string,
   expirationMs: number,
   query: Record<string, string | undefined> = {},
 ): Promise<string> => {
-  const parameter = await getParameter(awsNamingUtils.getPrivateCDNStorageDriveLinksSsmParameterName(webEntry.name, qpqConfig), region);
-  const { domain, keyPairId } = JSON.parse(parameter) as PrivateCDNStorageDriveLinksParameter;
+  const parameter = await getParameter(awsNamingUtils.getStorageDriveCdnLinksSsmParameterName(storageDriveCdn.storageDriveName, qpqConfig), region);
+  const { domain, keyPairId } = JSON.parse(parameter) as StorageDriveCdnLinksParameter;
 
   const queryString = Object.entries(query)
     .filter((entry): entry is [string, string] => entry[1] !== undefined)
@@ -40,7 +40,7 @@ export const generatePrivateCDNStorageDriveLink = async (
   return generateCloudFrontSignedUrl(
     url,
     keyPairId,
-    awsNamingUtils.getPrivateCDNStorageDriveLinksKeyAlias(webEntry.name, qpqConfig),
+    awsNamingUtils.getStorageDriveCdnKeyAlias(storageDriveCdn.storageDriveName, qpqConfig),
     region,
     expirationMs,
   );

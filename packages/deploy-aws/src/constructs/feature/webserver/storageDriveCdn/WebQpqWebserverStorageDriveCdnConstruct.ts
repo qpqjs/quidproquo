@@ -1,6 +1,6 @@
 import { awsNamingUtils, qpqConfigAwsUtils } from '@qpqjs/config-aws';
 import { qpqCoreUtils } from '@qpqjs/core';
-import { DomainTarget, qpqWebServerUtils, WebEntryQPQWebServerConfigSetting } from '@qpqjs/webserver';
+import { DomainTarget, qpqWebServerUtils, StorageDriveCdnQPQWebServerConfigSetting } from '@qpqjs/webserver';
 
 import { aws_cloudfront, aws_cloudfront_origins, aws_iam, aws_kms, aws_lambda, aws_route53, aws_route53_targets, aws_s3, aws_ssm } from 'aws-cdk-lib';
 import * as cdk from 'aws-cdk-lib';
@@ -11,13 +11,13 @@ import * as qpqDeployAwsUtils from '../../../../utils';
 import { domainScopedId, lookupHostedZone, resolveDeployHostForRoot, resolveHostedZoneForHost } from '../../../../utils/domain';
 import { QpqConstructBlock, QpqConstructBlockProps } from '../../../base/QpqConstructBlock';
 import { lookupDomainCertificate } from '../../../basic/DomainCertificateLookup';
-import { buildPrivateCDNPathFunctionCode } from './utils/buildPrivateCDNPathFunctionCode';
+import { convertSecurityHeadersFromQpqSecurityHeaders } from '../webEntry/utils/securityHeaders';
 import { buildPublicKeyPemHandlerCode } from './utils/buildPublicKeyPemHandlerCode';
-import { convertSecurityHeadersFromQpqSecurityHeaders } from './utils/securityHeaders';
+import { buildStorageDriveCdnPathFunctionCode } from './utils/buildStorageDriveCdnPathFunctionCode';
 
-/** Props for {@link WebQpqWebserverPrivateCDNWebEntryConstruct}. */
-export type WebQpqWebserverPrivateCDNWebEntryConstructProps = {
-  webEntryConfig: WebEntryQPQWebServerConfigSetting;
+/** Props for {@link WebQpqWebserverStorageDriveCdnConstruct}. */
+export type WebQpqWebserverStorageDriveCdnConstructProps = {
+  storageDriveCdnConfig: StorageDriveCdnQPQWebServerConfigSetting;
 } & QpqConstructBlockProps;
 
 /**
@@ -27,39 +27,35 @@ export type WebQpqWebserverPrivateCDNWebEntryConstructProps = {
 const FORWARDED_QUERY_STRINGS = ['response-content-disposition', 'response-cache-control', 'response-content-type'];
 
 /**
- * A web entry with `privateCDNForStorageDriveLinks`: a CloudFront distribution in front of an existing storage drive
+ * A storage drive's CDN (`defineStorageDriveCdn`): a CloudFront distribution in front of the drive's bucket
  * that serves nothing without a valid signed link. Files are read through `/download/<key>` and written through
  * `/upload/<key>`; a viewer request function strips the first segment so S3 always sees the real key, and refuses
  * any other path or a method the door does not allow.
  *
- * Links are signed with a per-entry KMS RSA key (SHA-256), so the private key never leaves KMS. CloudFormation cannot
+ * Links are signed with a per-drive KMS RSA key (SHA-256), so the private key never leaves KMS. CloudFormation cannot
  * hand out a KMS key's public half, so one custom resource reads it for the CloudFront public key. That resource only
  * reads, and does nothing on delete, so it can never hold a stack teardown up.
  */
-export class WebQpqWebserverPrivateCDNWebEntryConstruct extends QpqConstructBlock {
-  constructor(scope: Construct, id: string, props: WebQpqWebserverPrivateCDNWebEntryConstructProps) {
+export class WebQpqWebserverStorageDriveCdnConstruct extends QpqConstructBlock {
+  constructor(scope: Construct, id: string, props: WebQpqWebserverStorageDriveCdnConstructProps) {
     super(scope, id, props);
 
-    const webEntry = props.webEntryConfig;
-    const problem = qpqWebServerUtils.getPrivateCDNWebEntryProblem(webEntry);
-    if (problem) {
-      throw new Error(problem);
+    const cdn = props.storageDriveCdnConfig;
+    const driveName = cdn.storageDriveName;
+    const driveConfig = qpqCoreUtils.getStorageDriveByName(driveName, props.qpqConfig);
+    if (!driveConfig) {
+      throw new Error(`defineStorageDriveCdn names drive [${driveName}], which this service does not define`);
+    }
+    if (driveConfig.cryptoKeyName) {
+      throw new Error(`Drive [${driveName}] has a CDN, but is encrypted with a crypto key, which is not supported yet`);
     }
 
-    const sourceStorageDrive = webEntry.storageDrive.sourceStorageDrive!;
-    const driveConfig = qpqCoreUtils.getStorageDriveByName(sourceStorageDrive, props.qpqConfig);
-    if (driveConfig?.cryptoKeyName) {
-      throw new Error(
-        `Web entry [${webEntry.name}] has privateCDNForStorageDriveLinks, but drive [${sourceStorageDrive}] is encrypted with a crypto key, which is not supported yet`,
-      );
-    }
-
-    // The drive's bucket grants CloudFront read and write (see allowCloudFrontWrite on the drive), so the bucket is only looked up here.
-    const originBucket = aws_s3.Bucket.fromBucketName(this, 'src-bucket-lookup', this.resourceName(sourceStorageDrive));
+    // The drive's bucket grants CloudFront read and write (see allowCloudFrontWrite on the drive's construct), so the bucket is only looked up here.
+    const originBucket = aws_s3.Bucket.fromBucketName(this, 'src-bucket-lookup', this.resourceName(driveName));
 
     const signingKey = new aws_kms.Key(this, 'signing-key', {
-      alias: awsNamingUtils.getPrivateCDNStorageDriveLinksKeyAlias(webEntry.name, props.qpqConfig),
-      description: `Signs the links of web entry ${webEntry.name}`,
+      alias: awsNamingUtils.getStorageDriveCdnKeyAlias(driveName, props.qpqConfig),
+      description: `Signs the links of drive ${driveName}`,
       keySpec: aws_kms.KeySpec.RSA_2048,
       keyUsage: aws_kms.KeyUsage.SIGN_VERIFY,
       enableKeyRotation: false,
@@ -87,35 +83,35 @@ export class WebQpqWebserverPrivateCDNWebEntryConstruct extends QpqConstructBloc
 
     const publicKey = new aws_cloudfront.PublicKey(this, 'public-key', {
       encodedKey: publicKeyPem.getAttString('PublicKeyPem'),
-      comment: `Checks the links of web entry ${webEntry.name}`,
+      comment: `Checks the links of drive ${driveName}`,
     });
 
     const keyGroup = new aws_cloudfront.KeyGroup(this, 'key-group', {
       items: [publicKey],
-      comment: `Signers for web entry ${webEntry.name}`,
+      comment: `Signers for drive ${driveName}`,
     });
 
     const target: DomainTarget = {
-      subdomain: webEntry.domain.subDomainName,
-      service: webEntry.domain.onRootDomain ? undefined : qpqCoreUtils.getApplicationModuleName(props.qpqConfig),
+      subdomain: cdn.domain.subDomainName,
+      service: cdn.domain.onRootDomain ? undefined : qpqCoreUtils.getApplicationModuleName(props.qpqConfig),
     };
     const rootDomains = qpqWebServerUtils.getRootDomains(props.qpqConfig);
     const domainNames = rootDomains.map((rootDomain) => resolveDeployHostForRoot(props.qpqConfig, rootDomain, target));
     const primaryDomainName = domainNames[0];
     if (!primaryDomainName) {
-      throw new Error(`Web entry [${webEntry.name}] resolved to no host`);
+      throw new Error(`CDN for drive [${driveName}] resolved to no host`);
     }
 
-    const certificate = lookupDomainCertificate(this, 'us-east-1', props.qpqConfig, webEntry.name);
+    const certificate = lookupDomainCertificate(this, 'us-east-1', props.qpqConfig, driveName);
 
     // CORS answers come from the bucket's own CORS rules, so this policy only adds the security headers.
     const responseHeadersPolicy = new aws_cloudfront.ResponseHeadersPolicy(this, 'dist-rhp', {
-      responseHeadersPolicyName: this.resourceName(webEntry.name),
-      securityHeadersBehavior: convertSecurityHeadersFromQpqSecurityHeaders(props.qpqConfig, webEntry.securityHeaders),
+      responseHeadersPolicyName: this.resourceName(driveName),
+      securityHeadersBehavior: convertSecurityHeadersFromQpqSecurityHeaders(props.qpqConfig),
     });
 
     const originRequestPolicy = new aws_cloudfront.OriginRequestPolicy(this, 'dist-orp', {
-      originRequestPolicyName: this.resourceName(webEntry.name),
+      originRequestPolicyName: this.resourceName(driveName),
       queryStringBehavior: aws_cloudfront.OriginRequestQueryStringBehavior.allowList(...FORWARDED_QUERY_STRINGS),
       headerBehavior: aws_cloudfront.OriginRequestHeaderBehavior.allowList(
         'Origin',
@@ -128,9 +124,9 @@ export class WebQpqWebserverPrivateCDNWebEntryConstruct extends QpqConstructBloc
     });
 
     const pathFunction = new aws_cloudfront.Function(this, 'path', {
-      functionName: this.qpqResourceName(webEntry.name, 'cdnp'),
+      functionName: this.qpqResourceName(driveName, 'cdnp'),
       runtime: aws_cloudfront.FunctionRuntime.JS_2_0,
-      code: aws_cloudfront.FunctionCode.fromInline(buildPrivateCDNPathFunctionCode()),
+      code: aws_cloudfront.FunctionCode.fromInline(buildStorageDriveCdnPathFunctionCode()),
     });
 
     const distribution = new aws_cloudfront.Distribution(this, 'distribution', {
@@ -163,7 +159,7 @@ export class WebQpqWebserverPrivateCDNWebEntryConstruct extends QpqConstructBloc
       });
     });
 
-    const linksParameterName = awsNamingUtils.getPrivateCDNStorageDriveLinksSsmParameterName(webEntry.name, props.qpqConfig);
+    const linksParameterName = awsNamingUtils.getStorageDriveCdnLinksSsmParameterName(driveName, props.qpqConfig);
     new aws_ssm.StringParameter(this, 'links-parameter', {
       parameterName: linksParameterName,
       stringValue: cdk.Stack.of(this).toJsonString({ domain: primaryDomainName, keyPairId: publicKey.publicKeyId }),

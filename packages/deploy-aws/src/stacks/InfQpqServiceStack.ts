@@ -78,7 +78,7 @@ export class InfQpqServiceStack extends QpqServiceStack {
             requireDomainResolver(props.qpqConfig),
           ),
           allowCloudFrontRead: qpqWebServerUtils.isStorageDriveWebEntryOrigin(props.qpqConfig, setting.storageDrive),
-          allowCloudFrontWrite: !!qpqWebServerUtils.getPrivateCDNWebEntryForStorageDrive(props.qpqConfig, setting.storageDrive),
+          allowCloudFrontWrite: !!qpqWebServerUtils.getStorageDriveCdnByName(props.qpqConfig, setting.storageDrive),
           serviceRole: webserverRole,
           cryptoKey: setting.cryptoKeyName
             ? resolveCryptoKeyForResource(this, `${setting.uniqueKey}-crypto-key`, props.qpqConfig, setting.cryptoKeyName, ownedCryptoKeys)

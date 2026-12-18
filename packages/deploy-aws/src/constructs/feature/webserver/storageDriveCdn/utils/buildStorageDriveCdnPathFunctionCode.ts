@@ -1,14 +1,14 @@
-import { PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
+import { StorageDriveCdnLinkDoor } from '@qpqjs/config-aws';
 
 /**
- * The source of the CloudFront Function (cloudfront-js-2.0, viewer request) on a private CDN web entry. A request
+ * The source of the CloudFront Function (cloudfront-js-2.0, viewer request) on a storage drive CDN. A request
  * must come through one of the two doors: `/download/<key>` takes GET and HEAD, `/upload/<key>` takes PUT, and both
  * take the OPTIONS of a CORS preflight. The door is stripped so the bucket sees the real key. Anything else is
  * refused with a 403 before it reaches the bucket. CloudFront has already checked the link's signature by then.
  */
-export const buildPrivateCDNPathFunctionCode = (): string => `var DOORS = {
-  '/${PrivateCDNStorageDriveLinkDoor.Download}/': ['GET', 'HEAD', 'OPTIONS'],
-  '/${PrivateCDNStorageDriveLinkDoor.Upload}/': ['PUT', 'OPTIONS'],
+export const buildStorageDriveCdnPathFunctionCode = (): string => `var DOORS = {
+  '/${StorageDriveCdnLinkDoor.Download}/': ['GET', 'HEAD', 'OPTIONS'],
+  '/${StorageDriveCdnLinkDoor.Upload}/': ['PUT', 'OPTIONS'],
 };
 
 function handler(event) {

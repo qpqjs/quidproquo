@@ -12,7 +12,7 @@ export function* askRunPrivateCdnLinksRoundTripTest(): AskResponse<void> {
   yield* askSmokeAssert(storedContents === contents, `the drive holds [${storedContents}], expected [${contents}]`);
 
   const downloadUrl = yield* askFileGenerateTemporarySecureUrl(PRIVATE_CDN_LINKS_DRIVE, filepath, 60_000);
-  yield* askSmokeAssert(downloadUrl.includes('/download/'), `the download link does not go through the private web entry: ${downloadUrl}`);
+  yield* askSmokeAssert(downloadUrl.includes('/download/'), `the download link does not go through the private CDN: ${downloadUrl}`);
 
   const response = yield* askNetworkRequest<string, undefined>('GET', downloadUrl, { responseType: 'text' });
   yield* askSmokeAssert(response.status === 200, `the download through the CDN returned [${response.status}]: ${response.data}`);

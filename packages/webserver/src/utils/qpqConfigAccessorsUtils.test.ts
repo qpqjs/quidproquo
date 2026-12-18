@@ -13,6 +13,7 @@ import { defineFileUploadSettings } from '../config/settings/fileUploadSettings'
 import { defineRoute } from '../config/settings/route';
 import { defineSeo } from '../config/settings/seo';
 import { defineServiceFunction } from '../config/settings/serviceFunction';
+import { defineStorageDriveCdn } from '../config/settings/storageDriveCdn';
 import { defineSubdomainRedirect } from '../config/settings/subdomainRedirect';
 import { defineWebEntry, WebDomainOptions } from '../config/settings/webEntry';
 import { defineWebsocket } from '../config/settings/websocket';
@@ -28,8 +29,6 @@ import {
   getDomainProxyConfigs,
   getFileUploadSettings,
   getOwnedServiceFunctions,
-  getPrivateCDNWebEntryForStorageDrive,
-  getPrivateCDNWebEntryProblem,
   getSubdomainRedirects,
   getWebEntry,
   getWebEntryConfigs,
@@ -83,6 +82,11 @@ describe('isStorageDriveWebEntryOrigin', () => {
     const config = buildTestQpqConfig([
       defineWebEntry('site', { domain: webDomain, storageDrive: { sourceStorageDrive: 'uploads', autoUpload: false } }),
     ]);
+    expect(isStorageDriveWebEntryOrigin(config, 'uploads')).toBe(true);
+  });
+
+  it('is true when the drive is served through a CDN', () => {
+    const config = buildTestQpqConfig([defineStorageDriveCdn('uploads', { domain: { subDomainName: 'files', onRootDomain: true } })]);
     expect(isStorageDriveWebEntryOrigin(config, 'uploads')).toBe(true);
   });
 
@@ -170,70 +174,5 @@ describe('list and ownership selectors', () => {
   it('returns owned resources for the deploying module', () => {
     expect(getOwnedServiceFunctions(config)).toHaveLength(1);
     expect(getAllOwnedCertificateConfigs(config)).toHaveLength(1);
-  });
-});
-
-describe('getPrivateCDNWebEntryForStorageDrive', () => {
-  const privateEntry = (name: string, drive: string) =>
-    defineWebEntry(name, {
-      domain: webDomain,
-      storageDrive: { sourceStorageDrive: drive, autoUpload: false },
-      privateCDNForStorageDriveLinks: true,
-    });
-
-  it('finds the private entry fronting the drive', () => {
-    const config = buildTestQpqConfig([
-      defineWebEntry('site', { domain: webDomain, storageDrive: { sourceStorageDrive: 'uploads', autoUpload: false } }),
-      privateEntry('files', 'uploads'),
-    ]);
-
-    expect(getPrivateCDNWebEntryForStorageDrive(config, 'uploads')?.name).toBe('files');
-  });
-
-  it('is undefined when only a public entry fronts the drive', () => {
-    const config = buildTestQpqConfig([
-      defineWebEntry('site', { domain: webDomain, storageDrive: { sourceStorageDrive: 'uploads', autoUpload: false } }),
-    ]);
-
-    expect(getPrivateCDNWebEntryForStorageDrive(config, 'uploads')).toBeUndefined();
-  });
-
-  it('refuses two private entries for one drive', () => {
-    const config = buildTestQpqConfig([privateEntry('a', 'uploads'), privateEntry('b', 'uploads')]);
-
-    expect(() => getPrivateCDNWebEntryForStorageDrive(config, 'uploads')).toThrow(/more than one/);
-  });
-});
-
-describe('getPrivateCDNWebEntryProblem', () => {
-  it('accepts a private entry that only fronts a drive', () => {
-    const webEntry = defineWebEntry('files', {
-      domain: webDomain,
-      storageDrive: { sourceStorageDrive: 'uploads', autoUpload: false },
-      privateCDNForStorageDriveLinks: true,
-    });
-
-    expect(getPrivateCDNWebEntryProblem(webEntry)).toBeNull();
-  });
-
-  it('needs a source drive', () => {
-    const webEntry = defineWebEntry('files', { domain: webDomain, storageDrive: { autoUpload: false }, privateCDNForStorageDriveLinks: true });
-
-    expect(getPrivateCDNWebEntryProblem(webEntry)).toMatch(/sourceStorageDrive/);
-  });
-
-  it('refuses publishing options', () => {
-    const webEntry = defineWebEntry('files', {
-      domain: webDomain,
-      buildPath: './dist',
-      storageDrive: { sourceStorageDrive: 'uploads', autoUpload: true },
-      privateCDNForStorageDriveLinks: true,
-    });
-
-    expect(getPrivateCDNWebEntryProblem(webEntry)).toMatch(/cannot be combined/);
-  });
-
-  it('ignores entries without the option', () => {
-    expect(getPrivateCDNWebEntryProblem(defineWebEntry('site', { domain: webDomain }))).toBeNull();
   });
 });

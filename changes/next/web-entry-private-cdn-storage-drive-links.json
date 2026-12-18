@@ -1,7 +1,0 @@
-{
-  "id": "web-entry-private-cdn-storage-drive-links",
-  "title": "Web entries can hand out signed CDN links to a storage drive",
-  "impact": "none",
-  "packages": ["@qpqjs/webserver", "@qpqjs/config-aws", "@qpqjs/deploy-aws", "@qpqjs/actionprocessor-aws"],
-  "description": "`defineWebEntry` takes `privateCDNForStorageDriveLinks: true` (default false) for an entry with `storageDrive.sourceStorageDrive`. The entry becomes a private CloudFront distribution that serves nothing without a valid signed link: files are read through `/download/<key>` and written through `/upload/<key>` (the door is stripped, so any key works). `askFileGenerateTemporarySecureUrl` and `askFileGenerateTemporaryUploadSecureUrl` on that drive then return links to the entry instead of to the bucket, so callers do not change and the browser only ever talks to the app's own host. Links are signed with a per-entry KMS RSA key using SHA-256, so the private key never leaves KMS. An upload link does not fix the content type or disposition the way an S3 link does; the upload sends them as headers, so check a stored file before trusting it. The option needs a drive with no crypto key, and cannot be combined with `autoUpload`, `buildPath` or `syncServiceViews`. Each entry needs its host on the app's CloudFront certificate."
-}
