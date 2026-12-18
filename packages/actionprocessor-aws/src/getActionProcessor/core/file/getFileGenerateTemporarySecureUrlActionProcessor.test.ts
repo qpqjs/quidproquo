@@ -1,7 +1,7 @@
-import { defineAwsServiceAccountInfo } from '@qpqjs/config-aws';
+import { defineAwsServiceAccountInfo, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
 import { askFileGenerateTemporarySecureUrl, ErrorTypeEnum, FileActionType } from '@qpqjs/core';
 import { buildTestQpqConfig, invokeProcessor } from '@qpqjs/testing';
-import { defineWebEntry, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/webserver';
+import { defineWebEntry } from '@qpqjs/webserver';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

@@ -1,4 +1,4 @@
-import { PrivateCDNStorageDriveLinkDoor } from '@qpqjs/webserver';
+import { PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
 
 /**
  * The source of the CloudFront Function (cloudfront-js-2.0, viewer request) on a private CDN web entry. A request

@@ -1,4 +1,4 @@
-import { qpqConfigAwsUtils } from '@qpqjs/config-aws';
+import { PrivateCDNStorageDriveLinkDoor, qpqConfigAwsUtils } from '@qpqjs/config-aws';
 import {
   actionResult,
   actionResultError,
@@ -10,7 +10,7 @@ import {
   QPQConfig,
   transientErrorMap,
 } from '@qpqjs/core';
-import { PrivateCDNStorageDriveLinkDoor, qpqWebServerUtils } from '@qpqjs/webserver';
+import { qpqWebServerUtils } from '@qpqjs/webserver';
 
 import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
 import { generatePresignedUploadUrl } from '../../../logic/s3/generatePresignedUploadUrl';

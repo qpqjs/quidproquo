@@ -1,5 +1,6 @@
+import { PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
 import { buildTestQpqConfig } from '@qpqjs/testing';
-import { defineWebEntry, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/webserver';
+import { defineWebEntry } from '@qpqjs/webserver';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
