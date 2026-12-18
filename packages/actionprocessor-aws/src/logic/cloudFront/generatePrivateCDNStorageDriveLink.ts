@@ -1,6 +1,6 @@
-import { awsNamingUtils } from '@qpqjs/config-aws';
+import { awsNamingUtils, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/config-aws';
 import { QPQConfig } from '@qpqjs/core';
-import { PrivateCDNStorageDriveLinkDoor, WebEntryQPQWebServerConfigSetting } from '@qpqjs/webserver';
+import { WebEntryQPQWebServerConfigSetting } from '@qpqjs/webserver';
 
 import { getParameter } from '../parametersManager/getParameter';
 import { generateCloudFrontSignedUrl } from './generateCloudFrontSignedUrl';
