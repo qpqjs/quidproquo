@@ -36,7 +36,9 @@ describe('fileStorageImplementation secure upload', () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     storagePath = await fs.mkdtemp(path.join(os.tmpdir(), 'qpq-file-storage-'));
     port = await freePort();
+    // runtimePath must be set: the server joins it onto the storage path when it starts listening, outside any test.
     const devServerConfig = {
+      runtimePath: '',
       fileStorageConfig: { storagePath, secureUrlPort: port, secureUrlPublicPort: port, secureUrlHost: 'localhost', secureUrlSecret: SECRET },
     } as any;
     stop = await fileStorageImplementation(devServerConfig);
