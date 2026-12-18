@@ -11,7 +11,9 @@ import {
   QPQConfig,
   transientErrorMap,
 } from '@qpqjs/core';
+import { PrivateCDNStorageDriveLinkDoor, qpqWebServerUtils } from '@qpqjs/webserver';
 
+import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
 import { generatePresignedUrl } from '../../../logic/s3/generatePresignedUrl';
 import { resolveStorageDriveBucketName } from './utils';
 
@@ -28,15 +30,33 @@ const getProcessFileGenerateTemporarySecureUrl = (qpqConfig: QPQConfig): Process
     }
 
     try {
-      const s3BucketName = resolveStorageDriveBucketName(drive, qpqConfig);
-      const url = await generatePresignedUrl(
-        s3BucketName,
-        composeStorageDriveFilePathOrThrow(qpqConfig, drive, scope, filepath),
-        qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig),
-        expirationMs,
-        downloadFilename ? buildFileDownloadContentDisposition(downloadFilename) : undefined,
-        cacheControl,
-      );
+      const objectKey = composeStorageDriveFilePathOrThrow(qpqConfig, drive, scope, filepath);
+      const region = qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig);
+      const contentDisposition = downloadFilename ? buildFileDownloadContentDisposition(downloadFilename) : undefined;
+
+      // A drive behind a private CDN web entry hands out links to that entry, never to its bucket.
+      const privateCDNWebEntry = qpqWebServerUtils.getPrivateCDNWebEntryForStorageDrive(qpqConfig, drive);
+      const url = privateCDNWebEntry
+        ? await generatePrivateCDNStorageDriveLink(
+            privateCDNWebEntry,
+            qpqConfig,
+            region,
+            PrivateCDNStorageDriveLinkDoor.Download,
+            objectKey,
+            expirationMs,
+            {
+              'response-content-disposition': contentDisposition,
+              'response-cache-control': cacheControl,
+            },
+          )
+        : await generatePresignedUrl(
+            resolveStorageDriveBucketName(drive, qpqConfig),
+            objectKey,
+            region,
+            expirationMs,
+            contentDisposition,
+            cacheControl,
+          );
 
       return actionResult(url);
     } catch (error: unknown) {

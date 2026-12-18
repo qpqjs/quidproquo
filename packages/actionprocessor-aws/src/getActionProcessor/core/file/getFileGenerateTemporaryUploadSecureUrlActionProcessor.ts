@@ -10,7 +10,9 @@ import {
   QPQConfig,
   transientErrorMap,
 } from '@qpqjs/core';
+import { PrivateCDNStorageDriveLinkDoor, qpqWebServerUtils } from '@qpqjs/webserver';
 
+import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
 import { generatePresignedUploadUrl } from '../../../logic/s3/generatePresignedUploadUrl';
 import { resolveStorageDriveBucketName } from './utils';
 
@@ -27,16 +29,30 @@ const getProcessFileGenerateTemporaryUploadSecureUrl = (qpqConfig: QPQConfig): P
     }
 
     try {
-      const s3BucketName = resolveStorageDriveBucketName(drive, qpqConfig);
-      const url = await generatePresignedUploadUrl(
-        s3BucketName,
-        composeStorageDriveFilePathOrThrow(qpqConfig, drive, scope, filepath),
-        qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig),
-        expirationMs,
-        session.correlation,
-        contentType,
-        contentDisposition,
-      );
+      const objectKey = composeStorageDriveFilePathOrThrow(qpqConfig, drive, scope, filepath);
+      const region = qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig);
+
+      // A drive behind a private CDN web entry takes uploads through that entry. Its link cannot fix the content
+      // type or disposition the way an S3 link does: the upload sends them as headers, unchecked.
+      const privateCDNWebEntry = qpqWebServerUtils.getPrivateCDNWebEntryForStorageDrive(qpqConfig, drive);
+      const url = privateCDNWebEntry
+        ? await generatePrivateCDNStorageDriveLink(
+            privateCDNWebEntry,
+            qpqConfig,
+            region,
+            PrivateCDNStorageDriveLinkDoor.Upload,
+            objectKey,
+            expirationMs,
+          )
+        : await generatePresignedUploadUrl(
+            resolveStorageDriveBucketName(drive, qpqConfig),
+            objectKey,
+            region,
+            expirationMs,
+            session.correlation,
+            contentType,
+            contentDisposition,
+          );
 
       return actionResult(url);
     } catch (error: unknown) {

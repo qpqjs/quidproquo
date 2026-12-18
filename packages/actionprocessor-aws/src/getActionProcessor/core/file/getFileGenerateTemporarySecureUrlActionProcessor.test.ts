@@ -1,14 +1,17 @@
 import { defineAwsServiceAccountInfo } from '@qpqjs/config-aws';
 import { askFileGenerateTemporarySecureUrl, ErrorTypeEnum, FileActionType } from '@qpqjs/core';
 import { buildTestQpqConfig, invokeProcessor } from '@qpqjs/testing';
+import { defineWebEntry, PrivateCDNStorageDriveLinkDoor } from '@qpqjs/webserver';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
 import { generatePresignedUrl } from '../../../logic/s3/generatePresignedUrl';
 import { getFileGenerateTemporarySecureUrlActionProcessor } from './getFileGenerateTemporarySecureUrlActionProcessor';
 
 vi.mock('./utils', () => ({ resolveStorageDriveBucketName: vi.fn(() => 'bucket-x') }));
 vi.mock('../../../logic/s3/generatePresignedUrl', () => ({ generatePresignedUrl: vi.fn() }));
+vi.mock('../../../logic/cloudFront/generatePrivateCDNStorageDriveLink', () => ({ generatePrivateCDNStorageDriveLink: vi.fn() }));
 
 const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
 
@@ -57,5 +60,38 @@ describe('getProcessFileGenerateTemporarySecureUrl', () => {
     const [, error] = await invoke({ drive: 'assets', filepath: 'a.txt', expirationMs: 1000 });
 
     expect(error?.errorType).toBe(ErrorTypeEnum.GenericError);
+  });
+});
+
+describe('getProcessFileGenerateTemporarySecureUrl behind a private CDN web entry', () => {
+  const webEntry = defineWebEntry('files', {
+    domain: { onRootDomain: true, subDomainName: 'files' },
+    storageDrive: { sourceStorageDrive: 'assets', autoUpload: false },
+    privateCDNForStorageDriveLinks: true,
+  });
+
+  it('hands out a CDN download link instead of an S3 one', async () => {
+    vi.mocked(generatePrivateCDNStorageDriveLink).mockResolvedValue('https://cdn-signed');
+    vi.mocked(generatePresignedUrl).mockClear();
+    const processor = (
+      await getFileGenerateTemporarySecureUrlActionProcessor(
+        buildTestQpqConfig([defineAwsServiceAccountInfo('123456789012', 'us-test-1'), webEntry]),
+        null as any,
+      )
+    )[FileActionType.GenerateTemporarySecureUrl];
+
+    const [result] = await invokeProcessor(processor!, { drive: 'assets', filepath: 'a.txt', expirationMs: 1000, cacheControl: 'no-store' });
+
+    expect(result).toBe('https://cdn-signed');
+    expect(generatePresignedUrl).not.toHaveBeenCalled();
+    expect(generatePrivateCDNStorageDriveLink).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'files' }),
+      expect.anything(),
+      'us-test-1',
+      PrivateCDNStorageDriveLinkDoor.Download,
+      'a.txt',
+      1000,
+      { 'response-content-disposition': undefined, 'response-cache-control': 'no-store' },
+    );
   });
 });

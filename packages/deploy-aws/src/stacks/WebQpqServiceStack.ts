@@ -3,7 +3,7 @@ import { qpqWebServerUtils } from '@qpqjs/webserver';
 
 import { Construct } from 'constructs';
 
-import { WebQpqWebserverDomainProxyConstruct, WebQpqWebserverWebEntryConstruct } from '../constructs';
+import { WebQpqWebserverDomainProxyConstruct, WebQpqWebserverPrivateCDNWebEntryConstruct, WebQpqWebserverWebEntryConstruct } from '../constructs';
 import { QpqServiceStack, QpqServiceStackProps } from './base/QpqServiceStack';
 import { InfQpqServiceStack } from './InfQpqServiceStack';
 
@@ -20,13 +20,19 @@ export class WebQpqServiceStack extends QpqServiceStack {
     }
 
     // Web entries
-    qpqWebServerUtils.getWebEntryConfigs(props.qpqConfig).forEach(
-      (setting) =>
-        new WebQpqWebserverWebEntryConstruct(this, qpqCoreUtils.getUniqueKeyForSetting(setting), {
-          qpqConfig: props.qpqConfig,
+    // A private CDN entry only hands out signed links to a drive; every other entry serves a site.
+    qpqWebServerUtils.getWebEntryConfigs(props.qpqConfig).forEach((setting) =>
+      setting.privateCDNForStorageDriveLinks
+        ? new WebQpqWebserverPrivateCDNWebEntryConstruct(this, qpqCoreUtils.getUniqueKeyForSetting(setting), {
+            qpqConfig: props.qpqConfig,
 
-          webEntryConfig: setting,
-        }),
+            webEntryConfig: setting,
+          })
+        : new WebQpqWebserverWebEntryConstruct(this, qpqCoreUtils.getUniqueKeyForSetting(setting), {
+            qpqConfig: props.qpqConfig,
+
+            webEntryConfig: setting,
+          }),
     );
 
     qpqWebServerUtils.getDomainProxyConfigs(props.qpqConfig).forEach(

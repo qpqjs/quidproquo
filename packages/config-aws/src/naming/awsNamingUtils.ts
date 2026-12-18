@@ -365,3 +365,15 @@ export { getServiceFunctionLambdaBaseName } from './getServiceFunctionLambdaBase
 export { QpqLambdaKind } from './QpqLambdaKind';
 export { resolveDeploymentFromConfig } from './resolveDeploymentFromConfig';
 export { withFeatureSuffix } from './withFeatureSuffix';
+
+/**
+ * SSM parameter a private CDN web entry (`privateCDNForStorageDriveLinks`) writes in the web stack: the host it
+ * serves and the CloudFront key pair id its links are signed for, both only known once that stack has deployed.
+ * The storage drive link processors read it at runtime.
+ */
+export const getPrivateCDNStorageDriveLinksSsmParameterName = (webEntryName: string, qpqConfig: QPQConfig) =>
+  `/qpq/cdn-links/${getConfigRuntimeResourceNameFromConfig(webEntryName, qpqConfig)}`;
+
+/** KMS alias of the RSA key a private CDN web entry signs its links with. The private half never leaves KMS. */
+export const getPrivateCDNStorageDriveLinksKeyAlias = (webEntryName: string, qpqConfig: QPQConfig) =>
+  `alias/${getQpqRuntimeResourceNameFromConfig(webEntryName, qpqConfig, 'cdnkey')}`;
