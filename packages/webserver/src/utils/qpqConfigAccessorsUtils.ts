@@ -113,6 +113,48 @@ export const isStorageDriveWebEntryOrigin = (qpqConfig: QPQConfig, storageDriveN
   return getWebEntryConfigs(qpqConfig).some((webEntry) => webEntry.storageDrive.sourceStorageDrive === storageDriveName);
 };
 
+/**
+ * The web entry that hands out signed CDN links for a storage drive (`privateCDNForStorageDriveLinks`),
+ * or undefined when the drive's links come straight from its bucket. At most one entry may do this for a
+ * drive; more than one is refused, since the drive's links could only point at one of them.
+ */
+export const getPrivateCDNWebEntryForStorageDrive = (
+  qpqConfig: QPQConfig,
+  storageDriveName: string,
+): WebEntryQPQWebServerConfigSetting | undefined => {
+  const webEntries = getWebEntryConfigs(qpqConfig).filter(
+    (webEntry) => webEntry.privateCDNForStorageDriveLinks && webEntry.storageDrive.sourceStorageDrive === storageDriveName,
+  );
+
+  if (webEntries.length > 1) {
+    throw new Error(
+      `Storage drive [${storageDriveName}] has more than one web entry with privateCDNForStorageDriveLinks: ${webEntries.map((webEntry) => webEntry.name).join(', ')}`,
+    );
+  }
+
+  return webEntries[0];
+};
+
+/**
+ * Why a web entry with `privateCDNForStorageDriveLinks` is set up wrongly, or null when it is fine (or the option is off).
+ * A private links entry only fronts an existing drive: it never publishes files of its own.
+ */
+export const getPrivateCDNWebEntryProblem = (webEntry: WebEntryQPQWebServerConfigSetting): string | null => {
+  if (!webEntry.privateCDNForStorageDriveLinks) {
+    return null;
+  }
+
+  if (!webEntry.storageDrive.sourceStorageDrive) {
+    return `Web entry [${webEntry.name}] has privateCDNForStorageDriveLinks but no storageDrive.sourceStorageDrive to serve`;
+  }
+
+  if (webEntry.storageDrive.autoUpload || webEntry.buildPath || webEntry.storageDrive.syncServiceViews) {
+    return `Web entry [${webEntry.name}] has privateCDNForStorageDriveLinks, which cannot be combined with autoUpload, buildPath or syncServiceViews`;
+  }
+
+  return null;
+};
+
 // No default per-file ceiling: the platform applies its own request limit when the service
 // declares none. The other defaults exist to bound parser memory rather than to be hit in practice.
 export const defaultFileUploadSettings: FileUploadSettings = {

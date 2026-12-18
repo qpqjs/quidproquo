@@ -253,3 +253,33 @@ describe('QpqCoreStorageDriveConstruct lifecycle rules', () => {
     ).toThrow('not supported');
   });
 });
+
+describe('QpqCoreStorageDriveConstruct CloudFront access', () => {
+  const synthWith = (allowCloudFrontRead: boolean, allowCloudFrontWrite: boolean) => {
+    const storageDriveConfig = defineStorageDrive('uploads');
+    const stack = new Stack(new App(), 'inf', { env: { account: '123456789012', region: 'ap-southeast-2' } });
+
+    new QpqCoreStorageDriveConstruct(stack, 'drive', {
+      qpqConfig: buildConfig(storageDriveConfig),
+      storageDriveConfig,
+      allowCloudFrontRead,
+      allowCloudFrontWrite,
+    });
+
+    return Template.fromStack(stack);
+  };
+
+  const cloudFrontActions = (template: Template) => {
+    const [policy] = Object.values(template.findResources('AWS::S3::BucketPolicy')) as any[];
+    const statement = policy.Properties.PolicyDocument.Statement.find((s: any) => s.Sid === 'AllowCloudFrontServicePrincipal');
+    return statement?.Action;
+  };
+
+  it('lets CloudFront only read a drive served as a site', () => {
+    expect(cloudFrontActions(synthWith(true, false))).toBe('s3:GetObject');
+  });
+
+  it('lets CloudFront also write to a drive behind a private CDN web entry', () => {
+    expect(cloudFrontActions(synthWith(true, true))).toEqual(['s3:GetObject', 's3:PutObject']);
+  });
+});

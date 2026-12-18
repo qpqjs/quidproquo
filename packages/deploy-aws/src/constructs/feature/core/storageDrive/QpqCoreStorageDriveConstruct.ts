@@ -41,6 +41,12 @@ export type QpqCoreStorageDriveConstructProps = {
   allowCloudFrontRead?: boolean;
 
   /**
+   * Whether a private CDN web entry (`privateCDNForStorageDriveLinks`) writes uploads into this drive's
+   * bucket through CloudFront. Only then does the bucket policy grant CloudFront `s3:PutObject` too.
+   */
+  allowCloudFrontWrite?: boolean;
+
+  /**
    * The owning service's runtime role. Required when the drive is lockedDown: it is the
    * one principal exempt from the bucket's object-read deny.
    */
@@ -184,7 +190,7 @@ export class QpqCoreStorageDriveConstruct extends QpqCoreStorageDriveConstructBa
           sid: 'AllowCloudFrontServicePrincipal',
           effect: aws_iam.Effect.ALLOW,
           principals: [new aws_iam.ServicePrincipal('cloudfront.amazonaws.com')],
-          actions: ['s3:GetObject'],
+          actions: props.allowCloudFrontWrite ? ['s3:GetObject', 's3:PutObject'] : ['s3:GetObject'],
           resources: [this.bucket.arnForObjects('*')],
           conditions: {
             StringLike: {
