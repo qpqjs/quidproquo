@@ -9,14 +9,14 @@ export type PrivateCdnLinksProbeFile = {
   contents: string;
 };
 
-/** Writes a new text file through a signed `/upload/...` link on the private web entry, and checks the CDN took it. */
+/** Writes a new text file through a signed `/upload/...` link on the private CDN, and checks the CDN took it. */
 export function* askPrivateCdnLinksUploadProbe(): AskResponse<PrivateCdnLinksProbeFile> {
   const fileId = yield* askGuidNew();
   const filepath = `smoke/${fileId}.txt`;
   const contents = `private cdn probe ${fileId}`;
 
   const uploadUrl = yield* askFileGenerateTemporaryUploadSecureUrl(PRIVATE_CDN_LINKS_DRIVE, filepath, 60_000, { contentType: 'text/plain' });
-  yield* askSmokeAssert(uploadUrl.includes('/upload/'), `the upload link does not go through the private web entry: ${uploadUrl}`);
+  yield* askSmokeAssert(uploadUrl.includes('/upload/'), `the upload link does not go through the private CDN: ${uploadUrl}`);
 
   const response = yield* askNetworkRequest<string, string>('PUT', uploadUrl, {
     body: contents,

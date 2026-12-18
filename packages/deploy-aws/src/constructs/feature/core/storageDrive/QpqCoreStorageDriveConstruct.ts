@@ -41,7 +41,7 @@ export type QpqCoreStorageDriveConstructProps = {
   allowCloudFrontRead?: boolean;
 
   /**
-   * Whether a private CDN web entry (`privateCDNForStorageDriveLinks`) writes uploads into this drive's
+   * Whether the drive's CDN (`defineStorageDriveCdn`) writes uploads into this drive's
    * bucket through CloudFront. Only then does the bucket policy grant CloudFront `s3:PutObject` too.
    */
   allowCloudFrontWrite?: boolean;

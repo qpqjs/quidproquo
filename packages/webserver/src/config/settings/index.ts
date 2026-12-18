@@ -15,6 +15,7 @@ export * from './route';
 export * from './seed';
 export * from './seo';
 export * from './serviceFunction';
+export * from './storageDriveCdn';
 export * from './storageDriveCorsSettings';
 export * from './subdomainRedirect';
 export * from './webEntry';

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPrivateCDNPathFunctionCode } from './buildPrivateCDNPathFunctionCode';
+import { buildStorageDriveCdnPathFunctionCode } from './buildStorageDriveCdnPathFunctionCode';
 
 /** Runs the function source the way CloudFront would, returning what it answers for one request. */
 const runHandler = (method: string, uri: string) =>
-  new Function(`${buildPrivateCDNPathFunctionCode()}\nreturn handler;`)()({ request: { method, uri, querystring: {}, headers: {} } });
+  new Function(`${buildStorageDriveCdnPathFunctionCode()}\nreturn handler;`)()({ request: { method, uri, querystring: {}, headers: {} } });
 
 const forbidden = { statusCode: 403, statusDescription: 'Forbidden' };
 
-describe('buildPrivateCDNPathFunctionCode', () => {
+describe('buildStorageDriveCdnPathFunctionCode', () => {
   it('reads through the download door with the door stripped', () => {
     expect(runHandler('GET', '/download/chats/a/file.pdf').uri).toBe('/chats/a/file.pdf');
     expect(runHandler('HEAD', '/download/file.pdf').uri).toBe('/file.pdf');

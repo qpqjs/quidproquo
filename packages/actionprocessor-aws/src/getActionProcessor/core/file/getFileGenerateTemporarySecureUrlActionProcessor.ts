@@ -1,4 +1,4 @@
-import { PrivateCDNStorageDriveLinkDoor, qpqConfigAwsUtils } from '@qpqjs/config-aws';
+import { qpqConfigAwsUtils, StorageDriveCdnLinkDoor } from '@qpqjs/config-aws';
 import {
   actionResult,
   actionResultError,
@@ -13,7 +13,7 @@ import {
 } from '@qpqjs/core';
 import { qpqWebServerUtils } from '@qpqjs/webserver';
 
-import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
+import { generateStorageDriveCdnLink } from '../../../logic/cloudFront/generateStorageDriveCdnLink';
 import { generatePresignedUrl } from '../../../logic/s3/generatePresignedUrl';
 import { resolveStorageDriveBucketName } from './utils';
 
@@ -34,21 +34,13 @@ const getProcessFileGenerateTemporarySecureUrl = (qpqConfig: QPQConfig): Process
       const region = qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig);
       const contentDisposition = downloadFilename ? buildFileDownloadContentDisposition(downloadFilename) : undefined;
 
-      // A drive behind a private CDN web entry hands out links to that entry, never to its bucket.
-      const privateCDNWebEntry = qpqWebServerUtils.getPrivateCDNWebEntryForStorageDrive(qpqConfig, drive);
-      const url = privateCDNWebEntry
-        ? await generatePrivateCDNStorageDriveLink(
-            privateCDNWebEntry,
-            qpqConfig,
-            region,
-            PrivateCDNStorageDriveLinkDoor.Download,
-            objectKey,
-            expirationMs,
-            {
-              'response-content-disposition': contentDisposition,
-              'response-cache-control': cacheControl,
-            },
-          )
+      // A drive with a CDN (defineStorageDriveCdn) hands out links to the CDN, never to its bucket.
+      const storageDriveCdn = qpqWebServerUtils.getStorageDriveCdnByName(qpqConfig, drive);
+      const url = storageDriveCdn
+        ? await generateStorageDriveCdnLink(storageDriveCdn, qpqConfig, region, StorageDriveCdnLinkDoor.Download, objectKey, expirationMs, {
+            'response-content-disposition': contentDisposition,
+            'response-cache-control': cacheControl,
+          })
         : await generatePresignedUrl(
             resolveStorageDriveBucketName(drive, qpqConfig),
             objectKey,

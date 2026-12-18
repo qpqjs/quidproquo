@@ -1,3 +1,3 @@
 export * from './ApiLayer';
-export * from './PrivateCDNStorageDriveLinkDoor';
 export * from './ServiceAccountInfo';
+export * from './StorageDriveCdnLinkDoor';

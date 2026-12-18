@@ -16,6 +16,7 @@ export enum QPQWebServerConfigSettingType {
   Certificate = '@quidproquo-webserver/config/Certificate',
   DomainProxy = '@quidproquo-webserver/config/DomainProxy',
   StorageDriveCorsSettings = '@quidproquo-webserver/config/StorageDriveCorsSettings',
+  StorageDriveCdn = '@quidproquo-webserver/config/StorageDriveCdn',
   FileUploadSettings = '@quidproquo-webserver/config/FileUploadSettings',
 }
 

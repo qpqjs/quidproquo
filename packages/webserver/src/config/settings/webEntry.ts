@@ -55,15 +55,6 @@ export type QPQConfigAdvancedWebEntrySettings = {
    * origin (e.g. serving assets as a public CDN / cross-origin fonts).
    */
   corsAllowedOrigins?: string[];
-
-  /**
-   * Turns this entry into a private CDN that hands out short-lived signed links to its
-   * `storageDrive.sourceStorageDrive`. Nothing is served without a valid signature: files are read
-   * through `/download/<key>` and written through `/upload/<key>`, and the drive's temporary link
-   * actions return links to this entry instead of to the bucket. Needs `sourceStorageDrive`, and
-   * cannot be combined with `autoUpload`, `buildPath` or `syncServiceViews`. Defaults to false.
-   */
-  privateCDNForStorageDriveLinks?: boolean;
 } & QPQConfigAdvancedSettings;
 
 export type WebEntryQPQWebServerConfigSetting = {
@@ -85,9 +76,6 @@ export type WebEntryQPQWebServerConfigSetting = {
   securityHeaders?: ResponseSecurityHeaders;
 
   corsAllowedOrigins?: string[];
-
-  /** See {@link QPQConfigAdvancedWebEntrySettings.privateCDNForStorageDriveLinks}. */
-  privateCDNForStorageDriveLinks: boolean;
 } & QPQConfigSetting;
 
 export const defineWebEntry = (name: string, options: QPQConfigAdvancedWebEntrySettings): WebEntryQPQWebServerConfigSetting => ({
@@ -118,6 +106,4 @@ export const defineWebEntry = (name: string, options: QPQConfigAdvancedWebEntryS
   cacheSettingsName: options?.cacheSettingsName,
 
   corsAllowedOrigins: options?.corsAllowedOrigins,
-
-  privateCDNForStorageDriveLinks: options?.privateCDNForStorageDriveLinks ?? false,
 });

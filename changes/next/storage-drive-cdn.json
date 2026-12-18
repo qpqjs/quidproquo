@@ -1,0 +1,7 @@
+{
+  "id": "storage-drive-cdn",
+  "title": "Storage drives can be served through a private CDN with signed links",
+  "impact": "none",
+  "packages": ["@qpqjs/webserver", "@qpqjs/config-aws", "@qpqjs/deploy-aws", "@qpqjs/actionprocessor-aws"],
+  "description": "`defineStorageDriveCdn(storageDriveName, { domain })` serves a drive through a private CloudFront distribution on its own host, which answers nothing without a valid signed link: files are read through `/download/<key>` and written through `/upload/<key>` (the door is stripped, so any key works). `askFileGenerateTemporarySecureUrl` and `askFileGenerateTemporaryUploadSecureUrl` on that drive then return links to the CDN instead of to the bucket, so callers do not change and the browser only ever talks to the app's own host. Links are signed with a per-drive KMS RSA key using SHA-256, so the private key never leaves KMS. An upload link does not fix the content type or disposition the way an S3 link does; the upload sends them as headers, so check a stored file before trusting it. The drive must be defined in the same service and have no crypto key. The host must be on the app's CloudFront certificate."
+}

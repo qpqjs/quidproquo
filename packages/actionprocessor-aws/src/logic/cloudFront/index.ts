@@ -1,3 +1,3 @@
 export * from './generateCloudFrontSignedUrl';
-export * from './generatePrivateCDNStorageDriveLink';
+export * from './generateStorageDriveCdnLink';
 export * from './invalidateCache';

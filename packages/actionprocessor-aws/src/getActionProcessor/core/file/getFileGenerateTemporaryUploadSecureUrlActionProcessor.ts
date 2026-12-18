@@ -1,4 +1,4 @@
-import { PrivateCDNStorageDriveLinkDoor, qpqConfigAwsUtils } from '@qpqjs/config-aws';
+import { qpqConfigAwsUtils, StorageDriveCdnLinkDoor } from '@qpqjs/config-aws';
 import {
   actionResult,
   actionResultError,
@@ -12,7 +12,7 @@ import {
 } from '@qpqjs/core';
 import { qpqWebServerUtils } from '@qpqjs/webserver';
 
-import { generatePrivateCDNStorageDriveLink } from '../../../logic/cloudFront/generatePrivateCDNStorageDriveLink';
+import { generateStorageDriveCdnLink } from '../../../logic/cloudFront/generateStorageDriveCdnLink';
 import { generatePresignedUploadUrl } from '../../../logic/s3/generatePresignedUploadUrl';
 import { resolveStorageDriveBucketName } from './utils';
 
@@ -32,18 +32,11 @@ const getProcessFileGenerateTemporaryUploadSecureUrl = (qpqConfig: QPQConfig): P
       const objectKey = composeStorageDriveFilePathOrThrow(qpqConfig, drive, scope, filepath);
       const region = qpqConfigAwsUtils.getApplicationModuleDeployRegion(qpqConfig);
 
-      // A drive behind a private CDN web entry takes uploads through that entry. Its link cannot fix the content
+      // A drive with a CDN (defineStorageDriveCdn) takes uploads through the CDN. Its link cannot fix the content
       // type or disposition the way an S3 link does: the upload sends them as headers, unchecked.
-      const privateCDNWebEntry = qpqWebServerUtils.getPrivateCDNWebEntryForStorageDrive(qpqConfig, drive);
-      const url = privateCDNWebEntry
-        ? await generatePrivateCDNStorageDriveLink(
-            privateCDNWebEntry,
-            qpqConfig,
-            region,
-            PrivateCDNStorageDriveLinkDoor.Upload,
-            objectKey,
-            expirationMs,
-          )
+      const storageDriveCdn = qpqWebServerUtils.getStorageDriveCdnByName(qpqConfig, drive);
+      const url = storageDriveCdn
+        ? await generateStorageDriveCdnLink(storageDriveCdn, qpqConfig, region, StorageDriveCdnLinkDoor.Upload, objectKey, expirationMs)
         : await generatePresignedUploadUrl(
             resolveStorageDriveBucketName(drive, qpqConfig),
             objectKey,

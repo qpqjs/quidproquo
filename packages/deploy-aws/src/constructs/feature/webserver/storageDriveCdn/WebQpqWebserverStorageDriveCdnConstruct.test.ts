@@ -1,35 +1,31 @@
 import { defineAwsServiceAccountInfo } from '@qpqjs/config-aws';
 import { defineStorageDrive, QPQConfig } from '@qpqjs/core';
 import { buildTestQpqConfig } from '@qpqjs/testing';
-import { defineDns, defineWebEntry, QPQConfigAdvancedWebEntrySettings, qpqWebServerUtils } from '@qpqjs/webserver';
+import { defineDns, defineStorageDriveCdn, StorageDriveCdnQPQWebServerConfigSetting } from '@qpqjs/webserver';
 
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { describe, expect, it } from 'vitest';
 
-import { WebQpqWebserverPrivateCDNWebEntryConstruct } from './WebQpqWebserverPrivateCDNWebEntryConstruct';
+import { WebQpqWebserverStorageDriveCdnConstruct } from './WebQpqWebserverStorageDriveCdnConstruct';
 
-const baseOptions: QPQConfigAdvancedWebEntrySettings = {
-  domain: { onRootDomain: true, subDomainName: 'files' },
-  storageDrive: { sourceStorageDrive: 'uploads', autoUpload: false },
-  privateCDNForStorageDriveLinks: true,
-};
+const cdn: StorageDriveCdnQPQWebServerConfigSetting = defineStorageDriveCdn('uploads', { domain: { onRootDomain: true, subDomainName: 'files' } });
 
-const synth = (options: Partial<QPQConfigAdvancedWebEntrySettings> = {}, encrypted = false) => {
+const synth = ({ encrypted = false, withDrive = true } = {}) => {
   const qpqConfig: QPQConfig = buildTestQpqConfig([
     defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
     defineDns(['example.com']),
-    defineStorageDrive('uploads', encrypted ? { cryptoKeyName: 'files-key' } : undefined),
-    defineWebEntry('files', { ...baseOptions, ...options }),
+    ...(withDrive ? [defineStorageDrive('uploads', encrypted ? { cryptoKeyName: 'files-key' } : undefined)] : []),
+    cdn,
   ]);
   const stack = new Stack(new App(), 'web', { env: { account: '123456789012', region: 'ap-southeast-2' } });
 
-  new WebQpqWebserverPrivateCDNWebEntryConstruct(stack, 'entry', { qpqConfig, webEntryConfig: qpqWebServerUtils.getWebEntryConfigs(qpqConfig)[0]! });
+  new WebQpqWebserverStorageDriveCdnConstruct(stack, 'cdn', { qpqConfig, storageDriveCdnConfig: cdn });
 
   return Template.fromStack(stack);
 };
 
-describe('WebQpqWebserverPrivateCDNWebEntryConstruct', () => {
+describe('WebQpqWebserverStorageDriveCdnConstruct', () => {
   it('serves only signed requests, uncached, through the path function', () => {
     const template = synth();
     const [distribution] = Object.values(template.findResources('AWS::CloudFront::Distribution')) as any[];
@@ -71,15 +67,15 @@ describe('WebQpqWebserverPrivateCDNWebEntryConstruct', () => {
     const template = synth();
     const [parameter] = Object.values(template.findResources('AWS::SSM::Parameter')) as any[];
 
-    expect(parameter.Properties.Name).toMatch(/^\/qpq\/cdn-links\/files-/);
+    expect(parameter.Properties.Name).toMatch(/^\/qpq\/cdn-links\/uploads-/);
     expect(JSON.stringify(parameter.Properties.Value)).toContain('files.development.example.com');
   });
 
-  it('refuses an entry that also publishes files', () => {
-    expect(() => synth({ buildPath: './dist' })).toThrow(/cannot be combined/);
+  it('refuses a drive this service does not define', () => {
+    expect(() => synth({ withDrive: false })).toThrow(/does not define/);
   });
 
   it('refuses an encrypted drive for now', () => {
-    expect(() => synth({}, true)).toThrow(/crypto key/);
+    expect(() => synth({ encrypted: true })).toThrow(/crypto key/);
   });
 });
