@@ -22,15 +22,16 @@ import * as qpqDeployAwsUtils from '../../../../utils';
 import { lookupHostedZone, resolveDeployPrimaryHost, resolveHostedZoneForHost } from '../../../../utils/domain';
 import { toRemovalPolicy } from '../../../../utils/toRemovalPolicy';
 import { QpqConstructBlock, QpqConstructBlockProps } from '../../../base/QpqConstructBlock';
+import { QpqServiceRole } from '../../../base/QpqServiceRole';
 import { lookupDomainCertificate } from '../../../basic/DomainCertificateLookup';
 import { Function } from '../../../basic/Function';
 import { LambdaLayers } from '../../../basic/LambdaLayers';
 
 /**
- * Makes every trigger lambda under `scope` depend on the role resource itself, not the whole role
- * construct: the role's default policy grants on the pool, so depending on that would be a cycle.
+ * Makes every trigger lambda under `scope`, and the policies holding their grants, depend on the role
+ * resource itself, not the whole role construct: the role's default policy grants on the pool, so depending on that would be a cycle.
  */
-const waitForServiceRole = (scope: Construct, serviceRole: aws_iam.IRole) => {
+const waitForServiceRole = (scope: Construct, serviceRole: aws_iam.IRole, qpqConfig: QPQConfig) => {
   const roleResource = serviceRole.node.defaultChild;
   if (!(roleResource instanceof aws_iam.CfnRole)) {
     return;
@@ -40,6 +41,8 @@ const waitForServiceRole = (scope: Construct, serviceRole: aws_iam.IRole) => {
     .findAll()
     .filter((child): child is cdk.aws_lambda.CfnFunction => child instanceof cdk.aws_lambda.CfnFunction)
     .forEach((lambdaFunction) => lambdaFunction.addDependency(roleResource));
+
+  QpqServiceRole.of(scope, qpqConfig).waitForRole(roleResource);
 };
 
 export type QpqInfCoreUserDirectoryConstructProps = {
@@ -47,9 +50,9 @@ export type QpqInfCoreUserDirectoryConstructProps = {
 
   /**
    * The service role created in this same stack, which the pool's trigger lambdas run as. The
-   * lambdas reach it by name, which tells CloudFormation nothing, so on a stack's first deploy it
-   * could create a lambda before its role and fail ("The role defined for the function cannot be
-   * assumed by Lambda"). Given here, every trigger lambda waits for the role.
+   * lambdas and their grants reach it by name, which tells CloudFormation nothing, so on a stack's first deploy it
+   * could create either before the role and fail ("The role defined for the function cannot be
+   * assumed by Lambda"). Given here, every trigger lambda and its grants wait for the role.
    */
   serviceRole?: aws_iam.IRole;
 } & QpqConstructBlockProps;
@@ -376,7 +379,7 @@ export class QpqInfCoreUserDirectoryConstruct extends QpqConstructBlock {
     );
 
     if (props.serviceRole) {
-      waitForServiceRole(this, props.serviceRole);
+      waitForServiceRole(this, props.serviceRole, props.qpqConfig);
     }
   }
 
