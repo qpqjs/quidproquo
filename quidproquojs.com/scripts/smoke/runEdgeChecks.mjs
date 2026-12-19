@@ -113,6 +113,33 @@ const checkViewsAssetCors = (hosts, allHosts) =>
       }),
     );
 
+// Each service pinned to a node version (defineJavascriptRuntime) reports what
+// Lambda actually runs; the docs changelog page reads these from the browser,
+// so the docs site's origin has to be allowed too. The versions land in the log.
+const RUNTIME_SERVICES = [
+  { service: 'node24', major: '24' },
+  { service: 'node26', major: '26' },
+];
+
+const checkRuntimes = (hosts) =>
+  RUNTIME_SERVICES.map(({ service, major }) =>
+    check(`${service} runtime`, async () => {
+      const origin = `https://${hosts.docs}`;
+      const response = await fetchWithTimeout(`https://${hosts.api}/${service}/v1/runtime`, { headers: { Origin: origin } });
+      if (!response.ok) {
+        throw new Error(`${service}/v1/runtime -> ${response.status}`);
+      }
+      const { runtime, engine, platform, arch } = await response.json();
+      if (!runtime?.version?.startsWith(`${major}.`)) {
+        throw new Error(`expected node ${major}.x, got ${JSON.stringify(runtime)}`);
+      }
+      if (!response.headers.get('access-control-allow-origin')) {
+        throw new Error(`no allow-origin header for origin ${origin}`);
+      }
+      return `node ${runtime.version}, v8 ${engine.version}, ${platform} ${arch}`;
+    }),
+  );
+
 /**
  * Run every edge check for one root against the full root list and resolve the
  * results, never throwing; `ok` is false on every row that failed.
@@ -123,4 +150,5 @@ export const runEdgeChecks = async (hosts, allHosts) =>
     checkOpenApiServers(hosts, allHosts),
     ...checkCrossRootCors(hosts, allHosts),
     ...checkViewsAssetCors(hosts, allHosts),
+    ...checkRuntimes(hosts),
   ]);
