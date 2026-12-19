@@ -9,7 +9,7 @@ Selects the **JavaScript runtime version and CPU architecture** for the service'
 
 Declare it once per service to pin the Node version and architecture. If you omit it, the service uses the defaults below.
 
-- **On AWS:** does not deploy a resource of its own, but every Lambda the service deploys is configured from it. The deploy layer maps `runtimeVersion` to an `aws_lambda.Runtime` (Node 20/22/24) and `architecture` to an `aws_lambda.Architecture` (`getLambdaRuntime` / `getLambdaArchitecture` in `@qpqjs/deploy-aws`, via `qpqCoreUtils.getJavascriptRuntimeConfig`).
+- **On AWS:** does not deploy a resource of its own, but every Lambda the service deploys is configured from it. The deploy layer maps `runtimeVersion` to an `aws_lambda.Runtime` (Node 20/22/24/26) and `architecture` to an `aws_lambda.Architecture` (`getLambdaRuntime` / `getLambdaArchitecture` in `@qpqjs/deploy-aws`, via `qpqCoreUtils.getJavascriptRuntimeConfig`).
 
 ```typescript
 import { defineJavascriptRuntime, JavascriptRuntimeVersion } from '@qpqjs/core';
@@ -43,6 +43,7 @@ function defineJavascriptRuntime(
 | `Node20` | `'node20'` | `NODEJS_20_X` |
 | `Node22` | `'node22'` | `NODEJS_22_X` (default) |
 | `Node24` | `'node24'` | `NODEJS_24_X` |
+| `Node26` | `'node26'` | `NODEJS_26_X` |
 
 ### `JavascriptRuntimeArchitecture`
 
