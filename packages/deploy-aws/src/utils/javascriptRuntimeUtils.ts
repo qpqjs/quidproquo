@@ -6,6 +6,7 @@ const lambdaRuntimeByVersion: Record<JavascriptRuntimeVersion, aws_lambda.Runtim
   [JavascriptRuntimeVersion.Node20]: aws_lambda.Runtime.NODEJS_20_X,
   [JavascriptRuntimeVersion.Node22]: aws_lambda.Runtime.NODEJS_22_X,
   [JavascriptRuntimeVersion.Node24]: aws_lambda.Runtime.NODEJS_24_X,
+  [JavascriptRuntimeVersion.Node26]: aws_lambda.Runtime.NODEJS_26_X,
 };
 
 const lambdaArchitectureByArchitecture: Record<JavascriptRuntimeArchitecture, aws_lambda.Architecture> = {

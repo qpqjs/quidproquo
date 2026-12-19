@@ -4,4 +4,5 @@ export enum JavascriptRuntimeVersion {
   Node20 = 'node20',
   Node22 = 'node22',
   Node24 = 'node24',
+  Node26 = 'node26',
 }

@@ -1,0 +1,7 @@
+{
+  "id": "javascript-runtime-node26",
+  "title": "Functions can run on Node 26",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/deploy-aws"],
+  "description": "`JavascriptRuntimeVersion.Node26` (`'node26'`) is a new option for `defineJavascriptRuntime({ runtimeVersion })`. On AWS it deploys the service's Lambdas on `nodejs26.x`. The default is unchanged (Node 22)."
+}

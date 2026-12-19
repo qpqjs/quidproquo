@@ -23,4 +23,8 @@ describe('defineJavascriptRuntime', () => {
     expect(setting.runtimeVersion).toBe(JavascriptRuntimeVersion.Node24);
     expect(setting.architecture).toBe(JavascriptRuntimeArchitecture.X86_64);
   });
+
+  it('accepts node26', () => {
+    expect(defineJavascriptRuntime({ runtimeVersion: JavascriptRuntimeVersion.Node26 }).runtimeVersion).toBe('node26');
+  });
 });
