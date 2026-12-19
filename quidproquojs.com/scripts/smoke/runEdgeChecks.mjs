@@ -142,10 +142,12 @@ const checkRuntimes = (hosts) =>
 
 // The docs changelog page carries the section that shows those versions. Its
 // heading is pre-rendered into the page's html, so a fetch proves the deployed
-// docs build includes it; the rows themselves are filled in by the browser.
+// docs build includes it; the rows themselves are filled in by the browser. The
+// file is read by its full name: the docs entry has no clean urls, so /changelog
+// answers with the root page and the browser routes to the changelog itself.
 const checkChangelogRuntimeSection = (hosts) =>
   check('changelog shows node versions', async () => {
-    const response = await fetch(`https://${hosts.docs}/changelog`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const response = await fetchWithTimeout(`https://${hosts.docs}/changelog/index.html`);
     if (!response.ok) {
       throw new Error(`changelog -> ${response.status}`);
     }
