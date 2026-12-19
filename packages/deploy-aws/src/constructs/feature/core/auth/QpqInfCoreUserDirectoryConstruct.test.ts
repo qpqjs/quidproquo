@@ -240,8 +240,8 @@ describe('QpqInfCoreUserDirectoryConstruct email sender', () => {
   });
 });
 
-// The trigger lambdas reach the service role by name, so without an explicit dependency a stack's
-// first deploy can create a lambda before its role, and Lambda refuses the role.
+// The trigger lambdas and the policies holding their grants reach the service role by name, so without
+// an explicit dependency a stack's first deploy can create either before the role, and AWS refuses it.
 describe('QpqInfCoreUserDirectoryConstruct service role', () => {
   const synthWithRole = (withRole: boolean) => {
     const userDirectoryConfig = defineUserDirectory('users', { legacyPreferredUsernameEmail: false });
@@ -269,6 +269,14 @@ describe('QpqInfCoreUserDirectoryConstruct service role', () => {
 
     expect(lambdas.length).toBeGreaterThan(0);
     lambdas.forEach((lambda) => expect(lambda.DependsOn).toEqual(expect.arrayContaining([roleLogicalId])));
+  });
+
+  it("makes every policy holding the lambdas' grants wait for the service role", () => {
+    const { template, roleLogicalId } = synthWithRole(true);
+    const policies = Object.values(template.findResources('AWS::IAM::ManagedPolicy'));
+
+    expect(policies.length).toBeGreaterThan(0);
+    policies.forEach((policy) => expect(policy.DependsOn).toEqual(expect.arrayContaining([roleLogicalId])));
   });
 
   it('adds no dependency when no service role is given', () => {

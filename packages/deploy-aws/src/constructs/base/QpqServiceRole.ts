@@ -50,6 +50,7 @@ export class QpqServiceRole extends Resource implements aws_iam.IRole, aws_iam.I
 
   private readonly importedRole: aws_iam.IRole;
   private readonly chunks: ManagedPolicyChunk[] = [];
+  private createdRole?: aws_iam.CfnRole;
 
   private constructor(scope: Construct, id: string, qpqConfig: QPQConfig) {
     super(scope, id);
@@ -81,6 +82,17 @@ export class QpqServiceRole extends Resource implements aws_iam.IRole, aws_iam.I
     chunk.policy.addStatements(statement);
 
     return { statementAdded: true, policyDependable: chunk.policy };
+  }
+
+  /**
+   * Makes every grants policy, made already or later, wait for the role itself. For the stack that
+   * creates the role: the policies attach to it by name, which tells CloudFormation nothing, so on
+   * the stack's first deploy it could create a policy before the role and fail ("The role with name
+   * ... cannot be found").
+   */
+  waitForRole(createdRole: aws_iam.CfnRole): void {
+    this.createdRole = createdRole;
+    this.chunks.forEach((chunk) => chunk.policy.node.addDependency(createdRole));
   }
 
   addToPolicy(statement: aws_iam.PolicyStatement): boolean {
@@ -126,6 +138,10 @@ export class QpqServiceRole extends Resource implements aws_iam.IRole, aws_iam.I
       }),
       statements: [],
     };
+
+    if (this.createdRole) {
+      chunk.policy.node.addDependency(this.createdRole);
+    }
 
     this.chunks.push(chunk);
 

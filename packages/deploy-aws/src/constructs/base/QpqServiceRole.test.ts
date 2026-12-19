@@ -48,6 +48,25 @@ describe('QpqServiceRole', () => {
     expect(policy!.Properties.PolicyDocument.Statement[0].Resource).toHaveLength(5);
   });
 
+  it('makes every policy wait for a role created in the same stack, whenever its grants are made', () => {
+    const stack = buildStack();
+    const created = new aws_iam.CfnRole(stack, 'created', { assumeRolePolicyDocument: {} });
+    const role = QpqServiceRole.of(stack, qpqConfig);
+    const grant = (from: number) => {
+      for (let index = from; index < from + 120; index += 1) {
+        role.addToPrincipalPolicy(new aws_iam.PolicyStatement({ actions: ['sqs:SendMessage'], resources: [queueArn(index)] }));
+      }
+    };
+
+    grant(0);
+    role.waitForRole(created);
+    grant(120);
+
+    const policies = Object.values(Template.fromStack(stack).findResources('AWS::IAM::ManagedPolicy'));
+    expect(policies.length).toBeGreaterThan(2);
+    policies.forEach((policy) => expect(policy.DependsOn).toEqual([stack.getLogicalId(created)]));
+  });
+
   it('starts a new managed policy before a chunk would exceed the document limit', () => {
     const stack = buildStack();
     const role = QpqServiceRole.of(stack, qpqConfig);

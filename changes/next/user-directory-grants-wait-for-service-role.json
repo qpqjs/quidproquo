@@ -1,0 +1,7 @@
+{
+  "id": "user-directory-grants-wait-for-service-role",
+  "title": "A new service with a user directory deploys first time",
+  "impact": "none",
+  "packages": ["@qpqjs/deploy-aws"],
+  "description": "The policies holding the grants of a user directory's trigger lambdas now wait for the service role created in the same inf stack. Before, the first deploy of a service with a user directory could create a policy before the role and roll back with \"The role with name ... cannot be found\". The lambdas themselves already waited. Stacks that are already deployed are not changed by it."
+}
