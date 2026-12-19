@@ -4,12 +4,14 @@ import { emailReceiveSmokeSuite } from './emailReceive/emailReceiveSmokeSuite';
 import { encryptedResourcesSmokeSuite } from './encryptedResources/encryptedResourcesSmokeSuite';
 import { eventBusSmokeSuite } from './eventBus/eventBusSmokeSuite';
 import { eventDocSmokeSuite } from './eventDoc/eventDocSmokeSuite';
+import { fifoQueueSmokeSuite } from './fifoQueue/fifoQueueSmokeSuite';
 import { fileExtractTextSmokeSuite } from './fileExtractText/fileExtractTextSmokeSuite';
 import { keyValueStoreSmokeSuite } from './keyValueStore/keyValueStoreSmokeSuite';
 import { keyValueStoreStreamSmokeSuite } from './keyValueStoreStream/keyValueStoreStreamSmokeSuite';
 import { noopSmokeSuite } from './noop/noopSmokeSuite';
 import { openApiSmokeSuite } from './openApi/openApiSmokeSuite';
 import { parameterSmokeSuite } from './parameter/parameterSmokeSuite';
+import { privateCdnLinksSmokeSuite } from './privateCdnLinks/privateCdnLinksSmokeSuite';
 import { reportsSmokeSuite } from './reports/reportsSmokeSuite';
 import { scheduleSmokeSuite } from './schedule/scheduleSmokeSuite';
 import { scopedKeyValueStoreSmokeSuite } from './scopedKeyValueStore/scopedKeyValueStoreSmokeSuite';
@@ -17,7 +19,6 @@ import { scopedStorageDriveSmokeSuite } from './scopedStorageDrive/scopedStorage
 import { secretSmokeSuite } from './secret/secretSmokeSuite';
 import { securitySmokeSuite } from './security/securitySmokeSuite';
 import { signingKeySmokeSuite } from './signingKey/signingKeySmokeSuite';
-import { privateCdnLinksSmokeSuite } from './privateCdnLinks/privateCdnLinksSmokeSuite';
 import { staticSiteSmokeSuite } from './staticSite/staticSiteSmokeSuite';
 import { storageDriveSmokeSuite } from './storageDrive/storageDriveSmokeSuite';
 import { storageDriveEventSmokeSuite } from './storageDriveEvent/storageDriveEventSmokeSuite';
@@ -59,4 +60,5 @@ export const smokeSuites: SmokeSuite[] = [
   userDirectorySmokeSuite,
   staticSiteSmokeSuite,
   privateCdnLinksSmokeSuite,
+  fifoQueueSmokeSuite,
 ];
