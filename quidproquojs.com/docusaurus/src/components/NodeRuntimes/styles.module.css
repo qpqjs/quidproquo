@@ -1,0 +1,16 @@
+.section {
+  margin-top: 3rem;
+}
+
+.intro {
+  color: var(--qpq-muted);
+}
+
+.table {
+  display: table;
+  width: 100%;
+}
+
+.pending {
+  color: var(--qpq-faint);
+}

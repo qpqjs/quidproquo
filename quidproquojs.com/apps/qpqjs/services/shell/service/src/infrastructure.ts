@@ -1,8 +1,8 @@
 import { QpqjsServiceEnum } from '@qpqjs/constants';
 import { defineDevServerOptions } from '@qpqjs/dev-server/config';
 import { defineDynamicRoutes } from '@qpqjs/features';
-import { defineQpqjsService } from '@qpqjs/service-utils';
-import { defineActionProcessors, defineStorageDrive, defineWebEntry, QPQConfigAdvancedWebEntrySettings } from 'quidproquo';
+import { defineQpqjsService, defineRuntimeRoute } from '@qpqjs/service-utils';
+import { defineStorageDrive, defineWebEntry, QPQConfigAdvancedWebEntrySettings } from 'quidproquo';
 
 import * as dynamicRoutes from './entry/controller';
 
@@ -76,11 +76,7 @@ export default [
 
   defineDynamicRoutes(dynamicRoutes),
 
-  // The site's own Runtime actions (askRuntimeGet, askRuntimeGetVersion): they
-  // report the node and v8 versions the lambda runs on for the public /runtime route.
-  defineActionProcessors({
-    basePath: __dirname,
-    relativePath: './actionProcessor/runtime/getRuntimeActionProcessor',
-    functionName: 'getRuntimeActionProcessor',
-  }),
+  // GET /v1/runtime: the node version shell runs on, which is the default
+  // runtime, since shell does not declare defineJavascriptRuntime.
+  defineRuntimeRoute(),
 ];

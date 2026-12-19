@@ -7,6 +7,7 @@ import { ChangesFile } from '../components/Changes/ChangesFile';
 import { ReleaseSection } from '../components/Changes/ReleaseSection';
 import styles from '../components/Changes/styles.module.css';
 import { useLatestChanges } from '../components/Changes/useLatestChanges';
+import { AwsNodeRuntimesSection } from '../components/NodeRuntimes/AwsNodeRuntimesSection';
 
 const OLDER_CHANGELOG_URL = 'https://github.com/qpqjs/quidproquo/blob/main/CHANGELOG.md';
 
@@ -32,6 +33,8 @@ export default function Changelog(): ReactNode {
         <p className={styles.older}>
           Releases before the oldest one here are in the <a href={OLDER_CHANGELOG_URL}>old changelog</a>.
         </p>
+
+        <AwsNodeRuntimesSection />
       </main>
     </Layout>
   );
