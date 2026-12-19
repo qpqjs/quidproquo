@@ -140,6 +140,22 @@ const checkRuntimes = (hosts) =>
     }),
   );
 
+// The docs changelog page carries the section that shows those versions. Its
+// heading is pre-rendered into the page's html, so a fetch proves the deployed
+// docs build includes it; the rows themselves are filled in by the browser.
+const checkChangelogRuntimeSection = (hosts) =>
+  check('changelog shows node versions', async () => {
+    const response = await fetch(`https://${hosts.docs}/changelog`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) {
+      throw new Error(`changelog -> ${response.status}`);
+    }
+    const html = await response.text();
+    if (!html.includes('AWS Realtime node versions')) {
+      throw new Error('changelog has no "AWS Realtime node versions" section');
+    }
+    return `${response.status}`;
+  });
+
 /**
  * Run every edge check for one root against the full root list and resolve the
  * results, never throwing; `ok` is false on every row that failed.
@@ -151,4 +167,5 @@ export const runEdgeChecks = async (hosts, allHosts) =>
     ...checkCrossRootCors(hosts, allHosts),
     ...checkViewsAssetCors(hosts, allHosts),
     ...checkRuntimes(hosts),
+    checkChangelogRuntimeSection(hosts),
   ]);
