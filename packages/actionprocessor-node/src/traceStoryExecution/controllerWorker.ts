@@ -309,34 +309,59 @@ export function traceControllerWorkerMain(): void {
     });
   };
 
-  // getPossibleBreakpoints CAPS its response (~1000 locations) when the range is large ,
-  // on a real bundle chunk (tens of thousands of lines) a single call covers only the
-  // top of the file and everything below it silently gets no breakpoints. Page through
-  // the script, restarting just past the last returned location, until a page comes back
-  // empty or stops advancing.
+  /**
+   * Every breakpoint position in `[start, end)`, paged: getPossibleBreakpoints caps each
+   * response (~1000 locations), so a large range is read again from just past the last
+   * location returned until a page comes back empty or stops advancing.
+   */
+  const readPossibleBreakpoints = (
+    scriptId: string,
+    startLine: number,
+    startColumn: number,
+    end: { lineNumber: number; columnNumber: number } | undefined,
+    into: any[],
+  ): Promise<any[]> =>
+    post('Debugger.getPossibleBreakpoints', {
+      start: { scriptId, lineNumber: startLine, columnNumber: startColumn },
+      end: end ? { scriptId, lineNumber: end.lineNumber, columnNumber: end.columnNumber } : undefined,
+    }).then((response: any) => {
+      const locations = response.locations || [];
+      if (locations.length === 0) return into;
+
+      locations.forEach((location: any) => into.push(location));
+
+      const last = locations[locations.length - 1];
+      const nextLine = last.lineNumber;
+      const nextColumn = (last.columnNumber || 0) + 1;
+      if (nextLine < startLine || (nextLine === startLine && nextColumn <= startColumn)) return into;
+
+      return readPossibleBreakpoints(scriptId, nextLine, nextColumn, end, into);
+    });
+
+  /**
+   * Every breakpoint position in a script. Read as one paged range, and line by line when
+   * that comes back empty: once V8 flushes a CommonJS module's top-level bytecode it
+   * cannot compile that code again for the debugger (node 26 at least), and any range
+   * that takes in a top-level position then answers with no locations at all. A line
+   * inside a function still answers, so only lines of top-level code, which already
+   * ran when the module loaded, are lost.
+   */
   const getAllPossibleBreakpoints = (scriptId: string): Promise<any[]> => {
-    const allLocations: any[] = [];
     const scriptEnd = scriptEndById.get(scriptId);
 
-    const readPage = (startLine: number, startColumn: number): Promise<any[]> =>
-      post('Debugger.getPossibleBreakpoints', {
-        start: { scriptId, lineNumber: startLine, columnNumber: startColumn },
-        end: scriptEnd ? { scriptId, lineNumber: scriptEnd.lineNumber, columnNumber: scriptEnd.columnNumber } : undefined,
-      }).then((response: any) => {
-        const locations = response.locations || [];
-        if (locations.length === 0) return allLocations;
+    return readPossibleBreakpoints(scriptId, 0, 0, scriptEnd, []).then((locations: any[]) => {
+      if (locations.length > 0 || !scriptEnd) return locations;
 
-        locations.forEach((location: any) => allLocations.push(location));
-
-        const last = locations[locations.length - 1];
-        const nextLine = last.lineNumber;
-        const nextColumn = (last.columnNumber || 0) + 1;
-        if (nextLine < startLine || (nextLine === startLine && nextColumn <= startColumn)) return allLocations;
-
-        return readPage(nextLine, nextColumn);
+      const lineReads: Promise<any[]>[] = [];
+      for (let line = 0; line <= scriptEnd.lineNumber; line += 1) {
+        lineReads.push(readPossibleBreakpoints(scriptId, line, 0, { lineNumber: line + 1, columnNumber: 0 }, []));
+      }
+      return Promise.all(lineReads).then((lines: any[][]) => {
+        const lineLocations: any[] = [];
+        lines.forEach((locationsOnLine) => locationsOnLine.forEach((location: any) => lineLocations.push(location)));
+        return lineLocations;
       });
-
-    return readPage(0, 0);
+    });
   };
 
   const instrumentScript = (scriptId: string): Promise<void> => {

@@ -72,8 +72,7 @@ describe('getSystemTraceStoryActionProcessor', () => {
     expect(isErroredActionResult(result)).toBe(false);
     const trace = resolveActionResult<QpqExecutionTrace>(result);
     expect(trace.correlation).toBe('corr-proc-1');
-    // This has failed once in CI with no steps and has not been reproduced. The tracer's stats (breakpoints set, pauses,
-    // scripts instrumented) say whether the breakpoints never landed or never fired, so they go in the failure message.
+    // The tracer's stats (breakpoints set, pauses, scripts instrumented) say whether breakpoints never landed or never fired.
     const traceDiagnostics = JSON.stringify({ stats: trace.stats, stepCount: trace.steps.length, node: process.version });
     expect(trace.steps.length, traceDiagnostics).toBeGreaterThan(0);
     expect(
