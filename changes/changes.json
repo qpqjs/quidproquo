@@ -1,6 +1,50 @@
 {
   "releases": [
     {
+      "version": "0.16.0",
+      "date": "2026-12-20",
+      "changes": [
+        {
+          "id": "storage-drive-cors-include-service-origins",
+          "title": "A storage drive's CORS origins are added to the service's own by default",
+          "impact": "api",
+          "packages": ["@qpqjs/webserver"],
+          "description": "`defineStorageDriveCorsSettings(storageDriveName, allowedOrigins, options)` takes a new option, `includeServiceOrigins`, which defaults to `true`. The listed origins are now added to the service's own origins (each of its domains and a one-level subdomain wildcard on each) instead of replacing them, so a drive the service's own frontend reads can also be read by other sites. Set `includeServiceOrigins: false` for the old behaviour, where only the listed origins are allowed. A list containing `'*'` still allows any origin. Drives with no `defineStorageDriveCorsSettings` entry are unchanged.",
+          "upgradePath": "1. Find every `defineStorageDriveCorsSettings(` call in the app's config.\n2. For each one, decide whether the service's own sites should also reach that drive. If yes (the usual case, and always fine when the list is `['*']`), leave the call as it is.\n3. If only the listed origins may reach the drive, pass `{ includeServiceOrigins: false }` as the third argument, keeping any other options it already has.\n4. Deploy when convenient: the bucket's CORS rule only changes on the next deploy of the service that owns the drive.",
+          "detect": "Search the app for `defineStorageDriveCorsSettings(`. Every call that does not set `includeServiceOrigins` now allows the service's own origins as well. The type check does not flag these.",
+          "verify": "Every `defineStorageDriveCorsSettings` call either intends the service's own origins to be allowed or sets `includeServiceOrigins: false`. The type check cannot tell the two apart."
+        },
+        {
+          "id": "javascript-runtime-node26",
+          "title": "Functions can run on Node 26",
+          "impact": "none",
+          "packages": ["@qpqjs/core", "@qpqjs/deploy-aws"],
+          "description": "`JavascriptRuntimeVersion.Node26` (`'node26'`) is a new option for `defineJavascriptRuntime({ runtimeVersion })`. On AWS it deploys the service's Lambdas on `nodejs26.x`. The default is unchanged (Node 22)."
+        },
+        {
+          "id": "storage-drive-cdn",
+          "title": "Storage drives can be served through a private CDN with signed links",
+          "impact": "none",
+          "packages": ["@qpqjs/webserver", "@qpqjs/config-aws", "@qpqjs/deploy-aws", "@qpqjs/actionprocessor-aws"],
+          "description": "`defineStorageDriveCdn(storageDriveName, { domain })` serves a drive through a private CloudFront distribution on its own host, which answers nothing without a valid signed link: files are read through `/download/<key>` and written through `/upload/<key>` (the door is stripped, so any key works). `askFileGenerateTemporarySecureUrl` and `askFileGenerateTemporaryUploadSecureUrl` on that drive then return links to the CDN instead of to the bucket, so callers do not change and the browser only ever talks to the app's own host. Links are signed with a per-drive KMS RSA key using SHA-256, so the private key never leaves KMS. An upload link does not fix the content type or disposition the way an S3 link does; the upload sends them as headers, so check a stored file before trusting it. The drive must be defined in the same service and have no crypto key. The host must be on the app's CloudFront certificate."
+        },
+        {
+          "id": "trace-story-flushed-module-code",
+          "title": "Story traces work on node 26 when the story was loaded a while before",
+          "impact": "none",
+          "packages": ["@qpqjs/actionprocessor-node"],
+          "description": "`askTraceStory` (and `traceStoryExecution`) returned a trace with no steps on node 26 once V8 had flushed the bytecode of the story's module, which happens to a story loaded some time before it is traced. Breakpoint positions are now read line by line when the whole-script read comes back empty, so the story and every function it calls are traced again. Only lines of top-level module code, which ran when the module loaded, get no breakpoints in that case."
+        },
+        {
+          "id": "user-directory-grants-wait-for-service-role",
+          "title": "A new service with a user directory deploys first time",
+          "impact": "none",
+          "packages": ["@qpqjs/deploy-aws"],
+          "description": "The policies holding the grants of a user directory's trigger lambdas now wait for the service role created in the same inf stack. Before, the first deploy of a service with a user directory could create a policy before the role and roll back with \"The role with name ... cannot be found\". The lambdas themselves already waited. Stacks that are already deployed are not changed by it."
+        }
+      ]
+    },
+    {
       "version": "0.15.1",
       "date": "2026-12-17",
       "changes": [

@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/actionprocessor-web",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "description": "Action processors that run quidproquo stories in the browser.",
   "main": "./lib/commonjs/index.js",
   "module": "./lib/esm/index.js",
@@ -51,14 +51,14 @@
   },
   "homepage": "https://quidproquojs.com",
   "dependencies": {
-    "@qpqjs/actionprocessor-js": "0.15.1",
-    "@qpqjs/core": "0.15.1",
-    "@qpqjs/web": "0.15.1",
-    "@qpqjs/webserver": "0.15.1"
+    "@qpqjs/actionprocessor-js": "0.16.0",
+    "@qpqjs/core": "0.16.0",
+    "@qpqjs/web": "0.16.0",
+    "@qpqjs/webserver": "0.16.0"
   },
   "devDependencies": {
-    "@qpqjs/testing": "0.15.1",
-    "@qpqjs/tsconfig": "0.15.1",
+    "@qpqjs/testing": "0.16.0",
+    "@qpqjs/tsconfig": "0.16.0",
     "typescript": "^5.8.2"
   },
   "engines": {

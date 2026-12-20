@@ -1,7 +1,0 @@
-{
-  "id": "trace-story-flushed-module-code",
-  "title": "Story traces work on node 26 when the story was loaded a while before",
-  "impact": "none",
-  "packages": ["@qpqjs/actionprocessor-node"],
-  "description": "`askTraceStory` (and `traceStoryExecution`) returned a trace with no steps on node 26 once V8 had flushed the bytecode of the story's module, which happens to a story loaded some time before it is traced. Breakpoint positions are now read line by line when the whole-script read comes back empty, so the story and every function it calls are traced again. Only lines of top-level module code, which ran when the module loaded, get no breakpoints in that case."
-}
