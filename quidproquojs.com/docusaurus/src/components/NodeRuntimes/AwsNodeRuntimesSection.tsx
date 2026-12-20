@@ -26,32 +26,34 @@ export const AwsNodeRuntimesSection = (): ReactNode => {
         picks the rest. Each row is a deployed service pinned to that version, asked just now what it is actually running.
       </p>
 
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>Service</th>
-            <th>defineJavascriptRuntime</th>
-            <th>Node</th>
-            <th>V8</th>
-            <th>Platform</th>
-          </tr>
-        </thead>
-        <tbody>
-          {reports.map((report) => (
-            <tr key={report.service}>
-              <td>
-                <a href={report.url}>{report.service}</a>
-              </td>
-              <td>
-                <code>{report.setting}</code>
-              </td>
-              <td>{renderCell(report, (description) => description.runtime.version)}</td>
-              <td>{renderCell(report, (description) => description.engine.version)}</td>
-              <td>{renderCell(report, (description) => `${description.platform} ${description.arch}`)}</td>
+      <div className={styles.tableScroll}>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Service</th>
+              <th>defineJavascriptRuntime</th>
+              <th>Node</th>
+              <th>V8</th>
+              <th>Platform</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {reports.map((report) => (
+              <tr key={report.service}>
+                <td>
+                  <a href={report.url}>{report.service}</a>
+                </td>
+                <td>
+                  <code>{report.setting}</code>
+                </td>
+                <td>{renderCell(report, (description) => description.runtime.version)}</td>
+                <td>{renderCell(report, (description) => description.engine.version)}</td>
+                <td>{renderCell(report, (description) => `${description.platform} ${description.arch}`)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 };

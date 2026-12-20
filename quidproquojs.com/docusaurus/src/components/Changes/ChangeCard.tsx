@@ -38,12 +38,16 @@ export const ChangeCard = ({ change }: { change: Change }): ReactNode => (
       </div>
     </header>
 
-    <MarkdownText text={change.description} />
+    <div className={styles.prose}>
+      <MarkdownText text={change.description} />
+    </div>
 
     {change.upgradePath && (
       <section className={styles.upgrade}>
         <h4 className={styles.upgradeHeading}>How to upgrade</h4>
-        <MarkdownText text={change.upgradePath} />
+        <div className={`${styles.prose} ${styles.upgradeSteps}`}>
+          <MarkdownText text={change.upgradePath} />
+        </div>
         {change.requiresDeployed && (
           <p className={styles.deploy}>
             Before installing this version, deploy and finish:{' '}
@@ -59,15 +63,25 @@ export const ChangeCard = ({ change }: { change: Change }): ReactNode => (
           </p>
         )}
         {change.impact === ChangeImpact.Data && <p className={styles.deploy}>{deployNote(change)}</p>}
-        {change.detect && (
-          <p>
-            <strong>Affected if you have:</strong> <InlineMarkdown text={change.detect} />
-          </p>
-        )}
-        {change.verify && (
-          <p>
-            <strong>Done when:</strong> <InlineMarkdown text={change.verify} />
-          </p>
+        {(change.detect || change.verify) && (
+          <dl className={styles.facts}>
+            {change.detect && (
+              <>
+                <dt>Affected if you have</dt>
+                <dd>
+                  <InlineMarkdown text={change.detect} />
+                </dd>
+              </>
+            )}
+            {change.verify && (
+              <>
+                <dt>Done when</dt>
+                <dd>
+                  <InlineMarkdown text={change.verify} />
+                </dd>
+              </>
+            )}
+          </dl>
         )}
       </section>
     )}

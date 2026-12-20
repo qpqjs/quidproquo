@@ -6,6 +6,10 @@
   color: var(--qpq-muted);
 }
 
+.tableScroll {
+  overflow-x: auto;
+}
+
 .table {
   display: table;
   width: 100%;
