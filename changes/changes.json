@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.16.3",
+      "date": "2026-12-21",
+      "changes": [
+        {
+          "id": "backend-json-imports-are-data",
+          "title": "A backend that imports a JSON file gets its value on AWS, not its text",
+          "impact": "none",
+          "packages": ["@qpqjs/deploy-rspack"],
+          "description": "Importing a `.json` file from an app's own code (`import data from './data.json'`) in a service now gives the parsed value in the deployed lambda and in a federated remote, the same as on the local dev server. It used to give the file's text, as a string, so code that worked locally got a string once deployed. `.yaml` files still give their text."
+        }
+      ]
+    },
+    {
       "version": "0.16.2",
       "date": "2026-12-21",
       "changes": [

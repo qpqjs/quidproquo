@@ -1,6 +1,6 @@
 {
   "name": "@qpqjs/eslint-config",
-  "version": "0.16.2",
+  "version": "0.16.3",
   "description": "eslint config for quidproquo projects.",
   "main": "eslint.config.mjs",
   "exports": {
