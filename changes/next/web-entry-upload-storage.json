@@ -1,9 +1,0 @@
-{
-  "id": "web-entry-upload-storage",
-  "title": "Web entries can upload builds too big for the default 512 MiB",
-  "impact": "none",
-  "packages": [
-    "@qpqjs/deploy-aws"
-  ],
-  "description": "`defineWebEntry` with `autoUpload`: the lambda that uploads the build now has 4 GiB of disk space (was the aws default of 512 MiB). It holds the zipped build and the unpacked build at the same time, so a large build, such as a site with a video in it, could run out of space. The next deploy replaces that lambda and uploads the build again. The files already in the bucket stay."
-}
