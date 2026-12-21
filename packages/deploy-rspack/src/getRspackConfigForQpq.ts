@@ -5,6 +5,7 @@ import { Configuration, IgnorePlugin, RspackPluginInstance } from '@rspack/core'
 import { getQpqBundleExternals } from './getQpqBundleExternals';
 import { getRspackBuildMode } from './getRspackBuildMode';
 import { getQpqCircularCheckPlugin, QpqPlugin } from './plugins';
+import { yamlSourceRule } from './yamlSourceRule';
 
 export const getRspackConfig = (qpqConfig: QPQConfig, buildPath: string, entries: Record<string, string>, nodeModulePath: string): Configuration => {
   const bundleOptions = qpqCoreUtils.getBackendBundleOptions(qpqConfig);
@@ -45,13 +46,7 @@ export const getRspackConfig = (qpqConfig: QPQConfig, buildPath: string, entries
     plugins: [new QpqPlugin({ qpqConfigs: [qpqConfig], nodeModulePath }), getQpqCircularCheckPlugin(), ...ignoreModulePlugins],
 
     module: {
-      rules: [
-        {
-          test: /\.(yaml|json)$/,
-          type: 'asset/source',
-          exclude: /node_modules/,
-        },
-      ],
+      rules: [yamlSourceRule],
     },
 
     ignoreWarnings: [

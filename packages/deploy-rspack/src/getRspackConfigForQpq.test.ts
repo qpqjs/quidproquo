@@ -2,8 +2,12 @@ import { defineAwsServiceAccountInfo } from '@qpqjs/config-aws';
 import { defineBackendBundleOptions } from '@qpqjs/core';
 import { buildTestQpqConfig } from '@qpqjs/testing';
 
-import { describe, expect, it } from 'vitest';
-import { IgnorePlugin } from '@rspack/core';
+import * as fs from 'fs';
+import { createRequire } from 'module';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Configuration, IgnorePlugin, rspack } from '@rspack/core';
 
 import { getAllRspackConfig, getRspackConfig } from './getRspackConfigForQpq';
 import { QpqPlugin } from './plugins';
@@ -132,5 +136,55 @@ describe('getAllRspackConfig', () => {
     const config = getAllRspackConfig(buildTestQpqConfig(), entries);
 
     expect(config.output?.path).toBe('build');
+  });
+});
+
+/** Bundles one file with a config's module rules, and resolves with what the bundle exports. */
+const bundleWithRulesOf = (config: Configuration, workDirectory: string): Promise<Record<string, unknown>> =>
+  new Promise((resolve, reject) => {
+    const outputDirectory = fs.mkdtempSync(path.join(workDirectory, 'out-'));
+    const compiler = rspack({
+      context: workDirectory,
+      entry: './entry.js',
+      mode: 'production',
+      target: 'node',
+      devtool: false,
+      output: { path: outputDirectory, filename: 'index.cjs', library: { type: 'commonjs2' } },
+      module: config.module,
+    });
+
+    compiler.run((error, stats) => {
+      compiler.close(() => undefined);
+      if (error || stats?.hasErrors()) {
+        reject(error ?? new Error(stats?.toString({ all: false, errors: true })));
+        return;
+      }
+      resolve(createRequire(__filename)(path.join(outputDirectory, 'index.cjs')));
+    });
+  });
+
+describe('imported data files', () => {
+  let workDirectory: string;
+
+  beforeAll(() => {
+    workDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'qpq-data-files-'));
+    fs.writeFileSync(path.join(workDirectory, 'enemies.json'), '{ "golbin": { "hitpoints": 20 } }');
+    fs.writeFileSync(path.join(workDirectory, 'enemies.yaml'), 'golbin:\n  hitpoints: 20\n');
+    fs.writeFileSync(
+      path.join(workDirectory, 'entry.js'),
+      "import json from './enemies.json';\nimport yaml from './enemies.yaml';\nexport { json, yaml };\n",
+    );
+  });
+
+  afterAll(() => {
+    fs.rmSync(workDirectory, { recursive: true, force: true });
+  });
+
+  it('gives json as its value and yaml as its text', async () => {
+    const config = getRspackConfig(buildTestQpqConfig(), 'out', { handler: './src/handler.ts' }, 'node_modules');
+    const { json, yaml } = await bundleWithRulesOf(config, workDirectory);
+
+    expect(json).toEqual({ golbin: { hitpoints: 20 } });
+    expect(yaml).toBe('golbin:\n  hitpoints: 20\n');
   });
 });
