@@ -42,6 +42,27 @@ describe('generateStorageDriveCdnLink', () => {
     );
   });
 
+  it('signs a link a browser sends unchanged, whatever the download name and the key hold', async () => {
+    const url = await generateStorageDriveCdnLink(
+      cdn,
+      buildTestQpqConfig([cdn]),
+      'us-test-1',
+      StorageDriveCdnLinkDoor.Download,
+      "chats/it's (1)!*.pdf",
+      60_000,
+      { 'response-content-disposition': `attachment; filename="Bank (4).pdf"; filename*=UTF-8''Bank%20%284%29.pdf` },
+    );
+
+    const signedUrl = vi.mocked(generateCloudFrontSignedUrl).mock.calls[0]![0];
+
+    expect(url).toBe(`${signedUrl}#signed`);
+    expect(signedUrl).not.toMatch(/[!'()*]/);
+    expect(new URL(signedUrl).href).toBe(signedUrl);
+    expect(new URL(signedUrl).searchParams.get('response-content-disposition')).toBe(
+      `attachment; filename="Bank (4).pdf"; filename*=UTF-8''Bank%20%284%29.pdf`,
+    );
+  });
+
   it('points an upload through the upload door with no query', async () => {
     const url = await generateStorageDriveCdnLink(cdn, buildTestQpqConfig([cdn]), 'us-test-1', StorageDriveCdnLinkDoor.Upload, 'a.txt', 1000);
 
