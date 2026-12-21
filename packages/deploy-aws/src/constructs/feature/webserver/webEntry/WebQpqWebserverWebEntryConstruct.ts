@@ -27,6 +27,9 @@ import { QpqWebServerCacheConstruct } from '../cache/QpqWebServerCacheConstruct'
 import { buildCleanUrlsFunctionCode } from './utils/buildCleanUrlsFunctionCode';
 import { convertSecurityHeadersFromQpqSecurityHeaders } from './utils/securityHeaders';
 
+/** Disk space for the upload lambda, which holds the zipped build and the unpacked build together. The aws default is 512 MiB. */
+const WEB_ENTRY_UPLOAD_STORAGE_MIB = 4096;
+
 export type WebQpqWebserverWebEntryConstructProps = {
   webEntryConfig: WebEntryQPQWebServerConfigSetting;
 } & QpqConstructBlockProps;
@@ -177,6 +180,7 @@ export class WebQpqWebserverWebEntryConstruct extends QpqConstructBlock {
         destinationBucket: originBucket,
         distribution,
         distributionPaths: ['/*'],
+        ephemeralStorageSize: cdk.Size.mebibytes(WEB_ENTRY_UPLOAD_STORAGE_MIB),
       });
     }
 

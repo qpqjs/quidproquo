@@ -5,7 +5,10 @@ import { defineDns, defineWebEntry, QPQConfigAdvancedWebEntrySettings, qpqWebSer
 
 import { App, Stack } from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
-import { describe, expect, it } from 'vitest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { WebQpqWebserverWebEntryConstruct } from './WebQpqWebserverWebEntryConstruct';
 
@@ -15,13 +18,16 @@ const baseOptions: QPQConfigAdvancedWebEntrySettings = {
   storageDrive: { sourceStorageDrive: 'website', autoUpload: false },
 };
 
-const synth = (options: Partial<QPQConfigAdvancedWebEntrySettings> = {}) => {
-  const qpqConfig: QPQConfig = buildTestQpqConfig([
-    defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
-    defineDns(['example.com']),
-    defineStorageDrive('website'),
-    defineWebEntry('site', { ...baseOptions, ...options }),
-  ]);
+const synth = (options: Partial<QPQConfigAdvancedWebEntrySettings> = {}, configRoot?: string) => {
+  const qpqConfig: QPQConfig = buildTestQpqConfig(
+    [
+      defineAwsServiceAccountInfo('123456789012', 'ap-southeast-2'),
+      defineDns(['example.com']),
+      defineStorageDrive('website'),
+      defineWebEntry('site', { ...baseOptions, ...options }),
+    ],
+    { configRoot },
+  );
   const stack = new Stack(new App(), 'web', { env: { account: '123456789012', region: 'ap-southeast-2' } });
 
   new WebQpqWebserverWebEntryConstruct(stack, 'entry', { qpqConfig, webEntryConfig: qpqWebServerUtils.getWebEntryConfigs(qpqConfig)[0]! });
@@ -102,5 +108,27 @@ describe('WebQpqWebserverWebEntryConstruct not found and clean urls', () => {
     for (const behaviour of [config.DefaultCacheBehavior, ...config.CacheBehaviors]) {
       expect(behaviour.FunctionAssociations).toEqual([expect.objectContaining({ EventType: 'viewer-request' })]);
     }
+  });
+});
+
+describe('WebQpqWebserverWebEntryConstruct upload', () => {
+  let buildPath: string;
+
+  beforeAll(() => {
+    buildPath = fs.mkdtempSync(path.join(os.tmpdir(), 'qpq-web-entry-'));
+    fs.writeFileSync(path.join(buildPath, 'index.html'), '<!doctype html>');
+  });
+
+  afterAll(() => {
+    fs.rmSync(buildPath, { recursive: true, force: true });
+  });
+
+  it('gives the upload lambda room for a zipped and an unpacked build together', () => {
+    const template = synth({ buildPath, storageDrive: { autoUpload: true } }, '');
+
+    template.resourceCountIs('Custom::CDKBucketDeployment', 1);
+    template.hasResourceProperties('AWS::Lambda::Function', {
+      EphemeralStorage: { Size: 4096 },
+    });
   });
 });
