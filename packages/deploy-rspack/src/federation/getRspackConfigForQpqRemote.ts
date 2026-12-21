@@ -19,6 +19,7 @@ import { Configuration, IgnorePlugin } from '@rspack/core';
 import { getQpqBundleExternals } from '../getQpqBundleExternals';
 import { getRspackBuildMode } from '../getRspackBuildMode';
 import { getQpqCircularCheckPlugin } from '../plugins';
+import { yamlSourceRule } from '../yamlSourceRule';
 import { getFederatedRemoteInfoForQpqConfig } from './getFederatedRemoteInfoForQpqConfig';
 
 // The framework packages the lambda host provides as MF singletons. Built from the
@@ -136,11 +137,7 @@ export const getRspackConfigForQpqRemote = (qpqConfig: QPQConfig, buildPath: str
 
     module: {
       rules: [
-        {
-          test: /\.(yaml|json)$/,
-          type: 'asset/source',
-          exclude: /node_modules/,
-        },
+        yamlSourceRule,
         {
           // Chain source maps from COMPILED dependencies (org libs shipping .js + .js.map)
           // into the remote's output map, so execution traces show their original TS
