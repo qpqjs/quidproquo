@@ -1,10 +1,7 @@
 {
   "id": "backend-json-imports-are-data",
   "title": "A backend that imports a JSON file gets its value on AWS, not its text",
-  "impact": "api",
+  "impact": "none",
   "packages": ["@qpqjs/deploy-rspack"],
-  "description": "Importing a `.json` file from an app's own code (`import data from './data.json'`) in a service now gives the parsed value in the deployed lambda and in a federated remote, the same as on the local dev server. They used to give the file's text, as a string, so code that worked locally got a string once deployed. `.yaml` files still give their text.",
-  "upgradePath": "1. Find every import or `require` of a `.json` file in backend code.\n2. Where the result is treated as text, such as passed to `JSON.parse`, use it as it is instead. Where the text itself is wanted, call `JSON.stringify` on it.\n3. Remove any code that copes with both a string and an object.\n4. If a deployed service stored anything worked out from such a file while it was text, work it out again.",
-  "detect": "Search the backend code for `.json'` and `.json\"` in imports and `require` calls. The type check does not find these: it already sees the import as an object.",
-  "verify": "No imported `.json` value is passed to `JSON.parse` or treated as a string. A passing type check does not prove this when the value is cast."
+  "description": "Importing a `.json` file from an app's own code (`import data from './data.json'`) in a service now gives the parsed value in the deployed lambda and in a federated remote, the same as on the local dev server. It used to give the file's text, as a string, so code that worked locally got a string once deployed. `.yaml` files still give their text."
 }
