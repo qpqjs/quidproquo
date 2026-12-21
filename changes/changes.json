@@ -1,6 +1,19 @@
 {
   "releases": [
     {
+      "version": "0.16.1",
+      "date": "2026-12-21",
+      "changes": [
+        {
+          "id": "storage-drive-cdn-named-download-links",
+          "title": "A storage drive CDN's download link works with a download name",
+          "impact": "none",
+          "packages": ["@qpqjs/actionprocessor-aws"],
+          "description": "`askFileGenerateTemporarySecureUrl` with `downloadFilename`, on a drive served by `defineStorageDriveCdn`, gave a link the CDN refused with 403 when a browser followed it (shown by the browser as a CORS failure). The link was signed with `'` unencoded, and a browser sends it as `%27`, so the signature no longer matched. The link's path and query are now encoded so that it is sent exactly as signed. Links without a download name, upload links and drives without a CDN were not affected."
+        }
+      ]
+    },
+    {
       "version": "0.16.0",
       "date": "2026-12-20",
       "changes": [
