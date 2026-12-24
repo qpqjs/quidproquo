@@ -9,12 +9,9 @@ import { processEvent } from './processEvent';
 const waitToFinishWriting = vi.fn(async () => {});
 
 vi.mock('../actionProcessor', () => ({
-  getDevServerActionProcessors: async () => ({}),
+  getDevServerActionProcessors: async (config: any, loader: any, _devServerConfig: any, getEventActionProcessors: any) =>
+    getEventActionProcessors(config, loader),
   getExpressApiEventEventProcessor: async () => ({}),
-}));
-
-vi.mock('@qpqjs/actionprocessor-js', () => ({
-  getCustomActionActionProcessor: async () => ({}),
 }));
 
 vi.mock('../implementations/logger', () => ({

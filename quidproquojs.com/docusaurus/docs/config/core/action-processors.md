@@ -29,7 +29,7 @@ function defineActionProcessors(
 
 ### `getActionProcessors` — `QpqFunctionRuntime` (required)
 
-A reference (usually a relative path string of the form `'/path/to/file::exportedFunctionName'`) to a module whose export is an `ActionProcessorListResolver` — an async function called with the resolved config and a dynamic module loader that returns an **action processor list**: a map from action type to its processor function.
+A reference (usually a relative path string of the form `'/path/to/file::exportedFunctionName'`) to a module whose export is an `ActionProcessorListResolver` — an async function called with the resolved config, a dynamic module loader and the processors being overridden, which returns an **action processor list**: a map from action type to its processor function.
 
 ```typescript
 // getCustomProcessors.ts
@@ -44,6 +44,29 @@ export const getCustomProcessors: ActionProcessorListResolver = async (qpqConfig
 ```
 
 Each key is an **action type**; each value is the processor that runs when a story yields an action of that type. Because the runtime merges all processor sources into a single map (later sources spread over earlier ones), a source that provides a key matching a built-in action type **overrides** the built-in processor, and a source that provides a new key **registers a custom action**. You can declare `defineActionProcessors` more than once — every declared source is loaded and merged. Each source's `uniqueKey` is derived from its runtime reference.
+
+## Falling back to the processor you replaced
+
+The resolver's optional third argument, `baseActionProcessors`, holds the processors underneath your source: the built-in ones, keyed by action type. An override can hand a call it does not want back to the one it replaced:
+
+```typescript
+import { ActionProcessorListResolver, askFileReadTextContents, createActionProcessor } from '@qpqjs/core';
+
+export const getFileProcessors: ActionProcessorListResolver = createActionProcessor(
+  askFileReadTextContents,
+  (qpqConfig, dynamicModuleLoader, baseActionProcessors) => {
+    const baseProcessor = baseActionProcessors![askFileReadTextContents.actionType];
+
+    return async (...args) => {
+      const [payload] = args;
+
+      return payload.drive === 'my-drive' ? readFromSomewhereElse(payload) : baseProcessor(...args);
+    };
+  },
+);
+```
+
+Every declared source is given the same base processors. One source never sees another source's processors, so two sources overriding the same action type do not chain.
 
 ## Returning results from a processor
 

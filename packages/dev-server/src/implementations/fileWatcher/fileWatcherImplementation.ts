@@ -1,4 +1,3 @@
-import { getCustomActionActionProcessor } from '@qpqjs/actionprocessor-js';
 import {
   askExecuteStory,
   createRuntime,
@@ -127,10 +126,7 @@ export const fileWatcherImplementation = async (devServerConfig: ResolvedDevServ
     const resolveStory = createRuntime(
       qpqConfig,
       storySession,
-      async () => ({
-        ...(await getDevServerActionProcessors(qpqConfig, dynamicModuleLoaderForService, devServerConfig)),
-        ...(await getCustomActionActionProcessor(qpqConfig, dynamicModuleLoaderForService)),
-      }),
+      () => getDevServerActionProcessors(qpqConfig, dynamicModuleLoaderForService, devServerConfig),
       getDateNow,
       logger,
       `${serviceName}::storage-event::${generateUuid()}`,

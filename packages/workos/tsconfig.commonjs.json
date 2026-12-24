@@ -1,0 +1,3 @@
+{
+  "extends": "@qpqjs/tsconfig/tsconfig.commonjs.json"
+}

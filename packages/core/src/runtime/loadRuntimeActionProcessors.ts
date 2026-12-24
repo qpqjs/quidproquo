@@ -18,6 +18,7 @@ export const loadActionProcessorList = async (
   runtime: QpqFunctionRuntime,
   qpqConfig: QPQConfig,
   dynamicModuleLoader: DynamicModuleLoader,
+  baseActionProcessors?: ActionProcessorList,
 ): Promise<ActionProcessorList> => {
   const resolver: ActionProcessorListResolver = await dynamicModuleLoader(runtime);
 
@@ -25,7 +26,7 @@ export const loadActionProcessorList = async (
     throw new Error(`Expected action processor source to be a function, but got ${typeof resolver}: ${JSON.stringify(runtime)}`);
   }
 
-  const actionProcessorList = await resolver(qpqConfig, dynamicModuleLoader);
+  const actionProcessorList = await resolver(qpqConfig, dynamicModuleLoader, baseActionProcessors);
 
   if (typeof actionProcessorList !== 'object' || actionProcessorList === null) {
     throw new Error(`Expected action processor list to be an object, but got ${typeof actionProcessorList}: ${JSON.stringify(runtime)}`);

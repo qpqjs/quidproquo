@@ -38,6 +38,9 @@ export function NavBar() {
             </svg>
             GitHub
           </a>
+          <a className="btn btn--primary btn--sm" href="/login">
+            Log in
+          </a>
         </div>
       </div>
     </header>

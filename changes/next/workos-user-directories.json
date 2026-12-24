@@ -1,0 +1,7 @@
+{
+  "id": "workos-user-directories",
+  "title": "WorkOS as the login provider for a user directory",
+  "impact": "none",
+  "packages": ["@qpqjs/workos", "@qpqjs/core", "@qpqjs/actionprocessor-js", "@qpqjs/dev-server"],
+  "description": "The new `@qpqjs/workos` package signs users in through WorkOS. List a directory in `defineWorkOsUserDirectories([{ userDirectoryName, clientId }])` and its logins, tokens and user lookups go to WorkOS; directories that are not listed keep the provider they had. Each listed directory gets a `workos-<userDirectoryName>-api-key` secret, which has to be given the WorkOS API key, and has to be listed in every service that checks its tokens. A second factor, password reset and change, email verification, creating, listing and updating users are not supported yet, and answer `NotImplemented`.\n\nTo make this possible, an action processor source registered with `defineActionProcessors` is now also given the processors it overrides, as an optional third argument (`baseActionProcessors`), so it can hand a call back to the one it replaced. The function passed to `createActionProcessor` receives it too."
+}

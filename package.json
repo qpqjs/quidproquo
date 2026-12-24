@@ -64,6 +64,7 @@
     "packages/actionprocessor-node",
     "packages/actionprocessor-aws",
     "packages/neo4j",
+    "packages/workos",
     "packages/dev-server",
     "packages/deploy-rspack",
     "packages/deploy-aws",

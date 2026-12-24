@@ -8,10 +8,10 @@ import {
   QpqFunctionRuntime,
 } from '@qpqjs/core';
 
-function getActionProcessorListLoader(dynamicModuleLoader: DynamicModuleLoader, qpqConfig: QPQConfig) {
+function getActionProcessorListLoader(dynamicModuleLoader: DynamicModuleLoader, qpqConfig: QPQConfig, baseActionProcessors?: ActionProcessorList) {
   return async function loadModule(qpqFunctionRuntime: QpqFunctionRuntime): Promise<ActionProcessorList> {
     try {
-      return await loadActionProcessorList(qpqFunctionRuntime, qpqConfig, dynamicModuleLoader);
+      return await loadActionProcessorList(qpqFunctionRuntime, qpqConfig, dynamicModuleLoader, baseActionProcessors);
     } catch (e) {
       // eslint-disable-next-line no-console -- the resolver runs before any logger exists, and the caller settles every loader.
       console.log(`Unable to dynamically load action processors: [${e}] ${JSON.stringify(qpqFunctionRuntime)}`);
@@ -21,9 +21,13 @@ function getActionProcessorListLoader(dynamicModuleLoader: DynamicModuleLoader, 
   };
 }
 
-const getProcessCustomAction = async (qpqConfig: QPQConfig, dynamicModuleLoader: DynamicModuleLoader): Promise<ActionProcessorList> => {
+const getProcessCustomAction = async (
+  qpqConfig: QPQConfig,
+  dynamicModuleLoader: DynamicModuleLoader,
+  baseActionProcessors?: ActionProcessorList,
+): Promise<ActionProcessorList> => {
   try {
-    const actionProcessorListLoader = getActionProcessorListLoader(dynamicModuleLoader, qpqConfig);
+    const actionProcessorListLoader = getActionProcessorListLoader(dynamicModuleLoader, qpqConfig, baseActionProcessors);
     const getCustomActionProcessors = qpqCoreUtils.getActionProcessorSources(qpqConfig);
 
     const possibleModuleResults = await Promise.allSettled(getCustomActionProcessors.map(actionProcessorListLoader));
@@ -46,11 +50,13 @@ const getProcessCustomAction = async (qpqConfig: QPQConfig, dynamicModuleLoader:
  * Loads and merges the user-defined action processor lists declared via
  * defineActionProcessors. A source that fails to load or does not validate is
  * skipped (logged), never fatal. Composition roots spread this LAST so custom
- * processors can override the built-in ones.
+ * processors can override the built-in ones. Every source is given the same
+ * processors to fall back to: the layers under this one, never another source's.
  */
 export const getCustomActionActionProcessor: ActionProcessorListResolver = async (
   qpqConfig: QPQConfig,
   dynamicModuleLoader: DynamicModuleLoader,
+  baseActionProcessors?: ActionProcessorList,
 ): Promise<ActionProcessorList> => ({
-  ...(await getProcessCustomAction(qpqConfig, dynamicModuleLoader)),
+  ...(await getProcessCustomAction(qpqConfig, dynamicModuleLoader, baseActionProcessors)),
 });

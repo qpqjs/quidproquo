@@ -23,6 +23,24 @@ describe('composeActionProcessorLayers', () => {
     expect(await processors.b!({}, {} as never, {}, {} as never, () => {}, noopDynamicModuleLoader, {} as never)).toEqual(['host']);
   });
 
+  it('gives each layer the merged layers under it', async () => {
+    const seen: string[][] = [];
+    const recordingLayer =
+      (type: string): ActionProcessorListResolver =>
+      async (_qpqConfig, _dynamicModuleLoader, baseActionProcessors = {}) => {
+        seen.push(Object.keys(baseActionProcessors).sort());
+        return { [type]: async () => [type] };
+      };
+
+    await composeActionProcessorLayers(buildTestQpqConfig(), noopDynamicModuleLoader, [
+      recordingLayer('a'),
+      recordingLayer('b'),
+      recordingLayer('c'),
+    ]);
+
+    expect(seen).toEqual([[], ['a'], ['a', 'b']]);
+  });
+
   it('answers an empty list for no layers', async () => {
     expect(await composeActionProcessorLayers(buildTestQpqConfig(), noopDynamicModuleLoader, [])).toEqual({});
   });

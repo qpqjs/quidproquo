@@ -1,4 +1,3 @@
-import { getCustomActionActionProcessor } from '@qpqjs/actionprocessor-js';
 import {
   ActionProcessorListResolver,
   askProcessEvent,
@@ -37,13 +36,7 @@ export const processEvent = async <E, ER>(
     storySession,
     async () =>
       withProcessorDelay(
-        {
-          ...(await getDevServerActionProcessors(qpqConfig, dynamicModuleLoader, devServerConfig)),
-          ...(await getActionProcessors(qpqConfig, dynamicModuleLoader)),
-
-          // Always done last, so they can ovveride the default ones if the user wants.
-          ...(await getCustomActionActionProcessor(qpqConfig, dynamicModuleLoader)),
-        },
+        await getDevServerActionProcessors(qpqConfig, dynamicModuleLoader, devServerConfig, getActionProcessors),
         devServerConfig.delay,
       ),
     getDateNow,

@@ -22,6 +22,18 @@ describe('getCustomActionActionProcessor', () => {
     expect(apl[customType]).toBe(customProcessor);
   });
 
+  it('hands each source the processors it is layered over', async () => {
+    const qpqConfig = buildTestQpqConfig([defineActionProcessors('/a::get')]);
+    const builtIn = async () => actionResult('built in');
+    const loader: DynamicModuleLoader = async () => async (_config: unknown, _loader: unknown, base: Record<string, unknown>) => ({
+      [customType]: base[customType],
+    });
+
+    const apl = await getCustomActionActionProcessor(qpqConfig, loader, { [customType]: builtIn });
+
+    expect(apl[customType]).toBe(builtIn);
+  });
+
   it('returns an empty list when there are no action processor sources', async () => {
     const apl = await getCustomActionActionProcessor(buildTestQpqConfig(), async () => null);
 

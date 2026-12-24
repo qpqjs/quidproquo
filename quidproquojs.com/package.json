@@ -68,6 +68,7 @@
     "@qpqjs/web-admin": "file:../packages/web-admin",
     "@qpqjs/web-react": "file:../packages/web-react",
     "@qpqjs/webserver": "file:../packages/webserver",
+    "@qpqjs/workos": "file:../packages/workos",
     "@rjsf/chakra-ui": "^6.6.1",
     "@rjsf/core": "^6.6.1",
     "@rjsf/utils": "^6.6.2",

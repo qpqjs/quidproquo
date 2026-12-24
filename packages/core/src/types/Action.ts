@@ -46,17 +46,34 @@ export type ActionProcessor<TAction extends Action<any>, TReturn = any> = (
   streamRegistry: StreamRegistry,
 ) => AsyncActionProcessorResult<TReturn>;
 
-// Generator<
-//  Thing you are giving to QPQ,
-//  Thing the function returns to the regular logic,
-//  the thing QPQ gives us
-// >
+/**
+ * The generator a story or `ask*` function returns. `TAction` is the action it yields to QPQ,
+ * `TReturn` is what the function returns to the logic that called it, and `TQPQReturn` is what QPQ
+ * hands back for each yielded action.
+ */
 export type ActionRequester<TAction extends Action<any>, TReturn = undefined, TQPQReturn = TReturn> = Generator<TAction, TReturn, TQPQReturn>;
 
+/**
+ * The action processors a runtime has, keyed by action type. The runtime looks up each action a
+ * story yields here to find the processor that runs it.
+ */
 export type ActionProcessorList = {
   [key: string]: ActionProcessor<any, any>;
 };
 
-export type ActionProcessorListResolver = (qpqConfig: QPQConfig, dynamicModuleLoader: DynamicModuleLoader) => Promise<ActionProcessorList>;
+/**
+ * Builds a list of action processors for a config. When the list is composed as a layer,
+ * `baseActionProcessors` holds the processors of the layers under it, so an override can hand a call
+ * it does not want to the processor it replaced. It is absent when there is no layer underneath.
+ */
+export type ActionProcessorListResolver = (
+  qpqConfig: QPQConfig,
+  dynamicModuleLoader: DynamicModuleLoader,
+  baseActionProcessors?: ActionProcessorList,
+) => Promise<ActionProcessorList>;
 
+/**
+ * Any story: a function that takes `TArgs` and returns a generator of actions. Used where the code
+ * only needs to know it has a story, not which actions it yields or what it returns.
+ */
 export type AnyStory<TArgs extends Array<any> = Array<any>> = (...args: TArgs) => ActionRequester<Action<any>, any, any>;

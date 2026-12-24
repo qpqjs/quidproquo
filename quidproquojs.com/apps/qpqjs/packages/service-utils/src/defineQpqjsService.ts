@@ -65,7 +65,8 @@ export const defineQpqjsService = (
       lambdaMaxMemoryInMiB: lambdaMemoryInMiB,
       logServiceName: QpqjsServiceEnum.Admin,
 
-      disableLogs: [QpqjsServiceEnum.Admin].includes(service),
+      // Auth is off because its logs would hold passwords and tokens.
+      disableLogs: [QpqjsServiceEnum.Admin, QpqjsServiceEnum.Auth].includes(service),
       disableLambdaWarming: true,
       instantLogs: true,
     },
