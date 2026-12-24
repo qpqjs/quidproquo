@@ -1,0 +1,7 @@
+{
+  "id": "identity-provider-sign-in",
+  "title": "Log in with an identity provider such as Google or Apple",
+  "impact": "none",
+  "packages": ["@qpqjs/core", "@qpqjs/webserver"],
+  "description": "`askUserDirectoryStartIdentityProviderSignIn` answers where to send a browser to log in with an identity provider, and `askUserDirectoryCompleteIdentityProviderSignIn` finishes the login when it comes back. `defineAuthSystem` takes `identityProviders`, which adds the `/identityProvider/start` and `/identityProvider/complete` routes. Only directories on WorkOS support them so far; on Cognito they fail.\n\nThe `/forgotPassword/confirm` route no longer insists on a `username`, for providers whose reset link already says whose password it is. A Cognito directory still needs it."
+}

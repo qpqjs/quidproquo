@@ -6,7 +6,7 @@ import { lazy, memo, Suspense } from 'react';
 const LoginPage = lazy(async () => ({ default: (await import('@qpqjs/auth-service-views/LoginPage')).LoginPage }));
 
 const AppComponent = () =>
-  window.location.pathname.replace(/\/$/, '') === '/login' ? (
+  /^\/login(\/|$)/.test(window.location.pathname) ? (
     <Suspense fallback={null}>
       <LoginPage />
     </Suspense>

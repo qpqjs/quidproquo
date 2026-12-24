@@ -43,7 +43,8 @@ export type ForgotPasswordPayload = {
 };
 
 export type ConfirmForgotPasswordPayload = {
-  username: string;
+  /** Left out when the code alone says whose password it is for, as a provider that emails a link can do. */
+  username?: string;
   code: string;
   password: string;
 };
@@ -51,4 +52,15 @@ export type ConfirmForgotPasswordPayload = {
 export type ChangePasswordPayload = {
   oldPassword: string;
   newPassword: string;
+};
+
+export type StartIdentityProviderSignInPayload = {
+  identityProvider: string;
+  redirectUri: string;
+};
+
+export type CompleteIdentityProviderSignInPayload = {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
 };

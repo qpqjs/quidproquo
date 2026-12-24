@@ -1,6 +1,7 @@
 export * from './askUserDirectoryAssociateSoftwareToken';
 export * from './askUserDirectoryAuthenticateUser';
 export * from './askUserDirectoryChangePassword';
+export * from './askUserDirectoryCompleteIdentityProviderSignIn';
 export * from './askUserDirectoryConfirmEmailVerification';
 export * from './askUserDirectoryConfirmForgotPassword';
 export * from './askUserDirectoryCreateUser';
@@ -20,5 +21,6 @@ export * from './askUserDirectorySetDecodedAccessToken';
 export * from './askUserDirectorySetPassword';
 export * from './askUserDirectorySetUserAttributes';
 export * from './askUserDirectorySignOutUser';
+export * from './askUserDirectoryStartIdentityProviderSignIn';
 export * from './types';
 export * from './UserDirectoryActionType';

@@ -1,5 +1,6 @@
 export * from './askAuthAssociateSoftwareToken';
 export * from './askAuthChangePassword';
+export * from './askAuthCompleteIdentityProviderSignIn';
 export * from './askAuthConfirmForgotPassword';
 export * from './askAuthForgotPassword';
 export * from './askAuthGetUserDirectoryName';
@@ -8,3 +9,4 @@ export * from './askAuthRefreshToken';
 export * from './askAuthRespondToChallenge';
 export * from './askAuthRevokeSession';
 export * from './askAuthSignOut';
+export * from './askAuthStartIdentityProviderSignIn';

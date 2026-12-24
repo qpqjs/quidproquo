@@ -5,6 +5,7 @@ import { LoginStatus } from '../types/LoginStatus';
 export const createInitialLoginState = (): LoginState => ({
   status: LoginStatus.SignedOut,
   authenticationInfo: null,
+  challenge: null,
   user: null,
   error: null,
 });

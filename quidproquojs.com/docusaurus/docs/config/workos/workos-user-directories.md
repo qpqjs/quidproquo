@@ -56,7 +56,12 @@ The config for each directory (its WorkOS setting and its API key [secret](../co
 
 | Action | On a WorkOS directory |
 | --- | --- |
-| `askUserDirectoryAuthenticateUser` | Email and password only. Custom sign in is not supported. |
+| `askUserDirectoryAuthenticateUser` | Email and password. Answers a challenge when WorkOS wants an authenticator code, or an authenticator to be set up. Custom sign in is not supported. |
+| `askUserDirectoryAssociateSoftwareToken`, `askUserDirectoryRespondToAuthChallenge` | Authenticator apps only. The challenge `session` is encrypted and lasts ten minutes. |
+| `askUserDirectoryStartIdentityProviderSignIn`, `askUserDirectoryCompleteIdentityProviderSignIn` | Google and Apple. |
+| `askUserDirectoryForgotPassword` | WorkOS emails a link, not a code to type. |
+| `askUserDirectoryConfirmForgotPassword` | Pass the link's `token` as the code. The username is not used. |
+| `askUserDirectoryChangePassword` | Ends the user's other sessions. |
 | `askUserDirectoryRefreshToken` | Supported. |
 | `askUserDirectoryRevokeRefreshToken` | Ends the one session the token belongs to. |
 | `askUserDirectorySignOutUser` | Ends every session the user has open. |
@@ -64,7 +69,7 @@ The config for each directory (its WorkOS setting and its API key [secret](../co
 | `askUserDirectoryGetUserAttributes` | Takes an email address or a WorkOS user id. |
 | `askUserDirectoryGetUserAttributesByUserId` | Supported. |
 
-These fail with a `NotImplemented` error: `askUserDirectoryAssociateSoftwareToken`, `askUserDirectoryChangePassword`, `askUserDirectoryConfirmEmailVerification`, `askUserDirectoryConfirmForgotPassword`, `askUserDirectoryCreateUser`, `askUserDirectoryForgotPassword`, `askUserDirectoryGetUsers`, `askUserDirectoryGetUsersByAttribute`, `askUserDirectoryRequestEmailVerification`, `askUserDirectoryRespondToAuthChallenge`, `askUserDirectorySetPassword` and `askUserDirectorySetUserAttributes`. Signing in to an account that WorkOS wants a second factor, a verified email, an organization choice or single sign on for fails the same way.
+These fail with a `NotImplemented` error: `askUserDirectoryConfirmEmailVerification`, `askUserDirectoryCreateUser`, `askUserDirectoryGetUsers`, `askUserDirectoryGetUsersByAttribute`, `askUserDirectoryRequestEmailVerification`, `askUserDirectorySetPassword` and `askUserDirectorySetUserAttributes`. Signing in to an account that WorkOS wants a verified email, an organization choice or single sign on for fails the same way.
 
 ## Notes
 
@@ -72,6 +77,8 @@ These fail with a `NotImplemented` error: `askUserDirectoryAssociateSoftwareToke
 - **List the directory in every service that checks its tokens**, not only the one users log in through. A service without the setting checks them against the other provider and refuses them.
 - **Usernames are WorkOS user ids.** An access token holds only the id. To give `displayName` something better to show, add a `display_name` claim to the environment's JWT template.
 - **Sign up.** This package never creates users. Turn sign up off in WorkOS if only people you add should get in.
+- **Set up in the WorkOS dashboard.** Under the application's redirects, add every address Google and Apple logins come back to, and set the password reset address to a page of yours that reads `token` from the address. Whether a second factor is required is set there too.
+- **Google and Apple.** A WorkOS staging environment has shared credentials for testing. A production one needs your own. Someone who hides their email from Apple comes back with a relay address, which does not match a user added under their real one.
 - **Every directory needs its own client id.** Applications in one WorkOS environment share the same users, so directories that must keep their users apart need separate environments.
 
 ## Related

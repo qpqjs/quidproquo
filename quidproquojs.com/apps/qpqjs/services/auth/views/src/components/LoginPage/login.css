@@ -97,3 +97,36 @@
 .login__email {
   color: #98a2b0;
 }
+
+.login__panel button.login__secondary {
+  background: transparent;
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.login__link,
+.login__details summary {
+  margin-top: 16px;
+  color: #98a2b0;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.login__text {
+  margin: 0 0 16px;
+}
+
+.login__text code {
+  overflow-wrap: anywhere;
+}
+
+.login__qr {
+  margin: 0 auto 16px;
+  border-radius: 8px;
+}
+
+.login__change {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+}

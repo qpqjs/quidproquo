@@ -19,6 +19,7 @@ import {
   defineFrontendBundleOptions,
   getDeploySettingList,
   QPQConfig,
+  UserDirectoryIdentityProvider,
 } from 'quidproquo';
 
 import { execSync } from 'child_process';
@@ -53,7 +54,10 @@ export const defineQpqjsService = (
     },
   }),
 
-  defineAuthSystem(QpqjsServiceEnum.Auth, QPQJS_USER_DIRECTORY, { legacyPreferredUsernameEmail: true }),
+  defineAuthSystem(QpqjsServiceEnum.Auth, QPQJS_USER_DIRECTORY, {
+    legacyPreferredUsernameEmail: true,
+    identityProviders: [UserDirectoryIdentityProvider.Google, UserDirectoryIdentityProvider.Apple],
+  }),
 
   defineAwsServiceAccountInfo(
     process.env.AWS_DEFAULT_ACCOUNT!,

@@ -1,9 +1,11 @@
+import { UserDirectoryIdentityProvider } from '@qpqjs/core';
+
 import { FormEvent } from 'react';
 
 import { LoginFormProps } from '../types/LoginFormProps';
 
 /** The email and password form. The fields are read on submit, so the password is never held in React state. */
-export const LoginForm = ({ error, isBusy, onSignIn }: LoginFormProps) => {
+export const LoginForm = ({ error, isBusy, onSignIn, onIdentityProvider }: LoginFormProps) => {
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
@@ -29,6 +31,16 @@ export const LoginForm = ({ error, isBusy, onSignIn }: LoginFormProps) => {
       <button disabled={isBusy} type="submit">
         {isBusy ? 'Logging in' : 'Log in'}
       </button>
+      <button className="login__secondary" disabled={isBusy} onClick={() => onIdentityProvider(UserDirectoryIdentityProvider.Google)} type="button">
+        Continue with Google
+      </button>
+      <button className="login__secondary" disabled={isBusy} onClick={() => onIdentityProvider(UserDirectoryIdentityProvider.Apple)} type="button">
+        Continue with Apple
+      </button>
+
+      <a className="login__link" href="/login/forgot">
+        Forgot your password?
+      </a>
     </form>
   );
 };

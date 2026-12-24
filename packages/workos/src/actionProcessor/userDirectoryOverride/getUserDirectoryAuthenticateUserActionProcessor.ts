@@ -32,8 +32,6 @@ const processAuthenticateUser: WorkOsProcessor<typeof askUserDirectoryAuthentica
       // One answer for a wrong password and an unknown user, so a caller cannot find out who has an account.
       invalid_credentials: incorrectLogin,
       WorkOsHttp404: incorrectLogin,
-      mfa_challenge: notSupported,
-      mfa_enrollment: notSupported,
       email_verification_required: notSupported,
       organization_selection_required: notSupported,
       sso_required: notSupported,

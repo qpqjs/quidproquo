@@ -1,5 +1,6 @@
 import { Nullable } from '@qpqjs/core';
 
+import { WorkOsErrorBody } from '../types';
 import { WorkOsApiError } from './WorkOsApiError';
 
 const WORKOS_API_URL = 'https://api.workos.com';
@@ -7,22 +8,17 @@ const WORKOS_API_URL = 'https://api.workos.com';
 /** Shorter than an API gateway waits, so a slow WorkOS is reported as a timeout and not as a dropped request. */
 const REQUEST_TIMEOUT_MS = 10_000;
 
-type WorkOsErrorBody = {
-  code?: string;
-  error?: string;
-};
-
-const readErrorCode = async (response: Response): Promise<string | undefined> => {
-  // An error body that is not JSON (a proxy's page) simply has no code to report.
+const readErrorBody = async (response: Response): Promise<WorkOsErrorBody> => {
+  // An error body that is not JSON (a proxy's page) simply has nothing to report.
   const body: Nullable<WorkOsErrorBody> = await response.json().catch(() => null);
 
-  return body?.code ?? body?.error;
+  return body ?? {};
 };
 
 /** Calls the WorkOS API and answers its JSON body. Throws a `WorkOsApiError` for anything but a success. */
 export const requestWorkOs = async <TResult>(
   apiKey: string,
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'PUT',
   path: string,
   body?: Record<string, string>,
 ): Promise<TResult> => {
@@ -37,7 +33,7 @@ export const requestWorkOs = async <TResult>(
   });
 
   if (!response.ok) {
-    throw new WorkOsApiError(response.status, await readErrorCode(response));
+    throw new WorkOsApiError(response.status, await readErrorBody(response));
   }
 
   const text = await response.text();

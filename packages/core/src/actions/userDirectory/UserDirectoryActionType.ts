@@ -21,4 +21,6 @@ export enum UserDirectoryActionType {
   SetPassword = '@quidproquo-core/UserDirectory/SetPassword',
   GetUsers = '@quidproquo-core/UserDirectory/GetUsers',
   GetUsersByAttribute = '@quidproquo-core/UserDirectory/GetUsersByAttribute',
+  StartIdentityProviderSignIn = '@quidproquo-core/UserDirectory/StartIdentityProviderSignIn',
+  CompleteIdentityProviderSignIn = '@quidproquo-core/UserDirectory/CompleteIdentityProviderSignIn',
 }

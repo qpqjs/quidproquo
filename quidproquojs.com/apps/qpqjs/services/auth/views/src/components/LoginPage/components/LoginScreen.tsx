@@ -1,16 +1,21 @@
 import { RefreshAuthTokensProvider, useQpqRuntime } from '@qpqjs/web-react';
 
+import { useState } from 'react';
+
 import { loginRuntime } from '../../../modules/login/loginRuntime';
-import { LoginStatus } from '../../../modules/login/types/LoginStatus';
-import { LoginForm } from './LoginForm';
-import { SignedInPanel } from './SignedInPanel';
+import { useIdentityProviderReturn } from '../hooks/useIdentityProviderReturn';
+import { getLoginView } from '../utils/getLoginView';
+import { LoginPanel } from './LoginPanel';
 
 /** WorkOS access tokens last five minutes, so the default of ten minutes early would refresh without stopping. */
 const REFRESH_BUFFER_MINUTES = 1;
 
-/** The sign in form, or who is signed in. */
+/** Everything under `/login`, and what keeps the visitor signed in. */
 export const LoginScreen = () => {
   const [api, state] = useQpqRuntime(loginRuntime);
+  const [view] = useState(() => getLoginView(window.location.pathname));
+
+  useIdentityProviderReturn(view, api.loginCompleteIdentityProvider);
 
   return (
     <RefreshAuthTokensProvider
@@ -23,11 +28,7 @@ export const LoginScreen = () => {
           quid<span>pro</span>quo
         </a>
 
-        {state.status === LoginStatus.SignedIn && state.user ? (
-          <SignedInPanel onSignOut={api.loginSignOut} user={state.user} />
-        ) : (
-          <LoginForm error={state.error} isBusy={state.status === LoginStatus.SigningIn} onSignIn={api.loginSignIn} />
-        )}
+        <LoginPanel api={api} state={state} view={view} />
       </main>
     </RefreshAuthTokensProvider>
   );

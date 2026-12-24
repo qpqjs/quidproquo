@@ -4,4 +4,6 @@ export * from './AuthenticateUserChallenge';
 export * from './AuthenticateUserResponse';
 export * from './AuthenticationDeliveryDetails';
 export * from './AuthenticationInfo';
+export * from './IdentityProviderSignIn';
 export * from './UserAttributes';
+export * from './UserDirectoryIdentityProvider';

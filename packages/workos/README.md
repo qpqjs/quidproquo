@@ -10,12 +10,14 @@ npm install @qpqjs/workos
 
 Early. A directory on WorkOS can:
 
-- sign in with an email and password, refresh, and sign out of one session or all of them
+- sign in with an email and password or with Google or Apple, refresh, and sign out of one session or all of them
+- ask for a code from an authenticator app, and set one up the first time
+- reset a forgotten password by email, and change a password
 - check access tokens
 - look up a user by id or email
 
-Everything else a user directory can do (a second factor, password reset and change, creating and listing users, email verification) answers a
-`NotImplemented` error for now. That includes signing in to an account that WorkOS wants a second factor or a verified email for.
+Everything else a user directory can do (creating, listing and updating users, email verification) answers a `NotImplemented` error for now. That
+includes signing in to an account that WorkOS wants a verified email for.
 
 ## Setting it up
 
@@ -34,6 +36,8 @@ defineWorkOsUserDirectories([{ userDirectoryName: 'users', clientId: 'client_123
 - List a directory in every service that checks its tokens, not only the one users log in through. A service without the setting checks them against
   the other provider and refuses them.
 - Turn sign up off in WorkOS if only people you add should get in. This package never creates users.
+- In the WorkOS dashboard, add every address Google and Apple logins come back to under the application's redirects, and point the password reset address at a
+  page of yours that reads `token` from the address.
 - An access token holds only the WorkOS user id. To give `displayName` something better to show, add a `display_name` claim to the environment's JWT
   template.
 - Every directory needs its own client id. Applications in one WorkOS environment share the same users, so directories that must keep their users

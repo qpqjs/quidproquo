@@ -1,4 +1,4 @@
-import { QPQConfigSetting, QPQCoreConfigSettingType } from '@qpqjs/core';
+import { QPQConfigSetting, QPQCoreConfigSettingType, UserDirectoryIdentityProvider } from '@qpqjs/core';
 
 import { describe, expect, it } from 'vitest';
 
@@ -18,6 +18,19 @@ describe('defineAuthSystem', () => {
 
     const serviceSettings = config[1] as unknown as { settingsByService: Record<string, QPQConfigSetting[]> };
     expect(routePaths(serviceSettings!.settingsByService.auth!)).toContain('/login');
+  });
+
+  it('only has the identity provider routes when it lists a provider', () => {
+    const pathsFor = (identityProviders?: UserDirectoryIdentityProvider[]) => {
+      const config = defineAuthSystem('auth', 'users', { legacyPreferredUsernameEmail: false, identityProviders });
+
+      return routePaths((config[1] as unknown as { settingsByService: Record<string, QPQConfigSetting[]> }).settingsByService.auth!);
+    };
+
+    expect(pathsFor().filter((path) => path.startsWith('/identityProvider'))).toEqual([]);
+    expect(pathsFor([UserDirectoryIdentityProvider.Google])).toEqual(
+      expect.arrayContaining(['/identityProvider/start', '/identityProvider/complete']),
+    );
   });
 
   it('passes the email sender on to the user directory', () => {

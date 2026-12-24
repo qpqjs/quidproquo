@@ -1,4 +1,4 @@
-import { actionResult, askUserDirectoryChangePassword, askUserDirectoryForgotPassword, ErrorTypeEnum } from '@qpqjs/core';
+import { actionResult, askUserDirectoryConfirmEmailVerification, askUserDirectoryGetUsers, ErrorTypeEnum } from '@qpqjs/core';
 
 import { describe, expect, it } from 'vitest';
 
@@ -6,21 +6,21 @@ import { buildWorkOsAccessToken, invokeWorkOsProcessor } from './__fixtures__';
 import { getUserDirectoryUnsupportedActionProcessor } from './getUserDirectoryUnsupportedActionProcessor';
 
 const baseActionProcessors = {
-  [askUserDirectoryForgotPassword.actionType]: async () => actionResult('base'),
-  [askUserDirectoryChangePassword.actionType]: async () => actionResult('base'),
+  [askUserDirectoryGetUsers.actionType]: async () => actionResult('base'),
+  [askUserDirectoryConfirmEmailVerification.actionType]: async () => actionResult('base'),
 };
 
 describe('getUserDirectoryUnsupportedActionProcessor', () => {
   it('fails clearly for a WorkOS directory, however the call says which one it is', async () => {
     const [, byName] = await invokeWorkOsProcessor(
       getUserDirectoryUnsupportedActionProcessor,
-      askUserDirectoryForgotPassword,
-      { userDirectoryName: 'users', username: 'x' },
+      askUserDirectoryGetUsers,
+      { userDirectoryName: 'users' },
       { baseActionProcessors },
     );
     const [, byToken] = await invokeWorkOsProcessor(
       getUserDirectoryUnsupportedActionProcessor,
-      askUserDirectoryChangePassword,
+      askUserDirectoryConfirmEmailVerification,
       { accessToken: buildWorkOsAccessToken() },
       { baseActionProcessors },
     );
@@ -31,8 +31,8 @@ describe('getUserDirectoryUnsupportedActionProcessor', () => {
   it('leaves other directories to the processor it replaced', async () => {
     const [result] = await invokeWorkOsProcessor(
       getUserDirectoryUnsupportedActionProcessor,
-      askUserDirectoryForgotPassword,
-      { userDirectoryName: 'staff', username: 'x' },
+      askUserDirectoryGetUsers,
+      { userDirectoryName: 'staff' },
       { baseActionProcessors },
     );
 

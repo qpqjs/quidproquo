@@ -5,10 +5,11 @@ import {
   EmailTemplates,
   QPQConfig,
   QpqFunctionRuntime,
+  UserDirectoryIdentityProvider,
   UserDirectoryMfaSettings,
 } from '@qpqjs/core';
 
-import { AUTH_USER_DIRECTORY_GLOBAL_KEY } from '../../../services/auth/config';
+import { AUTH_IDENTITY_PROVIDERS_GLOBAL_KEY, AUTH_USER_DIRECTORY_GLOBAL_KEY } from '../../../services/auth/config';
 import { defineAuthServiceRoute } from '../../../services/auth/config/defineAuthServiceRoute';
 
 /**
@@ -30,6 +31,12 @@ export type AuthSystemOptions = {
 
   mfa?: UserDirectoryMfaSettings;
 
+  /**
+   * Identity providers people may log in with, such as Google. Adds the `/identityProvider/start` and
+   * `/identityProvider/complete` routes. The directory's provider has to support it, and be set up for each one.
+   */
+  identityProviders?: UserDirectoryIdentityProvider[];
+
   // Path prefix applied to every auth route, e.g. '/auth' => '/auth/login'.
   basePath?: string;
 
@@ -50,6 +57,8 @@ export type AuthSystemOptions = {
  */
 export const defineAuthSystem = (service: string, directoryName: string, options: AuthSystemOptions): QPQConfig => {
   const basePath = options?.basePath ?? '';
+
+  const identityProviders = options?.identityProviders ?? [];
 
   const routeOptions = {
     allowedOrigins: options?.allowedOrigins,
@@ -86,6 +95,14 @@ export const defineAuthSystem = (service: string, directoryName: string, options
         defineAuthServiceRoute('POST', `${basePath}/associateSoftwareToken`, 'associateSoftwareToken', routeOptions),
         defineAuthServiceRoute('POST', `${basePath}/forgotPassword`, 'forgotPassword', routeOptions),
         defineAuthServiceRoute('POST', `${basePath}/forgotPassword/confirm`, 'confirmForgotPassword', routeOptions),
+
+        ...(identityProviders.length > 0
+          ? [
+              defineGlobal(AUTH_IDENTITY_PROVIDERS_GLOBAL_KEY, identityProviders),
+              defineAuthServiceRoute('POST', `${basePath}/identityProvider/start`, 'startIdentityProviderSignIn', routeOptions),
+              defineAuthServiceRoute('POST', `${basePath}/identityProvider/complete`, 'completeIdentityProviderSignIn', routeOptions),
+            ]
+          : []),
 
         // Authenticated: the caller must present a valid access token.
         defineAuthServiceRoute('POST', `${basePath}/changePassword`, 'changePassword', {

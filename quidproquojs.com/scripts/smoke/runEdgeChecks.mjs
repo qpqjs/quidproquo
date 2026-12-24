@@ -158,6 +158,52 @@ const checkChangelogRuntimeSection = (hosts) =>
     return `${response.status}`;
   });
 
+const postJson = async (url, body) => {
+  const response = await fetchWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  return { status: response.status, body: await response.json().catch(() => ({})) };
+};
+
+// The site's own login, which goes through WorkOS. None of these need an account. A refused login is the useful one: a
+// missing or wrong api key, or a client id from another environment, gives a different error. Not example.com, which
+// WorkOS treats specially in a test environment.
+const checkLogin = (hosts) => [
+  check('login refuses a made-up user', async () => {
+    const { status, body } = await postJson(`https://${hosts.api}/auth/login`, {
+      username: 'qpq-smoke-nobody@example.org',
+      password: 'not-a-real-password',
+    });
+    if (body.errorType !== '@quidproquo-core/UserDirectory/AuthenticateUser-UserNotFound') {
+      throw new Error(`login -> ${status} ${body.errorType ?? '(no error type)'}; is the WorkOS api key secret set?`);
+    }
+    return 'refused';
+  }),
+  ...['Google', 'Apple'].map((identityProvider) =>
+    check(`login can start with ${identityProvider}`, async () => {
+      const { status, body } = await postJson(`https://${hosts.api}/auth/identityProvider/start`, {
+        identityProvider,
+        redirectUri: `https://${hosts.site}/login/callback`,
+      });
+      if (!body.url?.startsWith('https://api.workos.com/user_management/authorize?')) {
+        throw new Error(`identityProvider/start -> ${status}`);
+      }
+      return `${status}`;
+    }),
+  ),
+  check('who am i needs a token', () => expectStatus(`https://${hosts.api}/auth/v1/me`, [401])),
+  check('deep login pages find their scripts', async () => {
+    const response = await fetchWithTimeout(`https://${hosts.site}/login/callback`);
+    if (!(await response.text()).includes('<base href="/"')) {
+      throw new Error(`login/callback -> ${response.status} without a base address`);
+    }
+    return `${response.status}`;
+  }),
+];
+
 /**
  * Run every edge check for one root against the full root list and resolve the
  * results, never throwing; `ok` is false on every row that failed.
@@ -170,4 +216,5 @@ export const runEdgeChecks = async (hosts, allHosts) =>
     ...checkViewsAssetCors(hosts, allHosts),
     ...checkRuntimes(hosts),
     checkChangelogRuntimeSection(hosts),
+    ...checkLogin(hosts),
   ]);

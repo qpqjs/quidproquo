@@ -56,7 +56,7 @@ describe('getUserDirectoryAuthenticateUserActionProcessor', () => {
     expect(unknownUser).toEqual(wrongPassword);
   });
 
-  it.each(['mfa_challenge', 'mfa_enrollment', 'email_verification_required', 'organization_selection_required'])(
+  it.each(['email_verification_required', 'organization_selection_required'])(
     'says so when the account needs a step that is not supported (%s)',
     async (code) => {
       stubWorkOsApi({ status: 403, body: { code, pending_authentication_token: 'pending' } });
@@ -67,6 +67,41 @@ describe('getUserDirectoryAuthenticateUserActionProcessor', () => {
       expect(error?.errorType).toBe(ErrorTypeEnum.NotImplemented);
     },
   );
+
+  it('starts a challenge when WorkOS wants an authenticator code, without showing the browser what WorkOS sent', async () => {
+    const fetchMock = stubWorkOsApi(
+      {
+        status: 403,
+        body: {
+          code: 'mfa_challenge',
+          pending_authentication_token: 'pending_1',
+          user: { id: 'user_1', email: 'someone@example.com' },
+          authentication_factors: [{ id: 'factor_1', type: 'totp' }],
+        },
+      },
+      { body: { id: 'challenge_1', code: '123456' } },
+    );
+
+    const [result] = await invoke(login);
+
+    expect(result).toEqual({
+      challenge: AuthenticateUserChallenge.SOFTWARE_TOKEN_MFA,
+      challengeParameters: { email: 'someone@example.com' },
+      session: expect.any(String),
+    });
+    expect(Buffer.from(result.session, 'base64url').toString('latin1')).not.toMatch(/pending_1|challenge_1|user_1/);
+    expect(getWorkOsRequest(fetchMock, 1).url).toBe('https://api.workos.com/auth/factors/factor_1/challenge');
+  });
+
+  it('asks for an authenticator to be set up when the account has to have one', async () => {
+    stubWorkOsApi({ status: 403, body: { code: 'mfa_enrollment', pending_authentication_token: 'pending_1', user: { id: 'user_1' } } });
+
+    expect((await invoke(login))[0]).toEqual({
+      challenge: AuthenticateUserChallenge.MFA_SETUP,
+      challengeParameters: {},
+      session: expect.any(String),
+    });
+  });
 
   it('reads a code sent as an OAuth error', async () => {
     stubWorkOsApi({ status: 400, body: { error: 'sso_required' } });

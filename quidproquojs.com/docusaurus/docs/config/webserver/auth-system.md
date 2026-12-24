@@ -58,6 +58,7 @@ The name of the [user directory](../../config/core/user-directory.md) to create 
 | `emailTemplates` | `EmailTemplates` | – | Forwarded to the user directory: story functions that customise the verification / password-reset emails. See [Email templates](../../config/core/user-directory.md#email-templates). |
 | `emailSender` | `QpqFunctionRuntime` | – | Forwarded to the user directory: a story function that sends the directory's emails itself. Cannot be combined with `emailTemplates`. See [Email sender](../../config/core/user-directory.md#email-sender). |
 | `mfa` | `UserDirectoryMfaSettings` | – | Forwarded to the user directory: multi-factor authentication configuration. See [MFA](../../config/core/user-directory.md#mfa). |
+| `identityProviders` | `UserDirectoryIdentityProvider[]` | – | Identity providers people may log in with, such as Google or Apple. Adds the two `/identityProvider` routes. The directory's provider has to support them: Cognito does not yet, [WorkOS](../workos/workos-user-directories.md) does. |
 | `basePath` | `string` | `''` | A path prefix applied to every auth route. E.g. `'/auth'` produces `/auth/login`, `/auth/refreshToken`, and so on. |
 | `allowedOrigins` | `string[]` | – | Allowed browser origins (CORS) applied to every generated auth route. |
 | `accessTokenValidityMinutes` | `number` | `60` (Cognito default) | Forwarded to the user directory: access/ID token (JWT) lifetime in minutes (Cognito allows 5–1440). Shorter shrinks the window in which a revoked session's access token keeps working. Keep it comfortably above however long the client waits before refreshing (the stock web client refreshes ~10 minutes before expiry). See [defineUserDirectory](../../config/core/user-directory.md#parameters). |
@@ -76,6 +77,8 @@ With `basePath` = `''` (the default), `defineAuthSystem` registers these `POST` 
 | `/associateSoftwareToken` | `associateSoftwareToken` | No |
 | `/forgotPassword` | `forgotPassword` | No |
 | `/forgotPassword/confirm` | `confirmForgotPassword` | No |
+| `/identityProvider/start` | `startIdentityProviderSignIn` | No. Only with `identityProviders` |
+| `/identityProvider/complete` | `completeIdentityProviderSignIn` | No. Only with `identityProviders` |
 | `/changePassword` | `changePassword` | Yes — valid access token for `directoryName` |
 
 Each path is prefixed with `basePath` when provided (e.g. `/auth/login`). The handler stories correspond to the [User Directory actions](../../actions/core/user-directory/ask-user-directory-authenticate-user.md) — for example `login` authenticates a user, `refreshToken` refreshes an access token, and `respondToAuthChallenge` completes a challenge/MFA flow.

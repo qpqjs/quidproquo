@@ -8,6 +8,7 @@ import {
   AssociateSoftwareTokenPayload,
   ChallengePayload,
   ChangePasswordPayload,
+  CompleteIdentityProviderSignInPayload,
   ConfirmForgotPasswordPayload,
   ForgotPasswordPayload,
   isMfaChallengePayload,
@@ -15,6 +16,7 @@ import {
   isNewPasswordChallengePayload,
   LoginPayload,
   RefreshPayload,
+  StartIdentityProviderSignInPayload,
 } from '../../types';
 
 // Maps the wire payload (discriminated by `challenge`) onto the core auth
@@ -124,10 +126,10 @@ export function* forgotPassword(event: HTTPEvent): AskResponse<HTTPEventResponse
 export function* confirmForgotPassword(event: HTTPEvent): AskResponse<HTTPEventResponse> {
   const { username, code, password } = yield* askFromValidJsonEventRequest<ConfirmForgotPasswordPayload>(
     event,
-    requireStringFields('username', 'code', 'password'),
+    requireStringFields('code', 'password'),
   );
 
-  const response = yield* authLogic.askAuthConfirmForgotPassword(username, code, password);
+  const response = yield* authLogic.askAuthConfirmForgotPassword(username ?? '', code, password);
 
   return toJsonEventResponse(response);
 }
@@ -148,4 +150,24 @@ export function* changePassword(event: HTTPEvent): AskResponse<HTTPEventResponse
   yield* authLogic.askAuthChangePassword(oldPassword, newPassword, accessToken);
 
   return toJsonEventResponse({ success: true });
+}
+
+/** Answers where to send the browser to log in with an identity provider. */
+export function* startIdentityProviderSignIn(event: HTTPEvent): AskResponse<HTTPEventResponse> {
+  const { identityProvider, redirectUri } = yield* askFromValidJsonEventRequest<StartIdentityProviderSignInPayload>(
+    event,
+    requireStringFields('identityProvider', 'redirectUri'),
+  );
+
+  return toJsonEventResponse(yield* authLogic.askAuthStartIdentityProviderSignIn(identityProvider, redirectUri));
+}
+
+/** Swaps the code the browser came back with for tokens. */
+export function* completeIdentityProviderSignIn(event: HTTPEvent): AskResponse<HTTPEventResponse> {
+  const { code, codeVerifier, redirectUri } = yield* askFromValidJsonEventRequest<CompleteIdentityProviderSignInPayload>(
+    event,
+    requireStringFields('code', 'codeVerifier', 'redirectUri'),
+  );
+
+  return toJsonEventResponse(yield* authLogic.askAuthCompleteIdentityProviderSignIn(code, codeVerifier, redirectUri));
 }
