@@ -10,5 +10,5 @@ export function* askLoginSignIn(email: string, password: string): AskResponse<vo
 
   const response = yield* askAuthRequest<AuthenticateUserResponse>('POST', '/login', { body: { username: email, password } });
 
-  yield* askLoginFinish(response, email);
+  yield* askLoginFinish(response, true, email);
 }

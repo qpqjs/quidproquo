@@ -5,5 +5,6 @@ export type LoginChallenge = {
   challenge: AuthenticateUserChallenge.SOFTWARE_TOKEN_MFA | AuthenticateUserChallenge.MFA_SETUP;
   session: string;
   email: string;
+  usedPassword: boolean;
   secretCode?: string;
 };

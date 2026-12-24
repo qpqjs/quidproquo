@@ -17,5 +17,5 @@ export function* askLoginResetPassword(token: string, password: string): AskResp
 
   const errorType = response?.data?.errorType;
 
-  return isSuccessfulResponse(response) ? yield* askLoginFinish(response) : yield* askLoginFail(getNewPasswordErrorMessage(errorType));
+  return isSuccessfulResponse(response) ? yield* askLoginFinish(response, true) : yield* askLoginFail(getNewPasswordErrorMessage(errorType));
 }

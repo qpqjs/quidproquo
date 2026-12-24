@@ -10,5 +10,7 @@ export type LoginState = {
   authenticationInfo: Nullable<AuthenticationInfo>;
   challenge: Nullable<LoginChallenge>;
   user: Nullable<SignedInUser>;
+  /** Whether they signed in with a password, so they have one to change. */
+  usedPassword: boolean;
   error: Nullable<string>;
 };

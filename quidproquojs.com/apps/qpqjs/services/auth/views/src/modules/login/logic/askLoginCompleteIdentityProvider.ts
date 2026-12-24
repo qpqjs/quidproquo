@@ -25,5 +25,5 @@ export function* askLoginCompleteIdentityProvider({ code, state, started, redire
     return yield* askLoginFail('That account cannot log in here.');
   }
 
-  yield* askLoginFinish(response);
+  yield* askLoginFinish(response, false);
 }

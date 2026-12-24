@@ -28,7 +28,7 @@ export function* askLoginEnterCode(mfaCode: string): AskResponse<void> {
   const refusal = response?.data?.errorType;
 
   if (isSuccessfulResponse(response)) {
-    return yield* askLoginFinish(response, challenge.email);
+    return yield* askLoginFinish(response, challenge.usedPassword, challenge.email);
   }
 
   switch (refusal) {

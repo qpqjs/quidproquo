@@ -2,7 +2,7 @@ import { SignedInPanelProps } from '../types/SignedInPanelProps';
 import { ChangePasswordForm } from './ChangePasswordForm';
 
 /** Who is signed in, and the way out. */
-export const SignedInPanel = ({ user, onChangePassword, onSignOut }: SignedInPanelProps) => (
+export const SignedInPanel = ({ user, usedPassword, onChangePassword, onSignOut }: SignedInPanelProps) => (
   <section className="login__panel">
     <h1>You are logged in</h1>
     <p className="login__user">{user.name ?? user.email ?? user.userId}</p>
@@ -12,9 +12,11 @@ export const SignedInPanel = ({ user, onChangePassword, onSignOut }: SignedInPan
       Log out
     </button>
 
-    <details className="login__details">
-      <summary>Change password</summary>
-      <ChangePasswordForm onChangePassword={onChangePassword} />
-    </details>
+    {usedPassword && (
+      <details className="login__details">
+        <summary>Change password</summary>
+        <ChangePasswordForm onChangePassword={onChangePassword} />
+      </details>
+    )}
   </section>
 );

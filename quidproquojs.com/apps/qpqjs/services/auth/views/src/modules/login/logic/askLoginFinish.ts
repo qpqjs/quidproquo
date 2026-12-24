@@ -14,7 +14,7 @@ import { isSuccessfulResponse } from './isSuccessfulResponse';
  * Carries on from any step of signing in. Tokens sign the visitor in, once the server has said who they are for, which
  * also proves it accepts them. A second factor asks for a code. Anything else signs them out and says why.
  */
-export function* askLoginFinish(response: LoginResponse, knownEmail = ''): AskResponse<void> {
+export function* askLoginFinish(response: LoginResponse, usedPassword: boolean, knownEmail = ''): AskResponse<void> {
   const errorType = response?.data?.errorType;
 
   if (!isSuccessfulResponse(response)) {
@@ -25,14 +25,14 @@ export function* askLoginFinish(response: LoginResponse, knownEmail = ''): AskRe
   const email = challengeParameters?.email ?? knownEmail;
 
   if (challenge === AuthenticateUserChallenge.SOFTWARE_TOKEN_MFA && session) {
-    return yield* askLoginSetChallenge({ challenge, session, email });
+    return yield* askLoginSetChallenge({ challenge, session, email, usedPassword });
   }
 
   if (challenge === AuthenticateUserChallenge.MFA_SETUP && session) {
     const setup = yield* askAuthRequest<AssociateSoftwareTokenResult>('POST', '/associateSoftwareToken', { body: { session } });
 
     return isSuccessfulResponse(setup)
-      ? yield* askLoginSetChallenge({ challenge, session: setup.data.session, email, secretCode: setup.data.secretCode })
+      ? yield* askLoginSetChallenge({ challenge, session: setup.data.session, email, usedPassword, secretCode: setup.data.secretCode })
       : yield* askLoginFail(getSignInErrorMessage());
   }
 
@@ -48,5 +48,5 @@ export function* askLoginFinish(response: LoginResponse, knownEmail = ''): AskRe
     return yield* askLoginFail(getSignInErrorMessage());
   }
 
-  yield* askLoginSetUser(me.data);
+  yield* askLoginSetUser({ user: me.data, usedPassword });
 }

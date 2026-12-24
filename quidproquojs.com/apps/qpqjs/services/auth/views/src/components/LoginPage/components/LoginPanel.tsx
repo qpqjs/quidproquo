@@ -25,7 +25,9 @@ export const LoginPanel = ({ api, state, view }: LoginPanelProps) => {
   };
 
   if (state.status === LoginStatus.SignedIn && state.user) {
-    return <SignedInPanel onChangePassword={api.loginChangePassword} onSignOut={api.loginSignOut} user={state.user} />;
+    return (
+      <SignedInPanel onChangePassword={api.loginChangePassword} onSignOut={api.loginSignOut} usedPassword={state.usedPassword} user={state.user} />
+    );
   }
 
   if (state.challenge) {

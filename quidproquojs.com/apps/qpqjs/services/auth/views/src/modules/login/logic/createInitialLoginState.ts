@@ -7,5 +7,6 @@ export const createInitialLoginState = (): LoginState => ({
   authenticationInfo: null,
   challenge: null,
   user: null,
+  usedPassword: false,
   error: null,
 });
