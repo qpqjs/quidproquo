@@ -9,7 +9,8 @@
         "region": "ap-southeast-2"
       },
       "settings": {
-        "ROOT_DOMAINS": "quidproquojs.com, qpqjs.com"
+        "ROOT_DOMAINS": "quidproquojs.com, qpqjs.com",
+        "WORKOS_CLIENT_ID": "client_01MAG624HD875TP9QGB2RXG7KV"
       }
     },
     "staging": {
@@ -21,7 +22,8 @@
         "region": "ap-southeast-2"
       },
       "settings": {
-        "ROOT_DOMAINS": "quidproquojs.com, qpqjs.com"
+        "ROOT_DOMAINS": "quidproquojs.com, qpqjs.com",
+        "WORKOS_CLIENT_ID": "client_01MAG624HD875TP9QGB2RXG7KV"
       }
     },
     "production": {
@@ -33,7 +35,8 @@
         "region": "ap-southeast-2"
       },
       "settings": {
-        "ROOT_DOMAINS": "quidproquojs.com, qpqjs.com"
+        "ROOT_DOMAINS": "quidproquojs.com, qpqjs.com",
+        "WORKOS_CLIENT_ID": "client_01MAG624HD875TP9QGB2RXG7KV"
       }
     },
     "local": {
