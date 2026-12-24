@@ -45,7 +45,7 @@ describe('getUserDirectoryConfirmForgotPasswordActionProcessor', () => {
     [404, errorType.ExpiredCode],
     [422, errorType.InvalidNewPassword],
     [429, errorType.LimitExceeded],
-  ])('maps a %s from WorkOS to %s', async (status, expected) => {
+  ])('maps a %s from WorkOS to %s', async (status: number, expected: string) => {
     stubWorkOsApi({ status });
 
     expect((await confirm())[1]?.errorType).toBe(expected);

@@ -24,7 +24,7 @@ describe('getUserDirectoryRespondToAuthChallengeActionProcessor', () => {
 
   it.each([AuthenticateUserChallenge.SOFTWARE_TOKEN_MFA, AuthenticateUserChallenge.MFA_SETUP])(
     'finishes the login with the code (%s)',
-    async (challenge) => {
+    async (challenge: AuthenticateUserChallenge) => {
       const fetchMock = stubWorkOsApi({ body: { access_token: buildWorkOsAccessToken(), refresh_token: 'refresh_1' } });
 
       const [result] = await respond(buildSession(), challenge);
@@ -41,7 +41,7 @@ describe('getUserDirectoryRespondToAuthChallengeActionProcessor', () => {
     },
   );
 
-  it.each([400, 422])('says the code is wrong when WorkOS refuses it (%s)', async (status) => {
+  it.each([400, 422])('says the code is wrong when WorkOS refuses it (%s)', async (status: number) => {
     stubWorkOsApi({ status, body: { code: 'something_undocumented' } });
 
     expect((await respond(buildSession()))[1]?.errorType).toBe(errorType.InvalidCode);

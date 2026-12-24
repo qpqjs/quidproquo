@@ -31,7 +31,7 @@ describe('getUserDirectoryCompleteIdentityProviderSignInActionProcessor', () => 
     expect((await complete())[0].challenge).toBe(AuthenticateUserChallenge.MFA_SETUP);
   });
 
-  it.each([400, 403, 404, 422])('refuses the login when WorkOS does (%s)', async (status) => {
+  it.each([400, 403, 404, 422])('refuses the login when WorkOS does (%s)', async (status: number) => {
     stubWorkOsApi({ status });
 
     expect((await complete())[1]?.errorType).toBe(askUserDirectoryCompleteIdentityProviderSignIn.errorType.Unauthorized);

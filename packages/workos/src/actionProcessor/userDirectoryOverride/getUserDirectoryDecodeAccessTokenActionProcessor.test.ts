@@ -45,7 +45,7 @@ describe('getUserDirectoryDecodeAccessTokenActionProcessor', () => {
     ['has expired', buildWorkOsAccessToken({ exp: 1_700_000_000 })],
     ['is not a token', 'nonsense'],
     ['is empty', ''],
-  ])('answers Unauthorized for a token that %s', async (_reason, accessToken) => {
+  ])('answers Unauthorized for a token that %s', async (_reason: string, accessToken: string) => {
     const [result, error] = await invoke(payload(accessToken));
 
     expect(result).toBeUndefined();

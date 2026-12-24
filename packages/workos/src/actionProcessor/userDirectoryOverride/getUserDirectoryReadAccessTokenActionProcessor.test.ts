@@ -25,7 +25,7 @@ describe('getUserDirectoryReadAccessTokenActionProcessor', () => {
     expect((await invoke(read, { session: { decodedAccessToken } }))[0]).toBe(decodedAccessToken);
   });
 
-  it.each([future, 0])('refuses one on the session that was never checked (exp %s)', async (exp) => {
+  it.each([future, 0])('refuses one on the session that was never checked (exp %s)', async (exp: number) => {
     const session = { decodedAccessToken: { userId: 'user_1', exp, wasValid: false } };
 
     expect((await invoke({ ...read, ignoreExpiration: true }, { session }))[1]?.errorType).toBe(ErrorTypeEnum.Unauthorized);

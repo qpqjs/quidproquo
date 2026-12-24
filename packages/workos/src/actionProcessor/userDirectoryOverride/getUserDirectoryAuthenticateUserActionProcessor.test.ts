@@ -58,7 +58,7 @@ describe('getUserDirectoryAuthenticateUserActionProcessor', () => {
 
   it.each(['email_verification_required', 'organization_selection_required'])(
     'says so when the account needs a step that is not supported (%s)',
-    async (code) => {
+    async (code: string) => {
       stubWorkOsApi({ status: 403, body: { code, pending_authentication_token: 'pending' } });
 
       const [result, error] = await invoke(login);
@@ -109,7 +109,7 @@ describe('getUserDirectoryAuthenticateUserActionProcessor', () => {
     expect((await invoke(login))[1]?.errorType).toBe(ErrorTypeEnum.NotImplemented);
   });
 
-  it.each([429, 503])('answers a retryable error when WorkOS is busy (%s)', async (status) => {
+  it.each([429, 503])('answers a retryable error when WorkOS is busy (%s)', async (status: number) => {
     stubWorkOsApi({ status });
 
     expect((await invoke(login))[1]?.errorType).toBe(ErrorTypeEnum.OutOfResources);
