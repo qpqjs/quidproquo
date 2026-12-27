@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { KeyValueStoreActionType } from './KeyValueStoreActionType';
 import { KvsCoreDataType, KvsQueryOperation, KvsUpdate } from './types';
@@ -44,7 +45,7 @@ function* askKeyValueStoreUpdateTyped<Value>(
   sortKey?: KvsCoreDataType,
 
   options?: KeyValueStoreUpdateOptions,
-): AskResponse<Value> {
+): AskResponse<Value, StoryErrorTypeOf<typeof askKeyValueStoreUpdateBase>> {
   return (yield* askKeyValueStoreUpdateBase(keyValueStoreName, updates, key, sortKey, options)) as Value;
 }
 

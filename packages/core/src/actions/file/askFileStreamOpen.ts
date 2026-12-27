@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { StreamEncoding, StreamHandle } from '../../types/StreamRegistry';
 import { FileActionType } from './FileActionType';
@@ -28,7 +29,7 @@ function* askFileStreamOpenTyped<E extends StreamEncoding = 'text'>(
   encoding?: E,
   chunkSize?: number,
   scope?: string,
-): AskResponse<StreamHandle<E>> {
+): AskResponse<StreamHandle<E>, StoryErrorTypeOf<typeof askFileStreamOpenBase>> {
   return (yield* askFileStreamOpenBase(drive, filepath, encoding, chunkSize, scope)) as StreamHandle<E>;
 }
 

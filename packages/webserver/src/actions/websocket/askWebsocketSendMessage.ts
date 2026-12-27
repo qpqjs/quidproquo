@@ -1,4 +1,4 @@
-import { AskResponse, createActionRequester } from '@qpqjs/core';
+import { AskResponse, createActionRequester, StoryErrorTypeOf } from '@qpqjs/core';
 
 import { WebsocketActionType } from './WebsocketActionType';
 
@@ -13,7 +13,11 @@ export const askWebsocketSendMessageBase = createActionRequester<void>()({
 });
 
 // Generic so callers can pin the message body shape at the call site.
-function* askWebsocketSendMessageTyped<T>(websocketApiName: string, connectionId: string, payload: T): AskResponse<void> {
+function* askWebsocketSendMessageTyped<T>(
+  websocketApiName: string,
+  connectionId: string,
+  payload: T,
+): AskResponse<void, StoryErrorTypeOf<typeof askWebsocketSendMessageBase>> {
   return yield* askWebsocketSendMessageBase(websocketApiName, connectionId, payload);
 }
 

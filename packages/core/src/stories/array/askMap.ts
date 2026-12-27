@@ -1,6 +1,9 @@
 import { AskResponse } from '../../types';
 
-export function* askMap<T, R>(items: T[], askCallback: (item: T, index: number, srcArray: T[]) => AskResponse<R>): AskResponse<R[]> {
+export function* askMap<T, R, TErrorType extends string = string>(
+  items: T[],
+  askCallback: (item: T, index: number, srcArray: T[]) => AskResponse<R, TErrorType>,
+): AskResponse<R[], TErrorType> {
   const mappedItems: R[] = [];
 
   let index = 0;

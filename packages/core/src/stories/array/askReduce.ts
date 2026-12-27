@@ -1,10 +1,10 @@
 import { AskResponse } from '../../types';
 
-export function* askReduce<T, R>(
+export function* askReduce<T, R, TErrorType extends string = string>(
   items: T[],
   initialValue: R,
-  askCallback: (acc: R, item: T, index: number, srcArray: T[]) => AskResponse<R>,
-): AskResponse<R> {
+  askCallback: (acc: R, item: T, index: number, srcArray: T[]) => AskResponse<R, TErrorType>,
+): AskResponse<R, TErrorType> {
   let reducedItem: R = initialValue;
 
   let index = 0;

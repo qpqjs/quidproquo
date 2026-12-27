@@ -3,7 +3,7 @@ import { AskResponse, ErrorTypeEnum } from '../../types';
 
 const getErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export function* askDecodeJson<T>(json: string, validateObject?: (item: T) => boolean): AskResponse<T> {
+export function* askDecodeJson<T>(json: string, validateObject?: (item: T) => boolean): AskResponse<T, ErrorTypeEnum.Invalid> {
   let obj: T;
 
   try {

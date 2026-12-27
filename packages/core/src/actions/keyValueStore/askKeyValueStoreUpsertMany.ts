@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { KeyValueStoreActionType } from './KeyValueStoreActionType';
 import { KvsItemRecord } from './types';
@@ -48,7 +49,7 @@ function* askKeyValueStoreUpsertManyTyped<KvsItem>(
   keyValueStoreName: string,
   items: KvsItem[],
   options?: KeyValueStoreUpsertManyOptions,
-): AskResponse<void> {
+): AskResponse<void, StoryErrorTypeOf<typeof askKeyValueStoreUpsertManyBase>> {
   return yield* askKeyValueStoreUpsertManyBase(keyValueStoreName, items as KvsItemRecord[], options);
 }
 

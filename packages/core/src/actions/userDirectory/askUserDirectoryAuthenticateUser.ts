@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { askThrowError } from '../error/askThrowError';
 import { AuthenticateUserResponse } from './types';
@@ -31,12 +32,12 @@ export function* askUserDirectoryAuthenticateUser(
   isCustom: boolean,
   email: string,
   password?: string,
-): AskResponse<AuthenticateUserResponse> {
+): AskResponse<AuthenticateUserResponse, StoryErrorTypeOf<typeof askUserDirectoryAuthenticateUserBase>> {
   // A standard sign-in without a password can never succeed. Fail fast here so a
   // missing password is a typed error rather than an undefined value handed to the
   // identity provider (the dev-server processor would otherwise accept it).
   if (!isCustom && !password) {
-    return yield* askThrowError<AuthenticateUserResponse>(askUserDirectoryAuthenticateUserBase.errorType.InvalidPassword, 'Password required');
+    return yield* askThrowError(askUserDirectoryAuthenticateUserBase.errorType.InvalidPassword, 'Password required');
   }
 
   const authenticateUserRequest: AuthenticateUserRequest = isCustom

@@ -1,4 +1,4 @@
-import { AskResponse, createActionRequester, HTTPMethod, HTTPNetworkResponse, HTTPRequestOptions, ResponseType } from '@qpqjs/core';
+import { AskResponse, createActionRequester, HTTPMethod, HTTPNetworkResponse, HTTPRequestOptions, ResponseType, StoryErrorTypeOf } from '@qpqjs/core';
 
 import { ApiActionType } from './ApiActionType';
 
@@ -39,7 +39,7 @@ function* askApiRequestTyped<TResult, TPayload = unknown>(
   method: HTTPMethod,
   endpoint: string,
   options?: ApiRequestOptions<TPayload>,
-): AskResponse<HTTPNetworkResponse<TResult>> {
+): AskResponse<HTTPNetworkResponse<TResult>, StoryErrorTypeOf<typeof askApiRequestBase>> {
   return (yield* askApiRequestBase(service, method, endpoint, options as ApiRequestOptions<unknown>)) as HTTPNetworkResponse<TResult>;
 }
 

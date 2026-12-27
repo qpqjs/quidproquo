@@ -10,16 +10,17 @@ export type ActionRequesterDefinition<TType extends string, TArgs extends unknow
   getPayload?: (...args: TArgs) => TPayload;
 };
 
-// A requester built by createActionRequester: a callable ask* generator function that
-// also carries its action type, payload builder and error enum as runtime metadata,
-// so processor factories and tests can key off the requester itself instead of a type
-// string. The call signature returns plain AskResponse<TReturn> to keep editor
-// signature help short; ActionOf recovers the precise action shape from the metadata.
+/**
+ * A requester built by createActionRequester: a callable ask* generator function that also carries its action
+ * type, payload builder and error enum as runtime metadata, so processor factories and tests can key off the
+ * requester itself. The call signature carries the error catalog but not the action's shape, to keep editor
+ * signature help short; ActionOf recovers the shape from the metadata.
+ */
 export type ActionRequesterFunction<TType extends string, TArgs extends unknown[], TPayload, TReturn, TErrorTypes extends string = never> = {
-  (...args: TArgs): AskResponse<TReturn>;
+  (...args: TArgs): AskResponse<TReturn, `${TType}-${TErrorTypes}`>;
   actionType: TType;
   getPayload: (...args: TArgs) => TPayload;
-  errorType: { [K in TErrorTypes]: string };
+  errorType: { [K in TErrorTypes]: `${TType}-${K}` };
 };
 
 // any[] not unknown[]: strict function variance rejects a requester's specific arg

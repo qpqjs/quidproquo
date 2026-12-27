@@ -1,4 +1,5 @@
 import { Action } from './Action';
+import { ActionErrors } from './ActionErrors';
 import { QPQError } from './ErrorTypeEnum';
 import { QpqContext } from './QpqContextIdentifier';
 import { QpqFunctionRuntime } from './QpqFunctionRuntime';
@@ -44,7 +45,11 @@ export type StorySession = {
 
 export type StorySessionUpdater = (newSession: Partial<StorySession>) => void;
 
-export type AskResponse<T> = Generator<Action<any>, T, any>;
+/**
+ * A running story that returns `T`. `TErrorType` is what it can fail with; left out, the errors are not known.
+ * A story with no declared return type gets both from what it yields.
+ */
+export type AskResponse<T, TErrorType extends string = string> = Generator<Action<any> & ActionErrors<TErrorType>, T, any>;
 
 export type Story<TArgs extends any[], R> = (...args: TArgs) => AskResponse<R>;
 export type StoryResolver = <S extends Story<any, any>>(story: S) => (...args: Parameters<S>) => Promise<AskResponseReturnType<ReturnType<S>>>;

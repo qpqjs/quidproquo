@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { StreamChunk, StreamDataType, StreamEncoding, StreamHandle } from '../../types/StreamRegistry';
 import { StreamActionType } from './StreamActionType';
@@ -26,7 +27,7 @@ export const askStreamReadBase = createActionRequester<StreamChunk<string>>()({
 function* askStreamReadTyped<E extends StreamEncoding, T = unknown>(
   handle: StreamHandle<E, T>,
   noWait?: boolean,
-): AskResponse<StreamChunk<StreamDataType<E, T>>> {
+): AskResponse<StreamChunk<StreamDataType<E, T>>, StoryErrorTypeOf<typeof askStreamReadBase>> {
   const rawChunk = yield* askStreamReadBase(handle.id, noWait);
 
   if (!rawChunk.data || rawChunk.done || rawChunk.skipped) {

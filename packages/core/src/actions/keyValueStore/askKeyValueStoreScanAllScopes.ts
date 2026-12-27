@@ -1,5 +1,6 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
 import { QpqPagedData } from '../../types/QpqPagedData';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { KeyValueStoreActionType } from './KeyValueStoreActionType';
 import { KvsQueryOperation } from './types';
@@ -63,7 +64,7 @@ function* askKeyValueStoreScanAllScopesTyped<KvsItem>(
   filterCondition?: KvsQueryOperation,
   nextPageKey?: string,
   options?: KeyValueStoreScanAllScopesOptions,
-): AskResponse<QpqPagedData<KvsScopedItem<KvsItem>>> {
+): AskResponse<QpqPagedData<KvsScopedItem<KvsItem>>, StoryErrorTypeOf<typeof askKeyValueStoreScanAllScopesBase>> {
   return (yield* askKeyValueStoreScanAllScopesBase(keyValueStoreName, filterCondition, nextPageKey, options)) as QpqPagedData<KvsScopedItem<KvsItem>>;
 }
 

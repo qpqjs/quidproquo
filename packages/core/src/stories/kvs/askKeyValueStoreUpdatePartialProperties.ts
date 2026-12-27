@@ -1,5 +1,5 @@
 import { askKeyValueStoreUpdate, askThrowError, KeyValueStoreUpdateOptions, kvsRemove, kvsSet, kvsUpdate, KvsUpdateAction } from '../../actions';
-import { AskResponse, ErrorTypeEnum } from '../../types';
+import { AskResponse, ErrorTypeEnum, StoryErrorTypeOf } from '../../types';
 import { isValidKvsAdvancedDataType } from './utils';
 
 export function askKeyValueStoreUpdatePartialProperties<TModel extends Record<string, any>, PartitionKey extends keyof TModel>(
@@ -10,7 +10,7 @@ export function askKeyValueStoreUpdatePartialProperties<TModel extends Record<st
   },
   sortKeyName?: undefined,
   options?: KeyValueStoreUpdateOptions,
-): AskResponse<TModel>;
+): AskResponse<TModel, StoryErrorTypeOf<typeof askKeyValueStoreUpdate> | ErrorTypeEnum.Invalid>;
 
 export function askKeyValueStoreUpdatePartialProperties<
   TModel extends Record<string, any>,
@@ -24,7 +24,7 @@ export function askKeyValueStoreUpdatePartialProperties<
   } & { [key in SortKey]: TModel[SortKey] },
   sortKeyName: SortKey,
   options?: KeyValueStoreUpdateOptions,
-): AskResponse<TModel>;
+): AskResponse<TModel, StoryErrorTypeOf<typeof askKeyValueStoreUpdate> | ErrorTypeEnum.Invalid>;
 
 export function* askKeyValueStoreUpdatePartialProperties<TModel extends Record<string, any>, PartitionKey extends keyof TModel>(
   keyValueStoreName: string,
@@ -34,7 +34,7 @@ export function* askKeyValueStoreUpdatePartialProperties<TModel extends Record<s
   },
   sortKeyName?: keyof TModel,
   options?: KeyValueStoreUpdateOptions,
-): AskResponse<TModel> {
+): AskResponse<TModel, StoryErrorTypeOf<typeof askKeyValueStoreUpdate> | ErrorTypeEnum.Invalid> {
   const operations: KvsUpdateAction[] = [];
 
   for (const [key, value] of Object.entries(partialProperties)) {

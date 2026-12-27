@@ -1,6 +1,9 @@
 import { AskResponse } from '../../types';
 
-export function* askFilter<T>(items: T[], askCallback: (item: T, index: number, srcArray: T[]) => AskResponse<boolean>): AskResponse<T[]> {
+export function* askFilter<T, TErrorType extends string = string>(
+  items: T[],
+  askCallback: (item: T, index: number, srcArray: T[]) => AskResponse<boolean, TErrorType>,
+): AskResponse<T[], TErrorType> {
   const filteredItems: T[] = [];
 
   let index = 0;

@@ -2,12 +2,12 @@ import { askPlatformDelay, askThrowError } from '../../actions';
 import { AskResponse, ErrorTypeEnum } from '../../types';
 import { askMapParallel } from './askMapParallel';
 
-export function* askMapParallelBatch<T, R>(
+export function* askMapParallelBatch<T, R, TErrorType extends string = string>(
   items: T[],
   numBatch: number,
-  askCallback: (item: T, index: number, srcArray: T[]) => AskResponse<R>,
+  askCallback: (item: T, index: number, srcArray: T[]) => AskResponse<R, TErrorType>,
   delayAfterEachBatchMs = 0,
-): AskResponse<R[]> {
+): AskResponse<R[], TErrorType | ErrorTypeEnum.Invalid> {
   // A batch size below one would remove nothing per iteration and loop forever.
   // The negated >= comparison also rejects NaN.
   if (!(numBatch >= 1)) {
@@ -28,12 +28,12 @@ export function* askMapParallelBatch<T, R>(
     // askMapParallel only sees the batch slice, so re-base the callback's index and
     // srcArray onto the original array to keep the same semantics as askMap.
     const batchStartIndex = allResults.length;
-    function* askCallbackOnOriginalArray(item: T, batchIndex: number): AskResponse<R> {
+    function* askCallbackOnOriginalArray(item: T, batchIndex: number): AskResponse<R, TErrorType> {
       return yield* askCallback(item, batchStartIndex + batchIndex, items);
     }
 
     // Process the current batch using askMapParallel and collect results
-    const batchResults: R[] = yield* askMapParallel<T, R>(batch, askCallbackOnOriginalArray);
+    const batchResults: R[] = yield* askMapParallel(batch, askCallbackOnOriginalArray);
     allResults = allResults.concat(batchResults);
 
     // If there is a delay after each batch, wait for the delay

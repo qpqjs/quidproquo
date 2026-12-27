@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { NetworkActionType } from './NetworkActionType';
 import { HTTPMethod, HTTPNetworkResponse, HTTPRequestOptions, ResponseType } from './types';
@@ -43,7 +44,7 @@ function* askNetworkRequestTyped<TResult, TPayload = unknown>(
   method: HTTPMethod,
   url: string,
   httpRequestOptions?: HTTPRequestOptions<TPayload>,
-): AskResponse<HTTPNetworkResponse<TResult>> {
+): AskResponse<HTTPNetworkResponse<TResult>, StoryErrorTypeOf<typeof askNetworkRequestBase>> {
   return (yield* askNetworkRequestBase(method, url, httpRequestOptions)) as HTTPNetworkResponse<TResult>;
 }
 

@@ -1,5 +1,6 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
 import { CrossModuleMessage } from '../../types';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { QueueActionType } from './QueueActionType';
 
@@ -22,7 +23,10 @@ export const askQueueSendMessagesBase = createActionRequester<void>()({
 });
 
 // Generic so callers can pin the message body shape at the call site.
-function* askQueueSendMessagesTyped<T extends QueueMessage<any>>(queueName: string, ...queueMessages: T[]): AskResponse<void> {
+function* askQueueSendMessagesTyped<T extends QueueMessage<any>>(
+  queueName: string,
+  ...queueMessages: T[]
+): AskResponse<void, StoryErrorTypeOf<typeof askQueueSendMessagesBase>> {
   return yield* askQueueSendMessagesBase(queueName, queueMessages);
 }
 
