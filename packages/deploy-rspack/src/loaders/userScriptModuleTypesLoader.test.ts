@@ -38,7 +38,7 @@ describe('userScriptModuleTypesLoader', () => {
     const declarations = evaluate(result.content).declarations as string;
     expect(declarations).toContain('export declare const shout: (text: string) => string;');
     expect(declarations).toContain('export declare const askGuidNew');
-    expect(declarations).toContain('export type AskResponse<T>');
+    expect(declarations).toContain('export type AskResponse<T, TErrorType extends string = string>');
     // Self-contained: nothing left for a browser editor to resolve.
     expect(declarations).not.toMatch(/from ['"](@qpqjs\/|quidproquo['"/])/);
     // The types the exports use are present but not exported.
