@@ -1,16 +1,21 @@
-import { AskResponse, AskResponseReturnType, EitherActionResult, ErrorTypeEnum } from '../../types';
+import { Action, AskResponse, AskResponseErrorType, AskResponseReturnType, EitherActionResult, ErrorTypeEnum } from '../../types';
 
-export function* askCatch<T extends AskResponse<any>>(
+/**
+ * Runs a story and returns its outcome as a value, so none of its errors reach the caller. The optional
+ * finally story always runs, and only its errors can still escape.
+ */
+export function* askCatch<T extends AskResponse<any>, TFinally extends AskResponse<any> = AskResponse<any, never>>(
   storyIterator: T,
-  finallyIterator?: AskResponse<any>,
-): AskResponse<EitherActionResult<AskResponseReturnType<T>>> {
+  finallyIterator?: TFinally,
+): AskResponse<EitherActionResult<AskResponseReturnType<T>>, AskResponseErrorType<TFinally>> {
   try {
     let nextResult = storyIterator.next();
 
     while (!nextResult.done) {
       // Add returnErrors to the action, so we can "catch" errors
+      const action: Action<any> = nextResult.value;
       const nextInput: EitherActionResult<any> = yield {
-        ...nextResult.value,
+        ...action,
         returnErrors: true,
       };
 
@@ -42,7 +47,7 @@ export function* askCatch<T extends AskResponse<any>>(
     };
   } finally {
     if (finallyIterator) {
-      yield* finallyIterator;
+      yield* finallyIterator as AskResponse<any, AskResponseErrorType<TFinally>>;
     }
   }
 }

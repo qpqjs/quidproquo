@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { KeyValueStoreActionType } from './KeyValueStoreActionType';
 import { KvsItemRecord } from './types';
@@ -36,7 +37,11 @@ export const askKeyValueStoreUpsertBase = createActionRequester<void>()({
 });
 
 // Generic so callers can pin the item shape they are writing at the call site.
-function* askKeyValueStoreUpsertTyped<KvsItem>(keyValueStoreName: string, item: KvsItem, options?: KeyValueStoreUpsertOptions): AskResponse<void> {
+function* askKeyValueStoreUpsertTyped<KvsItem>(
+  keyValueStoreName: string,
+  item: KvsItem,
+  options?: KeyValueStoreUpsertOptions,
+): AskResponse<void, StoryErrorTypeOf<typeof askKeyValueStoreUpsertBase>> {
   return yield* askKeyValueStoreUpsertBase(keyValueStoreName, item as KvsItemRecord, options);
 }
 

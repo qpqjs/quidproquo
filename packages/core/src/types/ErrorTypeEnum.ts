@@ -43,8 +43,8 @@ export enum ErrorTypeEnum {
   Conflict = 'Conflict',
 }
 
-export type QPQError = {
-  errorType: ErrorTypeEnum | string;
+export type QPQError<TErrorType extends string = ErrorTypeEnum | string> = {
+  errorType: TErrorType;
   errorText: string;
   errorStack?: string;
 };

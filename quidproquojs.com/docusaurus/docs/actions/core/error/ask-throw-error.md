@@ -26,14 +26,14 @@ export function* askGetUser(userId: string) {
 ## Signature
 
 ```typescript
-function* askThrowError<T>(
-  errorType: ErrorTypeEnum | string,
+function* askThrowError<TErrorType extends string>(
+  errorType: TErrorType,
   errorText: string,
   errorStack?: string,
-): AskResponse<T>;
+): AskResponse<never, TErrorType>;
 ```
 
-The generic `T` is the type the call is typed to "return". Because the action always throws, the story never actually resumes past it — `T` exists only so `askThrowError` can stand in for a value in a type-checked expression (e.g. `return user ?? (yield* askThrowError(...))`).
+The action always throws, so the call returns `never` and can stand in for a value of any type (e.g. `return user ?? (yield* askThrowError(...))`). The error type is added to what the calling story is known to throw, which [askCatchSome](../system/ask-catch-some.md) and [askCatchAll](../system/ask-catch-all.md) use.
 
 ## Parameters
 

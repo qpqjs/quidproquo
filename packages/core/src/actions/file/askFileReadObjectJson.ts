@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { FileActionType } from './FileActionType';
 
@@ -15,7 +16,11 @@ export const askFileReadObjectJsonBase = createActionRequester<object>()({
 
 // The stored document's shape is only known to the caller, so the base returns a bare
 // object and this story casts it to what the caller declared.
-function* askFileReadObjectJsonTyped<T extends object>(drive: string, filepath: string, scope?: string): AskResponse<T> {
+function* askFileReadObjectJsonTyped<T extends object>(
+  drive: string,
+  filepath: string,
+  scope?: string,
+): AskResponse<T, StoryErrorTypeOf<typeof askFileReadObjectJsonBase>> {
   return (yield* askFileReadObjectJsonBase(drive, filepath, scope)) as T;
 }
 

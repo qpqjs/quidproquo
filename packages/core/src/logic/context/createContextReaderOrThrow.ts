@@ -1,6 +1,6 @@
 import { askContextRead } from '../../actions/context/askContextRead';
 import { askThrowError } from '../../actions/error/askThrowError';
-import { AskResponse, QpqContextIdentifier, QPQError } from '../../types';
+import { AskResponse, QpqContextIdentifier } from '../../types';
 
 /**
  * Builds a reader that throws `errorType` with `message` when nothing has provided the context,
@@ -8,8 +8,12 @@ import { AskResponse, QpqContextIdentifier, QPQError } from '../../types';
  * counts as unprovided when the read comes back `undefined` or `null`, which is what an
  * identifier declared with an empty default yields outside its provider.
  */
-export function createContextReaderOrThrow<R>(contextIdentifier: QpqContextIdentifier<R>, errorType: QPQError['errorType'], message: string) {
-  return function* askContextReadOrThrowWrapper(): AskResponse<NonNullable<R>> {
+export function createContextReaderOrThrow<R, const TErrorType extends string = string>(
+  contextIdentifier: QpqContextIdentifier<R>,
+  errorType: TErrorType,
+  message: string,
+) {
+  return function* askContextReadOrThrowWrapper(): AskResponse<NonNullable<R>, TErrorType> {
     const value = yield* askContextRead(contextIdentifier);
 
     if (value === undefined || value === null) {

@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { FileActionType } from './FileActionType';
 import { StorageDriveAdvancedWriteOptions } from './types';
@@ -26,7 +27,7 @@ function* askFileWriteObjectJsonTyped<T extends object>(
   data: T,
   storageDriveAdvancedWriteOptions?: StorageDriveAdvancedWriteOptions,
   scope?: string,
-): AskResponse<void> {
+): AskResponse<void, StoryErrorTypeOf<typeof askFileWriteObjectJsonBase>> {
   return yield* askFileWriteObjectJsonBase(drive, filepath, data, storageDriveAdvancedWriteOptions, scope);
 }
 

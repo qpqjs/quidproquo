@@ -1,4 +1,5 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { KeyValueStoreActionType } from './KeyValueStoreActionType';
 
@@ -20,7 +21,10 @@ export const askKeyValueStoreGetAllBase = createActionRequester<unknown[]>()({
 
 // The stored item shape is only known to the caller, so the base returns unknown[] and
 // this story casts it to what the caller declared.
-function* askKeyValueStoreGetAllTyped<Value>(keyValueStoreName: string, options?: KeyValueStoreGetAllOptions): AskResponse<Value[]> {
+function* askKeyValueStoreGetAllTyped<Value>(
+  keyValueStoreName: string,
+  options?: KeyValueStoreGetAllOptions,
+): AskResponse<Value[], StoryErrorTypeOf<typeof askKeyValueStoreGetAllBase>> {
   return (yield* askKeyValueStoreGetAllBase(keyValueStoreName, options)) as Value[];
 }
 

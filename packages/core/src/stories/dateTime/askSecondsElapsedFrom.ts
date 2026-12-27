@@ -4,7 +4,7 @@ import { AskResponse, AskResponseReturnType } from '../../types';
 export function* askSecondsElapsedFrom(
   startTime: AskResponseReturnType<ReturnType<typeof askDateNow>>,
   endTime?: AskResponseReturnType<ReturnType<typeof askDateNow>>,
-): AskResponse<number> {
+): AskResponse<number, never> {
   const currentDateTime = endTime || (yield* askDateNow());
 
   // Convert both ISO datetime strings to Date objects.

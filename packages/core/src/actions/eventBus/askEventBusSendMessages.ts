@@ -1,5 +1,6 @@
 import { createActionRequester } from '../../logic/actions/createActionRequester';
 import { CrossModuleMessage } from '../../types';
+import { StoryErrorTypeOf } from '../../types/StoryErrorTypeOf';
 import { AskResponse } from '../../types/StorySession';
 import { EventBusActionType } from './EventBusActionType';
 
@@ -27,7 +28,9 @@ export const askEventBusSendMessagesBase = createActionRequester<void>()({
 });
 
 // Generic so callers can pin the message body shape at the call site.
-function* askEventBusSendMessagesTyped<T>(eventBusSendMessageOptions: EventBusSendMessageOptions<T>): AskResponse<void> {
+function* askEventBusSendMessagesTyped<T>(
+  eventBusSendMessageOptions: EventBusSendMessageOptions<T>,
+): AskResponse<void, StoryErrorTypeOf<typeof askEventBusSendMessagesBase>> {
   return yield* askEventBusSendMessagesBase(eventBusSendMessageOptions as EventBusSendMessageOptions<unknown>);
 }
 

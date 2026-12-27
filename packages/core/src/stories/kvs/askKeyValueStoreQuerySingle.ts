@@ -1,5 +1,5 @@
 import { askKeyValueStoreQuery, KvsQueryOperation } from '../../actions';
-import { AskResponse, QpqPagedData } from '../../types';
+import { AskResponse, QpqPagedData, StoryErrorTypeOf } from '../../types';
 import { Nullable } from '../../types/Nullable';
 
 export function* askKeyValueStoreQuerySingle<T>(
@@ -9,7 +9,7 @@ export function* askKeyValueStoreQuerySingle<T>(
   sortAscending?: boolean,
   limit = 1,
   scope?: string,
-): AskResponse<Nullable<T>> {
+): AskResponse<Nullable<T>, StoryErrorTypeOf<typeof askKeyValueStoreQuery>> {
   const allData: T[] = [];
   let data: QpqPagedData<T> = {
     items: [],

@@ -29,10 +29,10 @@ Always destructure the **object** — `askCatch` never returns a tuple.
 ## Signature
 
 ```typescript
-function* askCatch<T extends AskResponse<any>>(
+function* askCatch<T extends AskResponse<any>, TFinally extends AskResponse<any> = AskResponse<any, never>>(
   storyIterator: T,
-  finallyIterator?: AskResponse<any>,
-): AskResponse<EitherActionResult<AskResponseReturnType<T>>>;
+  finallyIterator?: TFinally,
+): AskResponse<EitherActionResult<AskResponseReturnType<T>>, AskResponseErrorType<TFinally>>;
 ```
 
 ## Parameters
@@ -77,6 +77,8 @@ if (outcome.success) {
 
 ## Related
 
+- [askCatchSome](./ask-catch-some.md): handle some errors by type and pass on the rest.
+- [askCatchAll](./ask-catch-all.md): does not compile until every error is handled.
 - [askThrowError](../error/ask-throw-error.md) — throw the errors this captures.
 - [askRetry](./ask-retry.md) — built on `askCatch`; retries a story and returns the same `EitherActionResult`.
 - [askExecuteIf](./ask-execute-if.md) — conditionally run a story.

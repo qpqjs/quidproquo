@@ -1,5 +1,5 @@
 import { askCryptoVerify } from '../../actions';
-import { AskResponse } from '../../types';
+import { AskResponse, StoryErrorTypeOf } from '../../types';
 import { base64UrlDecodeUtf8, isBase64Url } from '../../utils';
 import { askGetCurrentEpoch } from '../dateTime';
 
@@ -35,7 +35,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 // so a route can map it to 401 without a try/catch. Only the signature and the
 // standard `exp`/`nbf` time claims are checked (against QPQ time, so the check is
 // deterministic); audience, issuer and anything app-specific are the caller's.
-export function* askCryptoVerifyJwt<T extends object>(keyName: string, token: string): AskResponse<JwtVerifyResult<T>> {
+export function* askCryptoVerifyJwt<T extends object>(
+  keyName: string,
+  token: string,
+): AskResponse<JwtVerifyResult<T>, StoryErrorTypeOf<typeof askCryptoVerify>> {
   const segments = token.split('.');
   if (segments.length !== 3 || !segments.every(isBase64Url)) {
     return { valid: false, reason: 'malformed' };
